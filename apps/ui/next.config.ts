@@ -28,6 +28,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Pre-pillar URLs. Redirected here, not by a page: a page awaiting
+  // `searchParams` just to redirect is a "Blocking Route" under cacheComponents.
+  // The query string is carried over automatically.
+  async redirects() {
+    return ["study", "review", "exercises"].map((page) => ({
+      source: `/learn/${page}`,
+      destination: `/learn/vocab/${page}`,
+      permanent: false,
+    }));
+  },
   // The floating "N" dev badge sits on top of the mobile UI while testing the PWA.
   devIndicators: false,
   cacheComponents: true,
