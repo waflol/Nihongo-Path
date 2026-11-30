@@ -20,6 +20,7 @@ import { buildEntitlementsModule } from "./entitlements/entitlements.module.js";
 import { buildSystemModule } from "./system/system.module.js";
 import { buildEvalModule } from "./eval/eval.module.js";
 import { buildNotificationsModule } from "./notifications/notifications.module.js";
+import { buildShadowingModule } from "./shadowing/shadowing.module.js";
 
 /**
  * NOTE: the very first import (`./bootstrap/env.js`) loads `.env` /
@@ -71,6 +72,8 @@ import { buildNotificationsModule } from "./notifications/notifications.module.j
     buildEvalModule(),
     // Web Push review reminders (docs/plans/plan-pwa.md, P2): needs VAPID keys.
     buildNotificationsModule(),
+    // Shadowing lessons + listen mode (P7, NP-703, docs/plans/plan-shadowing.md).
+    buildShadowingModule(),
   ],
   controllers: [AppController],
   providers: [AppService],

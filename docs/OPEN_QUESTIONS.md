@@ -3,7 +3,7 @@
 > Các điểm **mơ hồ, mâu thuẫn hoặc còn thiếu** phát hiện khi đối chiếu spec,
 > `architecture.md`, `database.md` với code thực tế.
 >
-> **Ngày lập:** 30/10/2026. **Cập nhật lần cuối:** 18/11/2026. **Người lập:** [CC].
+> **Ngày lập:** 30/10/2026. **Cập nhật lần cuối:** 30/11/2026 (chốt Q-22, Q-24 và định hướng Q-04/Q-07/Q-23 cho Shadowing theo Q-S1…Q-S5). **Người lập:** [CC].
 >
 > Quy ước: **Chặn thiết kế** = không thể bắt đầu phase liên quan.
 > **Chặn phát hành** = có thể code nhưng không được lên production.
@@ -17,7 +17,7 @@
 | A. Chặn thiết kế (`Q-01`–`Q-08`) | 8 | 5 (`Q-04`–`Q-08`) | 3 (`Q-01`–`Q-03`) | P5, P6, P7, P8, P9 |
 | B. Chặn phát hành (`Q-09`–`Q-12`) | 4 | 3 (`Q-09`–`Q-11`) + 1 phần P4 (`Q-12`) | 1 phần P3 (`Q-12`) | P4, P6, P10, P11 |
 | C. Mâu thuẫn tài liệu (`Q-13`–`Q-18`) | 6 | **0** | **6 (`Q-13`–`Q-18`)** | Không còn chặn (đã đồng bộ docs & code) |
-| D. Mơ hồ (`Q-19`–`Q-24`) | 6 | 6 (`Q-19`–`Q-24`) | 0 | Nhiều phase (P5, P6, P7, P8, P11) |
+| D. Mơ hồ (`Q-19`–`Q-24`) | 6 | 4 (`Q-19`–`Q-21`, `Q-23`) | 2 (`Q-22`, `Q-24`) | Nhiều phase (P5, P6, P7, P8, P11) |
 
 **Trạng thái:**
 - `Q-01`, `Q-02` đã `✅ Chốt` (30/10/2026) — mở khoá P2.
@@ -89,6 +89,7 @@
 - **Đề xuất:** Trừu tượng hóa interface trước (P6), dùng adapter giả lập cho dev,
   benchmark rồi chốt. Không chốt provider chỉ dựa trên vài ví dụ (spec §10).
 - **Lưu ý:** Tạo tài khoản, nhập API key, thanh toán là việc của **Tôi**.
+- **Ghi chú 30/11/2026 (Q-S2, Q-S3 — Shadowing):** Tôi định hướng ưu tiên dùng **AI** cho cả tạo phụ đề/dịch video tự đăng (`SpeechTranscriber` + `AiServicesService`) và chấm phát âm Shadowing (`SpeechEvaluator` hướng Gemini Multimodal Audio / Whisper STT + mora diff, so sánh qua benchmark ở `NP-705`). Giữ `⏸` cho bước Tôi duyệt kết quả benchmark / cấp key production nếu cần thêm ngoài `AiServicesService`.
 - **Owner:** Cả hai (benchmark) → Tôi (chốt). **Phase:** P6–P8. **Trạng thái:** `⏸`
 
 ### Q-05 — Object storage và queue/Redis
@@ -123,6 +124,7 @@
 - **Phương án:** Cần Tôi định nghĩa bảng feature × plan.
 - **Đề xuất:** Bắt đầu với cấu hình tối thiểu (số bộ thẻ, lượt phân tích/ngày,
   phút Kaiwa/tháng) và điều chỉnh sau khi có dữ liệu sử dụng thật.
+- **Ghi chú 30/11/2026 (Q-S5 — Shadowing):** Toàn bộ tính năng tốn tài nguyên của Shadowing (`shadowing-score`, `shadowing-subtitles`, `shadowing-private-lessons`) áp hạn mức theo gói (`FREE` / `PRO` / `VIP`) qua `EntitlementsModule` (`feature_configs` chỉnh trên `/admin/entitlements`).
 - **Owner:** Tôi. **Phase:** P5. **Trạng thái:** `⏸`
 
 ### Q-08 — Thanh toán
@@ -292,9 +294,8 @@
 - **Câu hỏi:** Nền tảng video ngoài nào được duyệt (nếu có) — YouTube embed,
   hay chỉ video do người dùng tải lên?
 - **Vì sao cần:** Quyết định phạm vi P6 và yêu cầu ghi nguồn/quyền (spec §8).
-- **Đề xuất:** MVP chỉ hỗ trợ video người dùng tải lên; embed ngoài làm sau khi
-  Tôi duyệt nguồn cụ thể.
-- **Owner:** Tôi. **Trạng thái:** `⏸`
+- **Phương án:** (a) chỉ tải lên; (b) tải lên + YouTube embed chính thức.
+- **Owner:** Tôi. **Trạng thái:** `✅ Đã chốt (30/11/2026 — Q-S1)`: **Bản MVP hỗ trợ cả video/audio tự đăng (admin và bài cá nhân `private` của người học có quyền sử dụng) và video YouTube qua YouTube IFrame Player API chính thức** (chỉ nhúng, không tải/cắt/cache audio hay video YouTube; `NP-708`).
 
 ### Q-23 — Chính sách vượt hạn mức
 
@@ -302,14 +303,17 @@
   phí/ghi nhận sau?
 - **Vì sao cần:** P5-QUOTA-06 và P8-KAIWA-04 phụ thuộc trực tiếp.
 - **Đề xuất:** Chặn hẳn (hard limit) cho mọi tính năng tốn tiền ở MVP.
+- **Ghi chú 30/11/2026 (Q-S5 — Shadowing):** Với Shadowing, áp dụng **hạn mức theo gói** (`FREE` / `PRO` / `VIP`) qua `QuotaService` (`overLimit: BLOCK` → 429 và gợi ý nâng gói, cấu hình trên `/admin/entitlements`).
 - **Owner:** Tôi. **Trạng thái:** `⏸`
 
 ### Q-24 — Consent và thời hạn lưu bản ghi âm người học (Shadowing)
 
 - **Câu hỏi:** Khi người học thu âm giọng nói ở tính năng Shadowing (P7), nội dung thông báo xin đồng ý (consent) cần nêu những gì, có cho phép chấm phát âm mà không lưu file audio lên server không, và nếu lưu thì thời hạn tự động xoá (retention) là bao nhiêu ngày?
 - **Vì sao cần:** Gate của P7 (`P7-SHADOW-02`, `P7-SHADOW-04`, `P7-SEC-01`) yêu cầu chính sách consent và retention rõ ràng trước khi lưu audio giọng nói cá nhân (trước đây ở `IMPLEMENTATION_CHECKLIST.md` dòng 407 bị ghi nhầm mã thành `Q-16`).
-- **Đề xuất:** Mặc định xử lý/chấm điểm xong chỉ lưu kết quả điểm số + phản hồi văn bản; nếu người học bật tuỳ chọn lưu lại bản ghi âm để nghe lại thì yêu cầu opt-in consent tường minh và tự động xoá sau 7–30 ngày (hoặc cho phép xoá tức thì).
-- **Owner:** Tôi. **Phase:** P7. **Trạng thái:** `⏸`
+- **Owner:** Tôi. **Phase:** P7. **Trạng thái:** `✅ Đã chốt (30/11/2026 — Q-S4)`: **Không lưu file audio giọng người học trên server.**
+  - Trong lúc luyện tập chỉ giữ **duy nhất 1 bản ghi âm gần nhất** trên trình duyệt, cho phép người học **tải về máy**, và **xoá ngay khi rời/kết thúc phiên luyện tập**.
+  - Khi gửi chấm phát âm AI (`NP-706`), server chỉ giữ audio trong RAM trong thời gian chấm rồi xoá tức thì (chỉ lưu điểm số và lỗi từng từ, không lưu file).
+  - Hộp thoại consent lần đầu nêu rõ cơ chế không lưu file trên server và không dùng làm dữ liệu huấn luyện. Ticket lưu bản ghi server (`NP-707`) đóng `wontfix`.
 
 ---
 

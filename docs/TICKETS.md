@@ -1,7 +1,7 @@
 # Danh sách ticket & tiến độ — Nihongo Path
 
-> **Cập nhật:** 27/11/2026. Nguồn: [IMPLEMENTATION_CHECKLIST.md](./IMPLEMENTATION_CHECKLIST.md) (trạng thái từng task),
-> [OPEN_QUESTIONS.md](./OPEN_QUESTIONS.md) (quyết định đang chờ), `git log` đến `c4be469`, [HANDOFF.md](./HANDOFF.md).
+> **Cập nhật:** 30/11/2026. Nguồn: [IMPLEMENTATION_CHECKLIST.md](./IMPLEMENTATION_CHECKLIST.md) (trạng thái từng task),
+> [OPEN_QUESTIONS.md](./OPEN_QUESTIONS.md) (quyết định đang chờ), `git log` đến `faf8074`, [HANDOFF.md](./HANDOFF.md).
 >
 > **Cách đọc trạng thái:** theo quy ước checklist §0.1. `✅` = checklist đã `[x]` có bằng chứng; `🟡` = `[~]` làm dở / chưa kiểm
 > chứng đủ; `⬜` = chưa làm; `⏸` = chờ chủ sản phẩm quyết định; `➕` = đã làm **ngoài** checklist gốc (có commit, chưa có tiêu chí nghiệm thu).
@@ -13,7 +13,7 @@
 
 ## 1. Tổng quan theo phase
 
-Đếm theo hàng task trong checklist (đếm lại 25/11).
+Đếm theo hàng task trong checklist (đếm lại 25/11; P7 đếm lại 30/11 sau khi tách Shadowing thành 8 task và sau NP-703).
 
 | Phase | Nội dung | ✅ | 🟡 | ⬜ | ⏸ | Tiến độ* |
 |---|---|---:|---:|---:|---:|---|
@@ -24,12 +24,12 @@
 | P4 | Exercises & Exams | 5 | 14 | 0 | 0 | 25% (+14 dở, 1 bỏ) |
 | P5 | Admin, Feedback, Entitlements | 11 | 3 | 0 | 0 | 79% (+3 dở) |
 | P6 | Media & STT | 0 | 0 | 14 | 1 | 0% |
-| P7 | Phân tích câu & Shadowing | 0 | 0 | 11 | 1 | 0% |
+| P7 | Phân tích câu & Shadowing | 1 | 4 | 9 | 2 | 6% (+4 dở) |
 | P8 | AI Kaiwa | 0 | 0 | 7 | 1 | 0% |
 | P9 | Thanh toán | 0 | 0 | 11 | 1 | 0% |
 | P10 | AdSense | 0 | 0 | 8 | 2 | 0% |
 | P11 | Production readiness | 0 | 0 | 12 | 1 | 0% |
-| **Tổng** | | **103** | **19** | **63** | **7** | **~53% xong** (103/193, 1 bỏ) |
+| **Tổng** | | **104** | **23** | **61** | **8** | **~53% xong** (104/197, 1 bỏ) |
 
 \* % = ✅ / tổng task của phase. Ô checklist có kèm ghi chú được đếm theo ký hiệu đầu ô.
 
@@ -54,6 +54,10 @@
 | NP-504 | Rà least privilege endpoint admin + ADR entitlement | P5-SEC-01, P5-DOC-01 | 151 route admin đều có guard quyền (25/11) |
 | NP-025 | Phản hồi chung có trạng thái + lịch sử xử lý | P5-FEEDBACK-01/02 | Verify API + trình duyệt admin 26/11; panel `/account` chưa bấm thử |
 | NP-503 | Màn cấu hình hạn mức theo gói | P5-ADMIN-04 | Verify live 26/11, kèm bản sửa "không giới hạn" |
+| NP-120 | Tài liệu giao diện: script `ui-kit:audit`/`ui-kit:check` + trang Đồng bộ | — (`plan-ui-kit.md`) | `93bfe6c` |
+| NP-411 | Mức độ muốn thi (`targetLevel` N5–N1) đồng bộ tài khoản & trình duyệt | — (`plan-exam-hub.md`) | Code + vitest + Chrome |
+| NP-412 | Bộ trộn đề thi thử từ các đề cùng cấp độ theo cấu trúc JLPT | — (`plan-exam-hub.md`) | Code + vitest |
+| NP-413 | Engine luyện tập theo phần × dạng 問題: chấm từng câu & làm lại câu sai | — (`plan-exam-hub.md`) | Code + vitest |
 
 ## 3. Đang dở (🟡) — việc còn lại để đóng
 
@@ -66,11 +70,16 @@
 | NP-403 | Xem lại lỗi + thống kê + màn kết quả | P4-EXAM-07/08, P4-UI-02 | Verify API + trình duyệt |
 | NP-404 | Màn làm bài có timer/lưu nháp + admin soạn đề (`app/admin/exams`) | P4-EXAM-09, P4-UI-01 | Code xong (commit 39c481b); còn verify trình duyệt |
 | NP-407 | Xuất bản đề thật + làm bài trên trình duyệt, đo RSS file lớn, GĐ2 sách luyện tập | P4-JLPT-05 (`[~]`) | Theo [plan-exam-by-source.md](./plans/plan-exam-by-source.md); đã kiểm các màn chính trên Chrome Live 27/11. Số câu theo cấp đã đổi theo bảng mới (`a25fa23`), chưa bấm thử dòng nhắc trên bản nháp |
+| NP-414 | Bấm thử khu Luyện thi với đề thật đã công khai (thi cố định, xáo trộn, luyện từng câu) | Code xong 27/11; cần đề `own`/`licensed` được công khai |
 | NP-409 | Bấm thử làm đề theo phần thật + xem kết quả trên trình duyệt (đã bỏ phần ngân hàng / đề ngẫu nhiên) | P4-JLPT-07 (`[~]`) | Chrome Live + mobile 375 px |
 | NP-501, 502 | 429 khi request song song ở lượt cuối; reset kỳ và `ALLOW` chưa thử live | P5-QUOTA-01…06 (`[x]`) | Vượt hạn mức → 429; đổi gói có hiệu lực (đạt 26/11) |
 | NP-114, 115 | `done-partial`: test gửi lại batch với Mongo thật, `pnpm -r build` và bấm thử trình duyệt | — (`plan-fsrs-6.md`) | Vitest 11+14 đạt; tsc sạch |
 | NP-1004, 1005, 1006, 1007, 1008, 1009, 1012 | Grammar Super Honki: giới hạn preview 400 KB, tên bài giáo trình, mobile/TTS, publish hàng loạt & audit | P11 (`2d9e8fc`, `a1744c5`) | Đã import 630 mẫu, publish 99 mẫu N5 |
 | NP-027 | Thử Antigravity CLI với tài khoản Google thật | `plans/plan-antigravity-cli.md` §3 | Gọi `agy` thật qua đăng nhập dùng chung |
+| NP-117 | Bấm thử `/admin/ui-kit` ở 375 px, chế độ sáng, tài khoản USER | — (`plan-ui-kit.md`) | Chrome desktop admin đã đạt |
+| NP-118 | Bổ sung tài liệu cho 27 component dùng ≥ 2 file | — (`plan-ui-kit.md`) | Đã có 38 mục, 17 demo |
+| NP-703 | Đo lệch lặp câu với bài `audio` thật (T-P7-11) + thử 375 px | P7-SHADOW-05 ✅, 01 🟡 | Đã chạy Chrome desktop với `tts` |
+| NP-704 | Ghi âm thật qua HTTPS (Chrome + Safari iOS), bài `audio` thật, 375 px, nút tải về (Q-S4) | P7-SHADOW-06 🟡, 02 🟡 | Network chỉ POST JSON (T-P7-15) |
 
 ## 4. Đã làm ngoài checklist (➕)
 
@@ -112,7 +121,7 @@ Plan chi tiết: [plans/plan-ui-kit.md](./plans/plan-ui-kit.md). Trang admin là
 |---|---|---|---|
 | NP-117 | Khung `/admin/ui-kit` + 4 trang con, mục NAV, Tổng quan, Set up, Nền tảng (token đọc trực tiếp, tương phản) | 🟡 còn 375 px / chế độ sáng / tài khoản USER | — |
 | NP-118 | Danh mục component: 38 mục, 17 demo, "dùng ở N file" | 🟡 còn 27 component dùng ≥ 2 file chưa có tài liệu | NP-117 |
-| NP-119 | Primitive `components/ui/` + `--success`/`--warning` + sửa tương phản nút xoá + nhóm Nguyên tố | ⬜ | NP-117 |
+| NP-119 | Primitive `components/ui/` + `--success`/`--warning` + sửa tương phản nút xoá + nhóm Nguyên tố | ✅ | NP-117 |
 | NP-120 | Script `ui-kit:audit`/`ui-kit:check` + trang Đồng bộ style | ✅ | NP-117 |
 | NP-121 | Đổi dần file cũ về chuẩn (lần quét đầu: 1.290 chỗ lệch) | ⬜ | NP-120; NP-119 cho nút/hộp thoại |
 
@@ -124,9 +133,9 @@ Plan chi tiết: [plans/plan-exam-by-source.md](./plans/plan-exam-by-source.md) 
 | NP-407 | Nhập PDF đề → bản nháp `exam_import_drafts` → admin duyệt/xuất bản, chống trùng chéo nguồn | NP-406 ✅ |
 | ~~NP-408~~ | ~~Khung đề theo level + `generateExam`~~ — **không làm** (27/11/2026): bỏ ngân hàng + sinh đề, xem [plan-exam-by-source.md](./plans/plan-exam-by-source.md) và ADR-exam-by-source | — |
 | NP-409 | UI làm đề theo phần (bài đọc, câu ★, điểm từng phần). Đã **bỏ** phần admin phủ ngân hàng / sinh đề thử | NP-407 |
-| NP-411 | Mức độ muốn thi (`targetLevel` N5–N1) đồng bộ tài khoản & trình duyệt ([plan-exam-hub.md](./plans/plan-exam-hub.md)) | — |
-| NP-412 | Bộ trộn đề thi thử từ các đề cùng cấp độ theo cấu trúc JLPT | NP-406 |
-| NP-413 | Engine luyện tập theo phần × dạng 問題: chấm từng câu & làm lại câu sai | NP-407 |
+| NP-411 ✅ | Mức độ muốn thi (`targetLevel` N5–N1) đồng bộ tài khoản & trình duyệt ([plan-exam-hub.md](./plans/plan-exam-hub.md)) | — |
+| NP-412 ✅ | Bộ trộn đề thi thử từ các đề cùng cấp độ theo cấu trúc JLPT | NP-406 |
+| NP-413 ✅ | Engine luyện tập theo phần × dạng 問題: chấm từng câu & làm lại câu sai | NP-407 |
 | NP-414 | UI Khu Luyện thi JLPT hợp nhất: Thi thử (cố định & xáo trộn) và Luyện tập 4 phần × dạng 問題 | NP-411, NP-412, NP-413 |
 
 > NP-406 (GĐ1) xong 19/11 — xem §2.
@@ -155,7 +164,15 @@ Plan chi tiết: [plans/plan-exam-by-source.md](./plans/plan-exam-by-source.md) 
 |---|---|---|
 | NP-701 | ADR bộ phân tích (Kuromoji vs Sudachi) + tokenizer adapter (P7-ANALYZE-01/02) | Q-06 ⏸. Đã dùng kuromoji cho cách đọc |
 | NP-702 | Phân tích ngữ nghĩa AI, schema versioned, lưu từ vào thẻ, timeout/chi phí (P7-ANALYZE-03…06) | NP-701, NP-501, NP-104 |
-| NP-703 | Shadowing: phát lặp đoạn, ghi âm có consent, chấm phát âm, retention, quyền truy cập (P7-SHADOW-01…04, P7-SEC-01) | Q-24, Q-04 ⏸ |
+| NP-703 | 🟡 Bài shadowing (câu có mốc thời gian, admin soạn/nhập SRT-VTT) + chế độ Nghe theo: lặp câu, A–B, tự dừng, tốc độ (P7-SHADOW-05 ✅, 01 🟡 — còn đo lệch với bài `audio` thật + thử điện thoại) | — (nguồn YouTube chờ Q-22 ⏸) |
+| NP-704 | 🟡 Chế độ Luyện từng câu: số câu/lượt, ẩn chữ, phím tắt, ghi âm nghe lại **trên máy**, tiến độ theo câu (P7-SHADOW-06, 02) | NP-703 |
+| NP-705 | Interface `SpeechEvaluator` + adapter giả + adapter AI (Gemini Audio / Whisper+Mora) + benchmark + ADR (P7-SHADOW-03, 08) | — (Tôi duyệt ADR sau benchmark, Q-04) |
+| NP-706 | Chấm điểm AI trong chế độ luyện: consent, RAM-only (Q-S4), 4 điểm + lỗi từ, hạn mức theo gói (P7-SHADOW-07) | NP-704, NP-705 |
+| ~~NP-707~~ | ~~Lưu bản ghi (tuỳ chọn), tự xoá, quyền truy cập~~ — **đóng `wontfix` (30/11/2026, Q-S4)** | — |
+| NP-708 | Nguồn video MVP: YouTube IFrame + tải lên video/audio (admin & bài cá nhân) + hạn mức gói (P7-SHADOW-09) | NP-703 |
+| NP-709 | Phụ đề tự động: lấy caption YouTube + AI STT sinh câu & dịch tiếng Việt + hạn mức gói (P7-SHADOW-10) | NP-708 |
+
+> Shadowing sửa lại 30/11/2026 theo [plans/plan-shadowing.md](./plans/plan-shadowing.md) (tham khảo Corodomo + Q-S1…Q-S5): `NP-703`, `NP-704`, `NP-708`, `NP-709` **trong MVP**; `NP-705`→`NP-706` làm tiếp sau benchmark; `NP-707` đóng `wontfix`.
 
 ### P8 — AI Kaiwa
 | Ticket | Cụm task | Chặn bởi |
@@ -207,7 +224,7 @@ Plan chi tiết: [plans/plan-exam-by-source.md](./plans/plan-exam-by-source.md) 
 
 | Câu hỏi | Chặn ticket | Trạng thái |
 |---|---|---|
-| Q-04 Provider AI/STT/chấm phát âm | NP-603, 703, 801 | ⏸ |
+| Q-04 Provider AI/STT/chấm phát âm | NP-603, 705, 801 | ⏸ |
 | Q-05 Object storage + queue | NP-601 | ⏸ |
 | Q-06 Bộ phân tích hình thái | NP-701 | ⏸ |
 | Q-07 Định nghĩa Free/Pro/VIP + hạn mức | — (hạn mức cấu hình trong admin) | Không còn chặn code NP-501 |

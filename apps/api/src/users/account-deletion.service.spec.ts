@@ -5,6 +5,7 @@ import { AccountDeletionService, DELETE_CONFIRM_PHRASE } from "./account-deletio
 const exec = <T>(v: T) => ({ exec: async () => v });
 
 function setup(user: { role: string; passwordHash?: string | null } | null) {
+  const shadowingProgress = { deleteMany: vi.fn(() => exec({ deletedCount: 2 })) };
   const id = new Types.ObjectId();
   const doc = user && { _id: id, ...user };
   const userModel = { findById: () => exec(doc), deleteOne: vi.fn(() => exec({})) };
@@ -28,8 +29,11 @@ function setup(user: { role: string; passwordHash?: string | null } | null) {
     gone() as never, // feedback
     gone() as never, // quotaReservation
     gone() as never, // usageRecord
+    gone() as never, // exam
+    gone() as never, // examAttempt
+    shadowingProgress as never, // shadowingProgress
   );
-  return { svc, userModel, caller: { sub: id.toString(), role: "USER" as const, lang: "vi" } };
+  return { svc, userModel, shadowingProgress, caller: { sub: id.toString(), role: "USER" as const, lang: "vi" } };
 }
 
 describe("AccountDeletionService", () => {
@@ -62,6 +66,14 @@ describe("AccountDeletionService", () => {
     const r = await svc.deleteMe(caller, { confirm: DELETE_CONFIRM_PHRASE });
     expect(r.deleted).toBe(true);
     expect(userModel.deleteOne).toHaveBeenCalledOnce();
+  });
+
+  it("removes the learner's shadowing progress (NP-703)", async () => {
+    const { svc, shadowingProgress, caller } = setup({ role: "USER", passwordHash: null });
+    await svc.deleteMe(caller, { confirm: DELETE_CONFIRM_PHRASE });
+    expect(shadowingProgress.deleteMany).toHaveBeenCalledOnce();
+    const [filter] = shadowingProgress.deleteMany.mock.calls[0] as unknown as [{ user: Types.ObjectId }];
+    expect(String(filter.user)).toBe(caller.sub);
   });
 
   it("canSelfDelete is false only for SUPER_ADMIN", () => {

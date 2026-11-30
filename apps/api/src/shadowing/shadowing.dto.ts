@@ -1,0 +1,173 @@
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { PartialType } from "@nestjs/mapped-types";
+import { Type } from "class-transformer";
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsMongoId,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from "class-validator";
+import { LESSON_STATUSES, SHADOWING_LEVELS, SOURCE_KINDS, SOURCE_RIGHTS } from "./schemas/shadowing-lesson.schema.js";
+import { MAX_MS, MAX_READING, MAX_SEGMENTS, MAX_TEXT, MAX_TRANSLATION } from "./subtitles.js";
+
+export class SegmentDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MS)
+  startMs?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MS)
+  endMs?: number;
+
+  @IsString()
+  @MaxLength(MAX_TEXT)
+  text: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_READING)
+  reading?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_TRANSLATION)
+  translation?: string;
+}
+
+export class SourceDto {
+  @ApiProperty({ enum: SOURCE_KINDS })
+  @IsIn(SOURCE_KINDS)
+  kind: (typeof SOURCE_KINDS)[number];
+
+  @IsOptional()
+  @IsMongoId()
+  assetId?: string;
+
+  @IsOptional()
+  @Matches(/^[\w-]{11}$/)
+  youtubeId?: string;
+
+  @ApiProperty({ enum: SOURCE_RIGHTS })
+  @IsIn(SOURCE_RIGHTS)
+  rights: (typeof SOURCE_RIGHTS)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  attribution?: string;
+}
+
+export class LessonDto {
+  @IsString()
+  @MaxLength(200)
+  title: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+
+  @ApiProperty({ enum: SHADOWING_LEVELS })
+  @IsIn(SHADOWING_LEVELS)
+  level: (typeof SHADOWING_LEVELS)[number];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  tags?: string[];
+
+  @ValidateNested()
+  @Type(() => SourceDto)
+  source: SourceDto;
+
+  @IsArray()
+  @ArrayMaxSize(MAX_SEGMENTS)
+  @ValidateNested({ each: true })
+  @Type(() => SegmentDto)
+  segments: SegmentDto[];
+}
+
+export class LessonUpdateDto extends PartialType(LessonDto) {}
+
+export class AdminLessonQuery {
+  @ApiPropertyOptional({ enum: LESSON_STATUSES })
+  @IsOptional()
+  @IsIn(LESSON_STATUSES)
+  status?: (typeof LESSON_STATUSES)[number];
+
+  @ApiPropertyOptional({ enum: SHADOWING_LEVELS })
+  @IsOptional()
+  @IsIn(SHADOWING_LEVELS)
+  level?: (typeof SHADOWING_LEVELS)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+}
+
+export class LessonQuery {
+  @ApiPropertyOptional({ enum: SHADOWING_LEVELS })
+  @IsOptional()
+  @IsIn(SHADOWING_LEVELS)
+  level?: (typeof SHADOWING_LEVELS)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  tag?: string;
+}
+
+export class ProgressDto {
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MS)
+  lastPositionMs: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SEGMENTS - 1)
+  lastSegmentIdx: number;
+}
+
+/** One practice turn: sentences `fromIdx…toIdx` (1–5 in a row). */
+export class PracticeDto {
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SEGMENTS - 1)
+  fromIdx: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SEGMENTS - 1)
+  toIdx: number;
+}
+
+export class ParseSubtitlesDto {
+  /** Raw SRT / VTT text (the JSON body limit is 400 KB). */
+  @IsString()
+  @MaxLength(300_000)
+  text: string;
+}
+
+export class ReadingsDto {
+  @IsArray()
+  @ArrayMaxSize(MAX_SEGMENTS)
+  @IsString({ each: true })
+  @MaxLength(MAX_TEXT, { each: true })
+  texts: string[];
+}

@@ -5,9 +5,12 @@ import { CardReport, CardReportSchema } from "../flashcards/schemas/card-report.
 import { FlashcardDeck, FlashcardDeckSchema } from "../flashcards/schemas/deck.schema.js";
 import { HanVietCheckLog, HanVietCheckLogSchema } from "../flashcards/schemas/han-viet-check-log.schema.js";
 import { PdfJobPage, PdfJobPageSchema, PdfJobRecord, PdfJobRecordSchema } from "../import/schemas/pdf-job.schema.js";
+import { ExamAttempt, ExamAttemptSchema } from "../exams/schemas/attempt.schema.js";
+import { Exam, ExamSchema } from "../exams/schemas/exam.schema.js";
 import { AuditLog, AuditLogSchema } from "../logs/audit-log.schema.js";
 import { RequestLog, RequestLogSchema } from "../logs/request-log.schema.js";
 import { PushSubscription, PushSubscriptionSchema } from "../notifications/schemas/push-subscription.schema.js";
+import { ShadowingProgress, ShadowingProgressSchema } from "../shadowing/schemas/shadowing-progress.schema.js";
 import { UserCardProgress, UserCardProgressSchema } from "../srs/schemas/progress.schema.js";
 import { StudySession, StudySessionSchema } from "../srs/schemas/session.schema.js";
 import { UserFeedback, UserFeedbackSchema } from "../feedback/schemas/user-feedback.schema.js";
@@ -51,6 +54,9 @@ export function buildUsersModule(): DynamicModule {
         { name: UserFeedback.name, schema: UserFeedbackSchema },
         { name: QuotaReservation.name, schema: QuotaReservationSchema },
         { name: UsageRecord.name, schema: UsageRecordSchema },
+        { name: Exam.name, schema: ExamSchema },
+        { name: ExamAttempt.name, schema: ExamAttemptSchema },
+        { name: ShadowingProgress.name, schema: ShadowingProgressSchema },
         { name: AuditLog.name, schema: AuditLogSchema },
         { name: RequestLog.name, schema: RequestLogSchema },
       ]),

@@ -16,7 +16,7 @@ import { clientIpv4, normalizeIp } from "./ip-block.service.js";
 import { scrub } from "./scrub.js";
 
 /** Role-protected routes whose calls are not worth auditing. */
-const SKIP = [/^\/admin\/logs\/simulate/];
+const SKIP = [/^\/admin\/logs\/simulate/, /^\/admin\/shadowing\/(parse|readings)$/];
 
 /**
  * Audits every non-GET call to a role-protected (admin) route — the route's

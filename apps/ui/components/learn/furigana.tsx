@@ -113,11 +113,12 @@ const sentenceAsked = new Set<string>();
  * arrives — or when it cannot be lined up with the sentence — the plain
  * sentence is shown.
  */
-export function SentenceFurigana({ text }: { text: string }) {
+export function SentenceFurigana({ text, reading: given }: { text: string; reading?: string }) {
   const [, bump] = useState(0);
   const dict = useKanjiReadings(text);
   useEffect(() => {
-    if (sentenceCache.has(text) || sentenceAsked.has(text) || !/[一-鿿]/.test(text)) return;
+    // A reading that came with the sentence (shadowing lessons) needs no lookup.
+    if (given || sentenceCache.has(text) || sentenceAsked.has(text) || !/[一-鿿]/.test(text)) return;
     sentenceAsked.add(text);
     let alive = true;
     (async () => {
@@ -133,9 +134,9 @@ export function SentenceFurigana({ text }: { text: string }) {
     return () => {
       alive = false;
     };
-  }, [text]);
+  }, [text, given]);
 
-  const reading = sentenceCache.get(text);
+  const reading = given || sentenceCache.get(text);
   if (!reading) return <>{text}</>;
   const parts = furiganaParts(text, reading, dict);
   // One ruby over the whole sentence means the reading did not line up: show it plain.

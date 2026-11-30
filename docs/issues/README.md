@@ -50,10 +50,10 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-407](./NP-407.md) | partial | P4 | Nhập PDF đề JLPT thành bản nháp có người duyệt |
 | [NP-408](./NP-408.md) | wontfix | P4 | Sinh đề JLPT ngẫu nhiên theo khung đề (blueprint) từng level |
 | [NP-409](./NP-409.md) | partial | P4 | UI làm đề JLPT theo phần: bài đọc, câu ★, điểm từng phần |
-| [NP-411](./NP-411.md) | todo | P4 | Mức độ muốn thi (targetLevel N5–N1) đồng bộ tài khoản & trình duyệt |
-| [NP-412](./NP-412.md) | todo | P4 | Bộ trộn đề thi thử từ các đề cùng cấp độ theo cấu trúc JLPT |
-| [NP-413](./NP-413.md) | todo | P4 | Engine luyện tập theo phần × dạng 問題: chấm từng câu & làm lại câu sai |
-| [NP-414](./NP-414.md) | todo | P4 | UI Khu Luyện thi JLPT hợp nhất: Thi thử (cố định & xáo trộn) và Luyện tập 4 phần × dạng 問題 |
+| [NP-411](./NP-411.md) | done | P4 | Mức độ muốn thi (targetLevel N5–N1) đồng bộ tài khoản & trình duyệt |
+| [NP-412](./NP-412.md) | done | P4 | Bộ trộn đề thi thử từ các đề cùng cấp độ theo cấu trúc JLPT |
+| [NP-413](./NP-413.md) | done | P4 | Engine luyện tập theo phần × dạng 問題: chấm từng câu & làm lại câu sai |
+| [NP-414](./NP-414.md) | partial | P4 | UI Khu Luyện thi JLPT hợp nhất: Thi thử (cố định & xáo trộn) và Luyện tập 4 phần × dạng 問題 |
 | [NP-501](./NP-501.md) | partial | P5 | Schema + service quota reserve→settle→release, reset theo kỳ/tz (P5-QUOTA-01…05) |
 | [NP-502](./NP-502.md) | partial | P5 | EntitlementGuard/QuotaGuard + chính sách vượt hạn mức (P5-QUOTA-04/06) |
 | [NP-503](./NP-503.md) | done | P5 | Màn cấu hình hạn mức theo gói (P5-ADMIN-04) |
@@ -64,7 +64,13 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-604](./NP-604.md) | todo | P6 | UI upload, trình xem transcript, chính tả (P6-UI-01…03) |
 | [NP-701](./NP-701.md) | blocked | P7 | ADR bộ phân tích (Kuromoji vs Sudachi) + tokenizer adapter (P7-ANALYZE-01/02) |
 | [NP-702](./NP-702.md) | todo | P7 | Phân tích ngữ nghĩa AI, schema versioned, lưu từ vào thẻ, timeout/chi phí |
-| [NP-703](./NP-703.md) | blocked | P7 | Shadowing: phát lặp đoạn, ghi âm có consent, chấm phát âm, retention, quyền truy cập |
+| [NP-703](./NP-703.md) | partial | P7 | Shadowing: bài học có câu + mốc thời gian (admin soạn/nhập SRT-VTT) + chế độ Nghe theo |
+| [NP-704](./NP-704.md) | partial | P7 | Shadowing: chế độ Luyện từng câu + ghi âm nghe lại trên máy + tiến độ theo câu |
+| [NP-705](./NP-705.md) | todo | P7 | Shadowing: interface SpeechEvaluator, adapter giả, adapter AI, benchmark, ADR chọn phương án |
+| [NP-706](./NP-706.md) | todo | P7 | Shadowing: chấm điểm AI trong chế độ luyện (đồng ý, RAM-only, 4 điểm + lỗi từ, hạn mức gói) |
+| [NP-707](./NP-707.md) | wontfix | P7 | Shadowing: lưu bản ghi trên server, retention, quyền truy cập (đóng theo Q-S4) |
+| [NP-708](./NP-708.md) | todo | P7 | Shadowing: nguồn video MVP (YouTube IFrame + tải lên video/audio admin & cá nhân, hạn mức gói) |
+| [NP-709](./NP-709.md) | todo | P7 | Shadowing: phụ đề từ YouTube & tự sinh phụ đề/dịch bằng AI (hạn mức gói) |
 | [NP-801](./NP-801.md) | blocked | P8 | ADR provider + benchmark chi phí (P8-KAIWA-01) |
 | [NP-802](./NP-802.md) | todo | P8 | Phiên hội thoại, chủ đề/cấp độ, phản hồi sau lượt (P8-KAIWA-02/03/06) |
 | [NP-803](./NP-803.md) | todo | P8 | Quota phút/tháng, timeout, đo chi phí + UI (P8-KAIWA-04/05, P8-UI-01) |

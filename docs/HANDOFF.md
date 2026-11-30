@@ -4,6 +4,57 @@
 
 ---
 
+## Shadowing: chốt Q-S1…Q-S5 (30/11/2026, chỉ tài liệu, **chưa commit**)
+
+- Chủ sản phẩm chốt 5 câu hỏi Shadowing (`Q-S1`…`Q-S5`):
+  - **Q-S1 (`Q-22` ✅):** MVP hỗ trợ cả **video/audio tự đăng** (admin `public` và bài cá nhân `private` của người học) và **YouTube nhúng** (IFrame Player API chính thức, không tải/cache media YouTube) → tách thành `NP-708` (`P7-SHADOW-09`).
+  - **Q-S2:** Phụ đề từ **YouTube** (manual `ja` trước, auto `ja` sau) và **AI tự sinh** (`SpeechTranscriber` + kuromoji + dịch `AiServicesService`) cho video/audio tự đăng → tách thành `NP-709` (`P7-SHADOW-10`).
+  - **Q-S3 (`Q-04`):** Chấm phát âm đi theo **hướng AI** (đề xuất Gemini Multimodal Audio hoặc Whisper STT + đối chiếu mora + LLM Coach tiếng Việt) qua interface `SpeechEvaluator` + benchmark `NP-705`.
+  - **Q-S4 (`Q-24` ✅):** **Không lưu audio người học trên server.** Chỉ giữ 1 bản ghi âm gần nhất trên trình duyệt khi luyện, cho tải về máy, thoát phiên thì xoá; chấm điểm AI xử lý RAM-only rồi xoá ngay. Đóng `NP-707` (`wontfix`), bỏ `P7-SHADOW-04` và `P7-SEC-01` (`[—]`).
+  - **Q-S5 (`Q-07`/`Q-23`):** Hạn mức theo gói (`FREE`/`PRO`/`VIP`) qua `EntitlementsModule` (`shadowing-score`, `shadowing-subtitles`, `shadowing-private-lessons`).
+- Đã đồng bộ: `plans/plan-shadowing.md`, `plans/plan-complete-mvp.md`, `OPEN_QUESTIONS.md`, `IMPLEMENTATION_CHECKLIST.md`, `TICKETS.md`, `issues/NP-703..709.md`, `issues/README.md`.
+
+---
+
+## Shadowing NP-704: chế độ Luyện từng câu + ghi âm trên máy (30/11/2026, **chưa commit**)
+
+- **Đã làm:** `?mode=practice` (bài thật và `/learn/shadowing/cards`): lượt 1–5 câu, Ẩn chữ / Cách đọc / Bản dịch, 5 bước, phím tắt, ghi âm `MediaRecorder` chỉ trên máy, tiến độ theo câu (`POST shadowing/lessons/:id/practice`, `shadowing_progress.segments` + `completedCount`). File v0 `shadowing-practice.tsx` được viết lại thành chế độ này. Chi tiết: [issues/NP-704.md](./issues/NP-704.md).
+- **Đã chạy:** 21 test `src/shadowing`; tsc + ESLint UI sạch; Chrome thật: lượt 2 câu, báo cần HTTPS khi ghi âm trên http, Network chỉ POST JSON (T-P7-15), tiến độ 4/4 còn sau tải lại.
+- **Còn lại:** ghi âm thật qua HTTPS (Chrome + Safari iOS), bài `audio` thật, khổ 375 px.
+- **Bẫy:** tab mới chưa có cú bấm thật thì `speechSynthesis` báo `not-allowed` — thử bằng `.click()` từ JS sẽ tưởng là lỗi; phải bấm thật một lần. Mic cần secure context: `http://IP:3001` không bao giờ ghi được. `resize_window` của Chrome automation không đổi khổ trang.
+
+---
+
+## Shadowing NP-703: bài học + chế độ Nghe theo (30/11/2026, **chưa commit**) — Tôi đưa Shadowing vào MVP
+
+- **Quyết định:** NP-703, NP-704 vào MVP (plan-complete-mvp §2 mục 8, §5 bước 6); chấm phát âm/lưu bản ghi (NP-705…707) vẫn sau MVP.
+- **Đã làm:** API `apps/api/src/shadowing/*` (schema `shadowing_lessons` + `shadowing_progress`, parser SRT/VTT, CRUD admin có audit, API người học chỉ thấy bài `published` không `reference`); UI `/learn/shadowing` (danh sách, Tiếp tục học), `/learn/shadowing/[id]` (trình phát Nghe theo), `/learn/shadowing/cards` (câu ví dụ từ thẻ, `tts`), `/admin/shadowing` (soạn bài, nhập SRT/VTT, gợi ý cách đọc). Nguồn `audio` dùng lại `exam_audio_assets`. Xoá tài khoản xoá `shadowing_progress`. Chi tiết + bằng chứng: [issues/NP-703.md](./issues/NP-703.md).
+- **Đã chạy:** 23 unit test (`src/shadowing`, account-deletion); watcher API 0 lỗi; tsc + ESLint riêng file UI mới sạch (tsc đỉnh ~280 MB); Chrome thật qua proxy UI: luồng nháp → xuất bản → gỡ → xoá, lặp A–B, lặp N lần + tự dừng, tiếp tục từ vị trí cũ, furigana/romaji.
+- **Còn lại:** đo lệch lặp câu với bài `audio` thật (T-P7-11, cần file `own`/`licensed` + SRT, Chrome desktop + điện thoại); thử 375 px. Rồi NP-704.
+- **Dữ liệu thử trên máy dev:** bài "[TEST NP-703] Chào hỏi hằng ngày" (N5, `tts`, đã xuất bản) — xoá ở `/admin/shadowing` khi không cần.
+- **Bẫy:** cập nhật state từ updater của `setState` đọc ref *lúc render* chứ không phải lúc bấm (lỗi A–B đã sửa: đọc `engine.current.idx` trước khi gọi `setAb`). Không ghi ref trong lúc render (lint `react-hooks/refs`) → ghi trong `useEffect`. Trả `lean()` có spread trong service Nest phải khai kiểu trả về (TS2883/TS7056 khi build declaration). File v0 `shadowing-practice.tsx` đã được NP-704 viết lại thành chế độ Luyện từng câu.
+
+---
+
+## Thẻ tiến độ đọc PDF từ vựng giống thẻ nhập đề + log (30/11/2026, **chưa commit**)
+
+- **UI:** `components/admin/import-job-tracker.tsx` dùng bố cục thẻ nhập đề, với huy hiệu 読/✓/✕, % lớn, thanh gradient và chip "N dòng" / "K trang cần xem lại". Hàng nút gồm ✕ dừng đọc (DELETE xoá luôn job), ▤ mở trang nhập / xem kết quả, ☰ log ngay trong thẻ, ↗ trang log. Trang log: `components/admin/pdf-job-log-panel.tsx`, đặt ở `/admin/import/[id]/log` và `/learn/import/[id]/log`. Nếu job bị dừng từ thẻ, `import-wizard.tsx` nhận 404 và thôi poll.
+- **Popup xác nhận dùng chung:** mọi nút dừng/hủy dùng `useConfirm` (`components/learn/use-confirm.tsx`, nay có thêm `cancelLabel`) thay cho `window.confirm` hoặc không hỏi gì. Áp dụng ở thẻ PDF từ vựng (dừng đọc + ✕ xoá kết quả), thẻ nhập đề, và 2 trang log. Popup nói rõ hậu quả: đọc từ vựng thì phần đã đọc bị xoá, nhập đề thì trang và bản nháp được giữ. Đã bấm thử bằng Chrome headless với dữ liệu giả.
+- **API:** `PdfJobRecord.log` (giữ tối đa 400 dòng) được ghi bởi `ImportService.logJob`. Các sự kiện được ghi: bắt đầu, tiếp tục sau khi khởi động lại, số trang, từng trang (số dòng / không đọc được), đọc lại từng trang, xong + danh sách trang cần xem lại, lỗi. Lỗi lạ chỉ ghi tên lỗi vào log, chi tiết nằm ở log Nest. Endpoint `GET /flashcards/import/jobs/:id/log` chỉ trả job của chính người gọi; UI proxy là `GET /api/import?job=<id>&log=1`. Các truy vấn danh sách/load job đều có `.select("-log")`.
+- **Đã kiểm:** tsc 0 lỗi (watcher API + UI các file sửa), eslint sạch. Job thật đang chạy đã ghi log. Ảnh chụp Chrome headless dùng dữ liệu giả (thẻ + trang `/learn/import/<id>/log`). Chưa có test vitest cho log, và chưa bấm thử bằng tài khoản thật.
+- **Lưu ý:** mỗi lần `nest --watch` khởi động lại (do phiên nào sửa code API), job OCR mất trang đang đọc dở (~45 s) rồi tự tiếp tục. Log sẽ hiện dòng "Tiếp tục đọc sau khi máy chủ khởi động lại".
+
+---
+
+## Shadowing: sửa plan + ticket theo Corodomo (30/11/2026, chỉ tài liệu, **chưa commit**)
+
+- Khảo sát corodomo.com (tài khoản của Tôi) → [plans/plan-shadowing.md](./plans/plan-shadowing.md). Điểm chính: bài học = danh sách câu có mốc thời gian; 2 chế độ Nghe theo / Luyện từng câu; chấm phát âm chỉ cần câu mẫu + giọng người học (Corodomo dùng Azure Pronunciation Assessment).
+- NP-703 viết lại (bài shadowing + Nghe theo, **không còn chờ P6/Q-04/Q-24**); thêm NP-704 (luyện từng câu, ghi âm nghe lại trên máy), NP-705 (SpeechEvaluator + benchmark, chờ Q-04), NP-706 (chấm điểm, chờ Q-23/Q-24), NP-707 (lưu bản ghi/retention). Checklist P7 thêm P7-SHADOW-05…08, T-P7-11…15; TICKETS đếm lại (P7: 14 ⬜, 2 ⏸).
+- Bản thử v0 chưa commit (`app/learn/shadowing`, `components/learn/shadowing-practice.tsx`, `lib/japanese-speech.ts`) giữ làm nguồn `tts` trong NP-703.
+- Chưa đăng gì lên GitHub Issues. (Cập nhật cùng ngày: Tôi đã đưa Shadowing NP-703/704 vào MVP — xem mục NP-703 ở trên.)
+
+---
+
 ## Tài liệu giao diện admin `/admin/ui-kit` — NP-117…121 (30/11/2026)
 
 - **Đã làm:** trang admin "Tài liệu giao diện" (mục cuối thanh bên): Tổng quan, Set up, Nền tảng, Component, Đồng bộ style. Code ở `apps/ui/app/admin/(panel)/ui-kit/` và `apps/ui/components/admin/ui-kit/`; danh mục là dữ liệu thuần `registry.ts` (38 mục, 17 demo). Script `apps/ui/scripts/ui-kit-audit.ts` → `audit.generated.json` (`pnpm --filter @nihongo/ui ui-kit:audit`, `ui-kit:check`). Plan: [plans/plan-ui-kit.md](./plans/plan-ui-kit.md); GitHub #20–#24.
@@ -327,7 +378,7 @@ User yêu cầu bỏ vì đã có Hộp thư phản hồi. Đã xoá: trang `/ad
 - Đã import lại: 630 mẫu có nhóm, 391 có lưu ý, 445 có mẫu so sánh; N5 vẫn PUBLISHED. Sao lưu: `data/grammar/backup-grammarpoints-20261126-2.ejson`.
 - Chưa có: tên bài giáo trình (UI hiện "Bài n"); chưa thử màn hình điện thoại; chưa bấm publish hàng loạt trên UI.
 
-**Trang reload liên tục (26/11, đã sửa):** `next dev` chạy lâu gửi HMR `type:"restart"` cho chunk entry ~2 lần/giây → trình duyệt tải lại mãi (mọi trang, kể cả `/`). `pm2 restart ui` là hết; nguyên nhân gốc trong Turbopack chưa rõ. Kiểm nhanh: mở WebSocket `ws://localhost:3001/_next/hmr?id=x` và đếm message `restart`. Cùng lượt: `/learn/grammar/study` đưa `getSession` vào Suspense (hết lỗi Blocking Route). Còn thấy: màn học ngữ pháp mặc định chọn bộ thẻ đầu tiên nên admin chưa lưu mẫu nào sẽ thấy trống.
+**Trang reload liên tục (26/11, đã sửa):** `next dev` chạy lâu gửi HMR `type:"restart"` cho chunk entry ~2 lần/giây → trình duyệt tải lại mãi (mọi trang, kể cả `/`). `pm2 restart ui` là hết; nguyên nhân gốc trong Turbopack chưa rõ. Kiểm nhanh: mở WebSocket `ws://localhost:3001/_next/hmr?id=x` và đếm message `restart`. **Tái phát 30/11:** `/admin/import` tự tải lại ~1 lần/giây (~2.200 lần trong 50 phút). Mỗi lần tải log UI in `✓ Compiled in 2ms` dù không file nào đổi, và `hmrVersion` trong message `turbopack-connected` tăng 1. Dev server khởi động lại lúc 07:38 vẫn lặp tiếp, vì cache Turbopack trên đĩa (`apps/ui/.next/dev/cache`, ~900 MB) giữ lại trạng thái lỗi. Cách sửa: `pm2 stop ui && rm -rf apps/ui/.next/dev && pm2 start ui` (lần biên dịch đầu mất ~10 s). Sau đó `hmrVersion` = 0 và đứng yên. Đã tắt cache đĩa này trong `apps/ui/next.config.ts` (`experimental.turbopackFileSystemCacheForDev: false`), nên giờ `pm2 restart ui` luôn khởi động sạch; đổi lại mỗi trang phải biên dịch lại ở lần mở đầu sau restart (~5–10 s). Nếu vẫn tái phát thì lỗi nằm trong bộ nhớ của Turbopack chứ không phải cache, và chỉ cần restart. Cùng lượt: `/learn/grammar/study` đưa `getSession` vào Suspense (hết lỗi Blocking Route). Còn thấy: màn học ngữ pháp mặc định chọn bộ thẻ đầu tiên nên admin chưa lưu mẫu nào sẽ thấy trống.
 
 **Plan tổng thể MVP:** [plans/plan-complete-mvp.md](./plans/plan-complete-mvp.md) — lát dọc A (commit bảo vệ working tree) → B (grammar end-to-end) → C (P4 + NP-021) → D (verify P5 live) → E (production gate). Grammar ở đây là Slice B.
 

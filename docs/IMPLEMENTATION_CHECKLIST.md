@@ -4,7 +4,7 @@
 > duy nhất, phụ thuộc, file/module dự kiến, tiêu chí hoàn thành kiểm chứng được
 > và cách kiểm thử.
 >
-> **Ngày lập:** 30/10/2026. Cập nhật lần cuối: 27/11/2026. Danh sách ticket + tiến độ: [TICKETS.md](./TICKETS.md).
+> **Ngày lập:** 30/10/2026. Cập nhật lần cuối: 30/11/2026. Danh sách ticket + tiến độ: [TICKETS.md](./TICKETS.md).
 
 ---
 
@@ -435,8 +435,10 @@ Test case: `T-P6-01` … `T-P6-12`.
 
 ## P7 — Sprint 7: Sentence Analysis & Shadowing
 
-> **Gate ⏸:** analyzer + giấy phép từ điển (Q-06), speech-eval provider (Q-04),
-> consent/retention audio (Q-24).
+> **Gate ⏸:** analyzer + giấy phép từ điển (Q-06), speech-eval benchmark/ADR (Q-04).
+>
+> **Shadowing (sửa 30/11/2026):** theo [plans/plan-shadowing.md](./plans/plan-shadowing.md) (tham khảo Corodomo + Q-S1…Q-S5).
+> Không còn phụ thuộc P6: `P7-SHADOW-05/01/06/02/09/10` thuộc MVP; chấm phát âm AI (`P7-SHADOW-03/07/08`) làm tiếp theo benchmark; `P7-SHADOW-04` và `P7-SEC-01` bỏ theo Q-S4/Q-24 (không lưu audio người học trên server).
 
 | ID | Task | Phụ thuộc | File/module | Hoàn thành khi | Kiểm thử | TT |
 |---|---|---|---|---|---|---|
@@ -446,15 +448,21 @@ Test case: `T-P6-01` … `T-P6-12`.
 | P7-ANALYZE-04 | Schema `sentence_analyses` có `schemaVersion` + `analyzer/model` | P7-ANALYZE-02 | `src/analysis/schemas/*` | Kết quả sai schema bị từ chối, không ghi DB | bơm output sai | `[ ]` |
 | P7-ANALYZE-05 | Lưu từ/ngữ pháp từ kết quả phân tích vào flashcard cá nhân | P7-ANALYZE-04, P3-CARD-03 | `src/analysis/*` | Tạo được card từ token | thao tác UI | `[ ]` |
 | P7-ANALYZE-06 | Timeout/retry/cancellation + usage/cost tracking | P7-ANALYZE-03, P5-QUOTA-03 | `src/analysis/*` | Provider chậm → timeout sạch, quota hoàn lại | giả lập provider chậm | `[ ]` |
-| P7-SHADOW-01 | Phát audio/video theo câu/đoạn, lặp đoạn | P6-UI-02 | `app/learn/shadowing/*` | Lặp đúng đoạn, không lệch timestamp | thao tác trình duyệt | `[ ]` |
-| P7-SHADOW-02 | Ghi âm người học (chỉ khi có đồng ý) | P7-SHADOW-01 | `components/shadowing/recorder.tsx` | Không ghi khi chưa consent | thử từ chối consent | `[ ]` |
-| P7-SHADOW-03 | Adapter đánh giá phát âm/độ tương đồng | P7-SHADOW-02 | `src/shadowing/scoring/*` | Phản hồi dễ hiểu, kèm ghi chú "không phải đánh giá tuyệt đối" | gọi adapter | `[ ]` |
-| P7-SHADOW-04 | Retention + xoá audio bản ghi | P7-SHADOW-02 | `src/shadowing/retention.ts` | Hết hạn → file bị xoá | giả lập thời gian | `[ ]` |
-| P7-SEC-01 | Quyền truy cập bản ghi âm (chỉ chủ sở hữu + admin được duyệt) | P7-SHADOW-04 | `src/shadowing/*` | User khác nhận 403 | gọi API với user khác | `[ ]` |
-| P7-DOC-01 | Cập nhật `database.md` cho analysis/shadowing | P7-ANALYZE-04 | `docs/database.md` | Khớp code | đối chiếu | `[ ]` |
+| P7-SHADOW-05 | Schema `shadowing_lessons` (nguồn `tts`/`audio`/`youtube`, `rights`, câu có mốc thời gian) + `shadowing_progress`; admin soạn / nhập SRT-VTT, nháp → xuất bản | P5-ADMIN-01, P5-ADMIN-03 | `src/shadowing/*`, `app/admin/shadowing/*` | SRT/VTT lỗi bị từ chối theo số dòng; bài nháp không lộ cho người học | unit test parser + gọi API với USER | `[x]` 30/11: `subtitles.spec`, `shadowing.service.spec`, `shadowing.controller.spec` (USER → 403) + thao tác thật trên Chrome (NP-703) |
+| P7-SHADOW-01 | Chế độ Nghe theo: phát theo câu, lặp câu N lần, lặp A–B, tự dừng sau mỗi câu, tốc độ, furigana/romaji/bản dịch, tiếp tục từ vị trí cũ | P7-SHADOW-05 | `app/learn/shadowing/*` | Lặp đúng đoạn, lệch ≤ ~150 ms | thao tác trình duyệt (desktop + điện thoại) | `[~]` 30/11: bài `tts` đã thử trên Chrome desktop (lặp N lần, A–B, tự dừng, tiếp tục từ vị trí cũ); **chưa** đo độ lệch với bài `audio` thật và chưa thử điện thoại (NP-703) |
+| P7-SHADOW-06 | Chế độ Luyện từng câu: số câu/lượt 1–5, ẩn chữ / cách đọc / bản dịch, Phát lại · Ghi âm · Tiếp, gợi ý 5 bước, phím tắt, tiến độ theo câu | P7-SHADOW-01 | `app/learn/shadowing/[id]`, `components/shadowing/*` | Tiến độ x/N lưu và hiện lại đúng | thao tác trình duyệt | `[~]` 30/11: chạy trên Chrome desktop (lượt 1–5 câu, tiến độ còn sau tải lại); chưa thử điện thoại và bài `audio` (NP-704) |
+| P7-SHADOW-02 | Ghi âm người học, chỉ giữ 1 bản gần nhất trên máy khi luyện + nút tải về + thoát phiên thì xoá (không gửi lên server khi chưa bật chấm) | P7-SHADOW-06 | `components/learn/shadowing-practice.tsx` | Không có request nào chứa audio khi chưa bật chấm; tải về hoạt động; rời trang giải phóng blob | thử từ chối quyền + xem tab Network | `[~]` 30/11: Network chỉ có POST JSON lượt luyện; đường không-HTTPS báo đúng; chưa ghi thật qua HTTPS / Safari iOS + chưa thêm nút tải về (NP-704) |
+| P7-SHADOW-08 | ADR + benchmark chấm phát âm hướng AI (Gemini Multimodal Audio vs Whisper STT + mora diff; câu N5–N1 người Việt đọc) | P7-SHADOW-03 | `docs/adr/ADR-speech-eval.md` | Tôi duyệt | người dùng xác nhận | `⏸` |
+| P7-SHADOW-03 | Interface `SpeechEvaluator` + adapter giả + adapter AI (Gemini Audio / Whisper+Mora) | — | `src/shadowing/scoring/*` | Đầu ra sai schema bị từ chối | unit test adapter giả | `[ ]` |
+| P7-SHADOW-07 | Chấm điểm AI trong chế độ luyện: hộp thoại đồng ý, `POST /shadowing/attempts` (audio chỉ trên RAM rồi xoá ngay), hạn mức theo gói `shadowing-score`, 4 điểm + lỗi từ + góp ý tiếng Việt | P7-SHADOW-02, P7-SHADOW-08, P5-QUOTA-04 | `src/shadowing/*`, `components/shadowing/*` | Phản hồi dễ hiểu, kèm ghi chú "không phải đánh giá tuyệt đối"; hết hạn mức gói → 429; provider lỗi → hoàn hạn mức | thử chưa đồng ý / hết hạn mức / provider lỗi | `[ ]` |
+| P7-SHADOW-04 | ~~Lưu bản ghi (tuỳ chọn, mặc định tắt) + retention + xoá audio bản ghi + xoá theo tài khoản~~ | — | — | — | — | `[—]` 30/11: bỏ theo Q-S4/Q-24 — không lưu audio người học trên server, chỉ giữ bản gần nhất trên máy khi luyện + cho tải về |
+| P7-SEC-01 | ~~Quyền truy cập bản ghi âm (chỉ chủ sở hữu + admin được duyệt)~~ | — | — | — | — | `[—]` 30/11: bỏ theo Q-S4/Q-24 — server không lưu file ghi âm người học (điểm lượt chấm chỉ trả cho chủ sở hữu ở P7-SHADOW-07) |
+| P7-SHADOW-09 | Nguồn video MVP: YouTube IFrame Player API + tải lên video/audio (admin `public` & người học `private`), kiểm quyền truy cập, hạn mức theo gói `shadowing-private-lessons` | P7-SHADOW-05, P5-QUOTA-04 | `src/shadowing/*`, `components/learn/shadowing-*` | YouTube nhúng không tải media; bài `private` của User A không lộ cho User B; xoá tài khoản xoá bài & file cá nhân | unit test + thử trình duyệt | `[ ]` |
+| P7-SHADOW-10 | Phụ đề tự động: lấy caption tiếng Nhật từ YouTube + AI STT sinh câu có mốc thời gian & dịch tiếng Việt cho video/audio tự đăng (job có tiến trình), hạn mức theo gói `shadowing-subtitles` | P7-SHADOW-09, P5-QUOTA-04 | `src/shadowing/*`, `src/ai/*` | YouTube lấy được phụ đề `ja`; video tự đăng sinh câu + dịch; hết hạn mức gói → 429 | unit test + thử trình duyệt | `[ ]` |
+| P7-DOC-01 | Cập nhật `database.md` cho analysis/shadowing | P7-ANALYZE-04, P7-SHADOW-05 | `docs/database.md` | Khớp code | đối chiếu | `[~]` shadowing xong 30/11 (`shadowing_lessons`, `shadowing_progress`); còn phần analysis |
 
-**Checkpoint P7:** build/lint/typecheck; phân tích 1 câu từ transcript → lưu card.
-Test case: `T-P7-01` … `T-P7-10`.
+**Checkpoint P7:** build/lint/typecheck; phân tích 1 câu từ transcript → lưu card; luyện shadowing một bài từ đầu tới cuối.
+Test case: `T-P7-01` … `T-P7-15`.
 
 ---
 
@@ -625,11 +633,19 @@ quyết định phát hành.
 | T-P7-03 | Lưu từ từ kết quả phân tích → card đúng nội dung | P7 |
 | T-P7-04 | Provider chậm → timeout, quota hoàn lại | P7 |
 | T-P7-05 | Không ghi âm khi chưa consent | P7 |
-| T-P7-06 | Audio hết retention bị xoá | P7 |
-| T-P7-07 | User A không nghe bản ghi của B | P7 |
+| T-P7-06 | Server không lưu file audio người học sau khi chấm điểm AI (RAM-only) | P7 |
+| T-P7-07 | User A không xem được điểm lượt chấm hoặc bài `private` của User B | P7 |
 | T-P7-08 | Phản hồi chấm phát âm có ghi chú không tuyệt đối | P7 |
 | T-P7-09 | `sentence_analyses` lưu đúng `schemaVersion` | P7 |
 | T-P7-10 | Phân tích lại cùng câu → dùng cache/không ghi trùng | P7 |
+| T-P7-11 | Shadowing: lặp một câu đúng `startMs`/`endMs` (lệch ≤ ~150 ms), lặp A–B đúng hai mốc | P7 |
+| T-P7-12 | Nhập SRT/VTT lỗi (mốc chồng, giảm dần, câu rỗng) bị từ chối, báo đúng số dòng | P7 |
+| T-P7-13 | Hết hạn mức chấm phát âm → chặn rõ ràng; provider lỗi/timeout → hoàn hạn mức | P7 |
+| T-P7-14 | Xoá tài khoản xoá tiến độ, lượt chấm, bài `private` và file video/audio tự đăng shadowing | P7 |
+| T-P7-15 | Ghi âm khi chưa bật chấm không gửi request nào chứa audio | P7 |
+| T-P7-16 | YouTube IFrame: phát/lặp đúng mốc câu, không tải file video/audio YouTube về server | P7 |
+| T-P7-17 | Bài `private` và media tự đăng của User A không lộ cho User B (403/404) | P7 |
+| T-P7-18 | Ghi âm Q-S4: chỉ giữ 1 bản gần nhất, tải về máy được, rời trang luyện tập giải phóng blob | P7 |
 | T-P8-01 | Vượt quota phút/tháng → chặn | P8 |
 | T-P8-02 | Provider timeout → phiên không hỏng | P8 |
 | T-P8-03 | Provider lỗi → thông báo thân thiện, không lộ chi tiết nội bộ | P8 |

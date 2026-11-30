@@ -1,6 +1,6 @@
 # Plan hoàn thiện MVP — Nihongo Path
 
-> Cập nhật: 27/11/2026. Mục tiêu: rút ngắn đường tới bản MVP có thể cho người học dùng thử, không triển khai các phase bị chặn bởi quyết định sản phẩm.
+> Cập nhật: 27/11/2026; 30/11/2026: đưa Shadowing (NP-703, NP-704) vào MVP theo quyết định của Tôi. Mục tiêu: rút ngắn đường tới bản MVP có thể cho người học dùng thử, không triển khai các phase bị chặn bởi quyết định sản phẩm.
 
 ## 1. Kết luận sau khi đối chiếu docs và code
 
@@ -21,9 +21,10 @@ MVP được coi là sẵn sàng khi người dùng có thể:
 4. làm bài luyện thi 問題 và đề thi có thời gian chấm điểm server;
 5. gửi phản hồi, admin xử lý và xem audit;
 6. admin nhập, duyệt, xuất bản nội dung;
-7. hệ thống chạy ổn định trên VPS, có backup/rollback tối thiểu và không lộ đáp án, dữ liệu riêng tư hay nội dung chưa publish.
+7. hệ thống chạy ổn định trên VPS, có backup/rollback tối thiểu và không lộ đáp án, dữ liệu riêng tư hay nội dung chưa publish;
+8. luyện **Shadowing** trên bài có câu và mốc thời gian: nghe theo (lặp câu, A–B, tự dừng, tốc độ) và luyện từng câu có ghi âm tự nghe lại trên máy + tải về (`NP-703`, `NP-704`), hỗ trợ nguồn **video/audio tự đăng và YouTube nhúng** (`NP-708`) kèm **lấy phụ đề YouTube & tự sinh phụ đề/dịch AI** (`NP-709`) theo hạn mức gói (30/11/2026, [plan-shadowing.md](./plan-shadowing.md)).
 
-Thanh toán, quảng cáo, media/STT, shadowing và Kaiwa để sau MVP. Không giả vờ hoàn thành các mục này bằng mock production.
+Thanh toán, quảng cáo, media/STT dùng chung P6, **chấm phát âm AI Shadowing** (`NP-705`→`NP-706`, làm tiếp sau khi benchmark) và Kaiwa để sau MVP (`NP-707` đóng `wontfix` vì không lưu audio người học trên server). Không giả vờ hoàn thành các mục này bằng mock production.
 
 ## 3. Thứ tự thực hiện tối ưu
 
@@ -98,7 +99,7 @@ Làm sau A–D, trước khi mở rộng tính năng:
 | Nhóm | Quyết định |
 |---|---|
 | P6 Media/STT | Hoãn đến khi chốt Q-04, Q-05, Q-11 |
-| P7 Analysis/Shadowing | Hoãn đến khi chốt Q-04, Q-06, Q-24 |
+| P7 Analysis/Shadowing | Phân tích câu hoãn đến khi chốt Q-06. Shadowing (30/11, [plan-shadowing.md](./plan-shadowing.md)): `NP-703`, `NP-704`, `NP-708`, `NP-709` **trong MVP** (mục 8 ở §2); chấm điểm AI (`NP-705`→`NP-706`) làm tiếp sau benchmark; `NP-707` đóng `wontfix` (Q-S4) |
 | P8 Kaiwa | Hoãn đến khi có provider, benchmark và quota phút |
 | P9 Payment | Chỉ làm sandbox sau khi chốt Q-08; không bật giao dịch thật |
 | P10 AdSense | Tắt mặc định đến khi có domain, publisher ID và policy |
@@ -112,7 +113,8 @@ Làm sau A–D, trước khi mở rộng tính năng:
 3. `NP-1015` → `NP-1016`: hoàn tất Kanji (Flashcard mới + Ôn tập + Bài tập) và verify thật.
 4. `NP-401` → `NP-404`, `NP-021`, `NP-407`, `NP-409`: đóng P4 core và import thật.
 5. `NP-024`, `NP-501`, `NP-502`: đóng các điểm verify P5 còn thiếu.
-6. `NP-1101` → `NP-1104`: test, security, vận hành, release.
+6. `NP-703` → `NP-704` → `NP-708` → `NP-709`: Shadowing MVP — bài học + Nghe theo, Luyện từng câu + ghi âm gần nhất/tải về, nguồn video tự đăng + YouTube nhúng, phụ đề YouTube + AI.
+7. `NP-1101` → `NP-1104`: test, security, vận hành, release.
 
 ## 6. Quy tắc cập nhật trạng thái
 

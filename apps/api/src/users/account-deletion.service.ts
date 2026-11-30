@@ -17,9 +17,12 @@ import { CardReport } from "../flashcards/schemas/card-report.schema.js";
 import { FlashcardDeck } from "../flashcards/schemas/deck.schema.js";
 import { HanVietCheckLog } from "../flashcards/schemas/han-viet-check-log.schema.js";
 import { PdfJobPage, PdfJobRecord } from "../import/schemas/pdf-job.schema.js";
+import { ExamAttempt } from "../exams/schemas/attempt.schema.js";
+import { Exam } from "../exams/schemas/exam.schema.js";
 import { AuditLog } from "../logs/audit-log.schema.js";
 import { RequestLog } from "../logs/request-log.schema.js";
 import { PushSubscription } from "../notifications/schemas/push-subscription.schema.js";
+import { ShadowingProgress } from "../shadowing/schemas/shadowing-progress.schema.js";
 import { UserCardProgress } from "../srs/schemas/progress.schema.js";
 import { StudySession } from "../srs/schemas/session.schema.js";
 import { UserFeedback } from "../feedback/schemas/user-feedback.schema.js";
@@ -82,6 +85,9 @@ export class AccountDeletionService {
     @InjectModel(UserFeedback.name) private readonly feedback: Model<UserFeedback>,
     @InjectModel(QuotaReservation.name) private readonly quotaReservation: Model<QuotaReservation>,
     @InjectModel(UsageRecord.name) private readonly usageRecord: Model<UsageRecord>,
+    @InjectModel(Exam.name) private readonly exam: Model<Exam>,
+    @InjectModel(ExamAttempt.name) private readonly examAttempt: Model<ExamAttempt>,
+    @InjectModel(ShadowingProgress.name) private readonly shadowingProgress: Model<ShadowingProgress>,
   ) {}
 
   /** Whether the self-service button / endpoint is allowed for this role. */
@@ -147,6 +153,12 @@ export class AccountDeletionService {
     // (P5-QUOTA-02). Nothing else references them by user, so both go.
     const quotaRecords = (await this.quotaReservation.deleteMany({ user: uid }).exec()).deletedCount ?? 0;
     const usageRecords = (await this.usageRecord.deleteMany({ user: uid }).exec()).deletedCount ?? 0;
+
+    // Exam sittings, and the hidden exams built for this learner alone (mock mix / quick drill).
+    await this.examAttempt.deleteMany({ user: uid }).exec();
+    await this.exam.deleteMany({ "generated.forUser": uidStr }).exec();
+    // Where the learner stopped in each shadowing lesson (NP-703; recordings come with NP-707).
+    await this.shadowingProgress.deleteMany({ user: uid }).exec();
 
     // 3. Import jobs (user is stored as a string) + their pages + the file on disk.
     const jobs = await this.jobRecord.find({ user: uidStr }, { _id: 1, filePath: 1 }).exec();

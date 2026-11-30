@@ -34,6 +34,7 @@ Hai collection có gạch dưới trong tên thật: `exercise_questions` và `r
 
 ### `users`
 - `email`, `passwordHash` (scrypt, dạng `salt$hash`), `authAccounts[]`.
+- `targetLevel` (`N5`–`N1`, tuỳ chọn): cấp muốn thi (NP-411).
 - `role`: USER / ADMIN / SUPER_ADMIN (trục **quản trị**). `status`: ACTIVE / SUSPENDED.
 - `plan`: FREE / PRO / VIP (trục **quyền học tập**, mặc định `FREE`) — tách khỏi `role`; quyết định được dùng tính năng nào + hạn mức. Đổi qua `PATCH /admin/entitlements/users/:id/plan` (admin).
 - `lang`, `timezone` (mặc định `Asia/Ho_Chi_Minh`).
@@ -145,15 +146,30 @@ Các collection ở mục này có `status` (DRAFT / PUBLISHED) và `lang`. Admi
 - `title`, `description`, `examType`, `year`, `level`, `timeLimitMin` (1–240, trống = không giới hạn giờ), `questions[]` (ObjectId của `exercise_questions`, có thứ tự), `shuffle {questions, options}`, `status` (`DRAFT` / `PUBLISHED`), `createdBy`.
 - Đề theo phần (NP-406): `sections[]` (`{key, title?, timeLimitMin?, questions[]}`) — deadline cộng dồn, deadline tổng = deadline phần cuối; (`generated` đã bỏ — không còn sinh đề).
 - Đề theo nguồn (plan-exam-by-source, tất cả tuỳ chọn): `kind` (`full`/`section`/`practice`; vắng = đề soạn tay), `origin {key, setName, sitting, jobIds[]}` (index unique thưa trên `origin.key`), `book {key, title, unitNo, unitTitle, order}`, `rights` (`own`/`licensed`/`reference` — yếu nhất trong các câu; `reference` không công khai được), `sections[].timeLocked`, `warnings[]`. Đề có `origin` không sửa được danh sách câu.
-- `exam_import_jobs` thêm `kind`, `setName`; `exam_import_drafts` thêm `unitNo`, `questionIds[]`, `examKey`, `jobCreatedAt`. `exam_attempts` (giai đoạn 2): `mode` (`exam`/`practice`), `checked[]`. Đề có `sections` thì `questions` = nối các `sections[].questions` (giữ để code cũ đọc được).
+- `exam_import_jobs` thêm `kind`, `setName`; `exam_import_drafts` thêm `unitNo`, `questionIds[]`, `examKey`, `jobCreatedAt`. `exam_attempts`: `mode` (`exam`/`practice`; vắng = `exam`), `checked[]`. Đề có `sections` thì `questions` = nối các `sections[].questions` (giữ để code cũ đọc được).
+- Bài luyện (NP-413): `practiceMeta {bookTitle, section, mondai, unitNo, unitTitle?, order}`; khoá nguồn `level | tên sách | mondai | unitNo`.
+- Đề dựng riêng cho một người học (NP-412/413): `generated {kind: mix|quick, forUser, seed, level, partsKey?, mondai?}`; ẩn khỏi mọi danh sách, chỉ `forUser` làm được, xoá cùng tài khoản. Index thưa `{"generated.forUser": 1}`.
 - Index: `{status: 1, level: 1, examType: 1}`. Câu hỏi tái dùng `exercise_questions`, không có collection câu hỏi riêng.
 
 ### `exam_attempts` — lượt làm bài (P4)
 - `user`, `exam` + bản chụp `examTitle` / `examType` / `level`; `seed`, `questionOrder[]`, `optionOrder{}` (thứ tự xáo cố định cho lượt này); `startedAtMs`, `deadlineMs` (server quyết định hết giờ), `status` (`in_progress` / `submitted` / `timed_out`).
 - Đề theo phần (NP-406): `sectionKeys[]`, `questionSections{}` (qid → phần), `sectionDeadlinesMs{}` (deadline cộng dồn mỗi phần); `sectionScores{}`, `points`, `maxPoints` (chỉ đề có phần).
 - Nháp: `answers{}`, `flagged[]`. Kết quả (chỉ ghi khi nộp): `correct{}`, `score`, `total`, `percent`, `submittedAtMs`, `durationSec`.
+- Luyện tập (`mode: practice`): không hạn giờ; `answers` chỉ ghi qua `attempts/:id/check`, câu trong `checked` không đổi được; đáp án chỉ trả cho câu đã chốt; thống kê đề thi không tính.
 - Index: unique một lượt `in_progress` mỗi (user, exam); `{user: 1, startedAtMs: -1}`; `{exam: 1, status: 1}`. Làm lại đề tạo attempt mới, không ghi đè.
 - Response khi đang làm không chứa đáp án đúng / giải thích (kể cả bài đọc — chỉ `body`); điểm ước tính 0–60 theo phần (`estimateJlptScaled`) chỉ hiện ở màn kết quả.
+
+### `shadowing_lessons` — bài shadowing (P7, NP-703)
+- `title`, `description`, `level` (N5–N1), `tags[]` (chữ thường, ≤ 10), `source {kind, assetId?, youtubeId?, rights, attribution, checkedAt}`, `durationMs` (mốc kết thúc câu cuối; 0 với `tts`), `segments[] {idx, startMs?, endMs?, text, reading?, translation?}` nhúng trong bài (≤ 400 câu), `segmentCount`, `status` (`draft`/`published`), `publishedAt`, `createdBy`, `updatedBy`, `schemaVersion` (1).
+- `source.kind`: `tts` (giọng trình duyệt, câu không có mốc) · `audio` (`assetId` trỏ `exam_audio_assets` — dùng lại kho file sha256 + stream Range của đề nghe) · `youtube` (chỉ để sẵn trường, API từ chối tới khi chốt Q-22). `rights`: `own`/`licensed`/`embed`/`reference`; `reference` không xuất bản được.
+- Kiểm khi lưu: câu không rỗng, ≤ 300 ký tự; nguồn có mốc thì mọi câu phải có `startMs < endMs`, tăng dần, không chồng (`shadowing/subtitles.ts`). Bài đang xuất bản chỉ sửa được nếu vẫn qua kiểm tra xuất bản.
+- Người học chỉ đọc được bài `published` và `rights != reference` (API `shadowing/*`); admin CRUD ở `admin/shadowing/*` (guard admin, có audit; `parse` / `readings` chỉ xem trước nên không ghi audit).
+- Index: `{status: 1, level: 1, publishedAt: -1}`.
+
+### `shadowing_progress` — vị trí học trong bài shadowing (NP-703)
+- `user`, `lesson` (ObjectId), `lastPositionMs`, `lastSegmentIdx` (kẹp trong độ dài bài), `updatedAt`.
+- NP-704: `segments[] {idx, attempts, practicedAt}` (câu đã luyện, ghi qua `POST shadowing/lessons/:id/practice`, 1–5 câu/lượt — không nhận audio), `completedCount` = số câu khác nhau đã luyện. `bestScore` thêm khi có chấm điểm (NP-706).
+- Index: unique `{user: 1, lesson: 1}` (ghi sau thắng); `{user: 1, updatedAt: -1}` cho "Tiếp tục học". Xoá cùng bài (admin xoá bài) và cùng tài khoản.
 
 ### `cardreports` — báo lỗi thẻ
 - Học viên báo lỗi / gợi ý sửa thẻ của deck chung: `card`, `deck`, `user`, `message`, `suggestion`.
@@ -308,6 +324,7 @@ Chưa quyết định (thuộc chủ sản phẩm, xem [OPEN_QUESTIONS.md](./OPE
 | `flashcarddecks` (personal, `user` = người xoá) | xoá; kèm `flashcards` của deck, `usercardprogresses` + `cardreports` trỏ vào các thẻ đó (kể cả của người khác), `hanvietchecklogs` của deck |
 | `usercardprogresses`, `studysessions`, `cardreports`, `pushsubscriptions`, `userfeedbacks` | xoá theo `user` |
 | `quotareservations`, `usagerecords` | xoá theo `user` (sổ quota cá nhân, P5) |
+| `shadowing_progress` | xoá theo `user` (NP-703) |
 | `pdfjobs` (`user` là string), `pdfjobpages` | xoá, kèm file gốc trên đĩa (`filePath`) |
 | `authsessions`, `authaccounts`, `users` | xoá (cuối cùng) |
 | `auditlogs.actor`, `requestlogs.user` | **ẩn danh** (`$unset`), không xoá — còn giá trị bảo mật, tự hết hạn theo TTL (365 / 30 ngày) |
