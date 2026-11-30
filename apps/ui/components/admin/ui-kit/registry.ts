@@ -127,22 +127,54 @@ const parts = starParts(question.prompt);
   {
     id: "mini-popup",
     group: "shared",
-    name: "MiniPopup / MinimizeButton",
+    name: "Popup tiến độ: MiniPopup / MinimizeButton",
     file: "components/progress-popup.tsx",
     exports: ["MiniPopup", "MinimizeButton", "useMinimizedPopups"],
-    summary: "Thẻ theo dõi tác vụ nền (nhập file, đồng bộ Mazii…) ở góc phải dưới, thu nhỏ thành viên thuốc có %.",
+    summary:
+      "Popup theo dõi tác vụ nền ở góc dưới phải (nhập file, kiểm tra Hán Việt, đồng bộ Mazii…): thẻ mở rộng có nút thu nhỏ `MinimizeButton`, thu lại thành viên thuốc `MiniPopup` có %; trạng thái thu nhỏ nhớ qua `useMinimizedPopups`.",
     demo: true,
     props: [
-      { name: "title", type: "string" },
-      { name: "glyph", type: "string", note: "1 ký tự trong huy hiệu" },
-      { name: "value", type: "string", note: "Chữ ngắn cạnh huy hiệu, ví dụ \"58%\"" },
-      { name: "pct", type: "number", note: "Thanh tiến độ dưới đáy; bỏ trống nếu không có" },
-      { name: "badge", type: "string", note: "Class màu huy hiệu" },
-      { name: "onExpand", type: "() => void" },
+      { name: "MiniPopup.title", type: "string", note: "Tên tác vụ (đọc trong aria-label)" },
+      { name: "MiniPopup.glyph", type: "string", note: "1 ký tự trong huy hiệu tròn" },
+      { name: "MiniPopup.badge", type: "string", def: "màu primary nhạt", note: "Class màu huy hiệu theo trạng thái" },
+      { name: "MiniPopup.value", type: "string", note: "Chữ ngắn cạnh huy hiệu: \"58%\", \"Lỗi\", \"Hoàn tất\"" },
+      { name: "MiniPopup.pct", type: "number", note: "Vạch tiến độ dưới đáy; bỏ trống khi tác vụ đã dừng" },
+      { name: "MiniPopup.onExpand", type: "() => void" },
+      { name: "MinimizeButton.onClick", type: "() => void", note: "Nút — trên đầu thẻ mở rộng" },
+      { name: "useMinimizedPopups()", type: "{ isMinimized(id), setMinimized(id, bool) }", note: "Nhớ qua localStorage `progress-popups-minimized` (30 id gần nhất), đồng bộ giữa các tab" },
     ],
-    usage: `import { MiniPopup } from "@/components/progress-popup";
+    usage: `import { MiniPopup, MinimizeButton, useMinimizedPopups } from "@/components/progress-popup";
 
-<MiniPopup title="Nhập thẻ" glyph="↑" value="58%" pct={58} onExpand={() => setMin(false)} />`,
+const { isMinimized, setMinimized } = useMinimizedPopups();
+const key = \`recheck:\${job.deckId}\`; // id duy nhất cho mỗi tác vụ
+
+if (isMinimized(key)) {
+  return (
+    <MiniPopup
+      title="Kiểm tra Hán Việt"
+      glyph="漢"
+      value={\`\${pct}%\`}
+      pct={pct}
+      onExpand={() => setMinimized(key, false)}
+    />
+  );
+}
+
+return (
+  <div className="pointer-events-auto overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background-1)] shadow-xl">
+    <div className="flex items-center gap-2 p-3">
+      {/* huy hiệu · tiêu đề + dòng phụ · % */}
+      <MinimizeButton onClick={() => setMinimized(key, true)} />
+    </div>
+    {/* thanh tiến độ, số liệu, nút ⏸ ▶ ✕ */}
+  </div>
+);`,
+    notes: [
+      "Đặt popup trong dock chung ở `app/layout.tsx`: `pointer-events-none fixed bottom-4 right-4 z-50 flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-2`; chỉ thẻ / viên thuốc có `pointer-events-auto` nên phần còn lại của trang vẫn bấm được.",
+      "Đang chạy / tạm dừng: hiện % và nút ⏸ ▶ ✕; dừng hẳn (lỗi, hoàn tất) mới có nút đóng ✕.",
+      "Ví dụ thật: `components/learn/recheck-tracker.tsx`, `components/admin/import-job-tracker.tsx`.",
+      "Màu trạng thái tạm dừng / lỗi / hoàn tất đang viết hex trong các tracker; chuyển sang `--success` / `--warning` ở NP-119.",
+    ],
   },
   {
     id: "fit-screen",

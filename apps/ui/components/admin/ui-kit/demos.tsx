@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
-import { MiniPopup } from "@/components/progress-popup";
 import CountUp from "@/components/reactbits/CountUp";
 import { AccentPicker, ThemeToggle } from "@/components/theme-toggle";
 import { HanVietToggle } from "@/components/learn/card-tile";
@@ -12,6 +11,7 @@ import { JaMarkup } from "@/components/learn/furigana";
 import { Icon } from "@/components/learn/icons";
 import { MasteryLegend, masteryStyle } from "@/components/learn/kanji-mastery";
 import { LevelBadge, LevelSelect } from "@/components/learn/level-select";
+import { ProgressPopupDemo } from "./progress-popup-demo";
 
 /*
  * Live demos for /admin/ui-kit/components, keyed by registry id. Rules: fixed
@@ -153,11 +153,7 @@ function MasteryDemo() {
 export const DEMOS: Record<string, () => ReactNode> = {
   "theme-toggle": () => <ThemeToggle />,
   "accent-picker": () => <AccentPicker />,
-  "mini-popup": () => (
-    <div className="flex w-full max-w-xs flex-col">
-      <MiniPopup title="Nhập thẻ từ file" glyph="↑" value="58%" pct={58} onExpand={() => {}} />
-    </div>
-  ),
+  "mini-popup": () => <ProgressPopupDemo />,
   icon: () => (
     <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
       {ICON_NAMES.map((n) => (
