@@ -36,6 +36,10 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-114](./NP-114.md) | done-partial | - | SRS: nhật ký từng lượt ôn, thời điểm thật, chống áp dụng trùng |
 | [NP-115](./NP-115.md) | done-partial | - | SRS: chuyển sang FSRS-6 (tham số mặc định), một module dùng chung API + UI |
 | [NP-116](./NP-116.md) | todo | - | SRS: đánh giá và tối ưu tham số FSRS-6 theo người học |
+| [NP-117](./NP-117.md) | todo | - | Admin Thư viện giao diện: khung /admin/ui-kit, registry, nhóm Nền tảng (token) |
+| [NP-118](./NP-118.md) | todo | - | Admin Thư viện giao diện: danh mục component đang dùng |
+| [NP-119](./NP-119.md) | todo | - | Admin Thư viện giao diện: primitive components/ui + token trạng thái |
+| [NP-120](./NP-120.md) | todo | - | Admin Thư viện giao diện: đóng gói làm template (docs/ui-kit.md, ui-kit:check) |
 | [NP-401](./NP-401.md) | partial | P4 | Schema câu hỏi/đề/attempt, tách đáp án khỏi payload (P4-EXAM-01…03, P4-SEC-01) |
 | [NP-402](./NP-402.md) | partial | P4 | API làm bài: bắt đầu/nộp, hết giờ phía server, xáo trộn, chấm điểm (P4-EXAM-04…06) |
 | [NP-403](./NP-403.md) | partial | P4 | Xem lại lỗi + thống kê (P4-EXAM-07/08, P4-UI-02) |
@@ -111,3 +115,7 @@ Các issue đã đăng lên `waflol/Nihongo-Path` (18/11/2026). Dùng `/ticket-s
 | #17 | Phản hồi có trạng thái | [NP-025](./NP-025.md) | P5-FEEDBACK-01/02 |
 | #18 | Hạn mức dùng AI | [NP-501](./NP-501.md), [NP-502](./NP-502.md) | P5-QUOTA-01…06 |
 | #19 | Backlog P6–P11 | NP-601…NP-1104 (xem bảng trên) | P6–P11 |
+| #20 | Thư viện giao diện: khung + Nền tảng | [NP-117](./NP-117.md) | — ([plan-ui-kit](../plans/plan-ui-kit.md)) |
+| #21 | Thư viện giao diện: component đang dùng | [NP-118](./NP-118.md) | — |
+| #22 | Thư viện giao diện: primitive `components/ui` | [NP-119](./NP-119.md) | — |
+| #23 | Thư viện giao diện: đóng gói template | [NP-120](./NP-120.md) | — |

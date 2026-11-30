@@ -4,6 +4,15 @@
 
 ---
 
+## Plan Thư viện giao diện admin — NP-117…120 (30/11/2026, chỉ tài liệu)
+
+- Lập [plans/plan-ui-kit.md](./plans/plan-ui-kit.md) + 4 ticket: trang `/admin/ui-kit` liệt kê component, cách dùng, style; dùng làm template. Chưa viết code.
+- Số đo hiện trạng: chưa có `components/ui/`; 67 nút primary viết tay (4 kiểu bo góc), 92 khung thẻ cùng mẫu, 198 màu trạng thái viết cứng, 7 file tự cài hộp thoại.
+- Thứ tự: NP-117 trước; NP-118 và NP-119 song song (khác file); NP-120 cuối. Không đổi hàng loạt nút/thẻ cũ.
+- Đã đăng GitHub #20–#23 (nhãn `enhancement`, `needs-triage`; quan hệ chặn gắn native). Plan + 4 file ticket đã commit, **chưa push** (link trong issue chưa mở được cho tới khi push).
+
+---
+
 ## Insight "uncached data during a navigation" ở /admin/users (30/11/2026)
 
 - Trang gọi `getSession()` ngoài Suspense riêng; boundary của layout admin đã hiện sẵn nên điều hướng bị chờ. Đã tách `Console` async và bọc `<Suspense>` trong `users/page.tsx`.
