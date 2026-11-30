@@ -54,6 +54,13 @@ class QueueQuery {
   @IsIn(["learn", "review"])
   mode?: "learn" | "review";
 
+  /** Start learning from this card STT/order (inclusive). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  startOrder?: number;
+
   /** Restrict a queue to one card kind, e.g. GRAMMAR or KANJI. */
   @IsOptional()
   @IsIn(["VOCABULARY", "GRAMMAR", "KANJI", "CUSTOM"])
@@ -231,7 +238,7 @@ export class SrsController {
       contextId: query.contextId,
       textbookId: query.textbookId,
       unitId: query.unitId,
-    }, query.pillar, query.family);
+    }, query.pillar, query.family, query.startOrder);
   }
 
   @Post("reviews")

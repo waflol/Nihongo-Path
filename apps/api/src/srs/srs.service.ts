@@ -303,6 +303,7 @@ export class SrsService {
     grammarFilter?: { level?: string; themeId?: string; contextId?: string; textbookId?: string; unitId?: string },
     pillar?: Pillar,
     family?: string,
+    startOrder?: number,
   ): Promise<StudyQueue> {
     // `all` = the review hub: every card the caller has already learned, from
     // any deck they can read — no new cards, no deck distinction.
@@ -375,7 +376,11 @@ export class SrsService {
       cards = byFamily
         ? await this.familyCards(familyChars)
         : ((await this.card
-            .find({ deck: new Types.ObjectId(deckId), ...cardFilter })
+            .find({
+              deck: new Types.ObjectId(deckId),
+              ...cardFilter,
+              ...(learn && startOrder != null ? { order: { $gte: startOrder } } : {}),
+            })
             .select("_id")
             .sort({ order: 1, _id: 1 })
             .lean()

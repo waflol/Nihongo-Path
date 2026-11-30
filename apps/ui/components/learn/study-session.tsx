@@ -180,6 +180,8 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
 
   const [deck, setDeck] = useState<DeckRef | null>(null);
   const [decks, setDecks] = useState<DeckRef[]>([]);
+  const [startOrder, setStartOrder] = useState(1);
+  const [startOrderInput, setStartOrderInput] = useState("1");
   const [queue, setQueue] = useState<Queue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -346,7 +348,8 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
     async (target: DeckRef) => {
       const kindQuery = kind ? `&kind=${kind}` : "";
       const familyQuery = target.family ? `&family=${encodeURIComponent(target.family)}` : "";
-      const qRes = await fetch(`/api/srs/queue/${target._id}?limit=100&mode=${mode}${kindQuery}${grammarQuery}${familyQuery}`, {
+      const startQuery = mode === "learn" && kind !== "KANJI" && startOrder > 1 ? `&startOrder=${startOrder}` : "";
+      const qRes = await fetch(`/api/srs/queue/${target._id}?limit=100&mode=${mode}${kindQuery}${grammarQuery}${familyQuery}${startQuery}`, {
         cache: "no-store",
       }).catch(() => null);
       if (!qRes || !qRes.ok) {
@@ -364,7 +367,7 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
       );
       setQueue(q);
     },
-    [grammarQuery, kind, mode],
+    [grammarQuery, kind, mode, startOrder],
   );
 
   useEffect(() => {
@@ -762,6 +765,31 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
                   </option>
                 ))}
               </select>
+              {mode === "learn" && kind !== "KANJI" && (
+                <label className="ml-2 flex items-center gap-1 whitespace-nowrap text-xs text-[var(--muted-foreground)]" title="Chỉ học các thẻ từ STT này trở đi">
+                  <span className="max-sm:sr-only">Từ STT:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={startOrderInput}
+                    onChange={(e) => setStartOrderInput(e.target.value)}
+                    onBlur={() => {
+                      const next = Math.max(1, Number.parseInt(startOrderInput, 10) || 1);
+                      setStartOrderInput(String(next));
+                      if (next !== startOrder) {
+                        setStartOrder(next);
+                        setIndex(0);
+                        setQueue(null);
+                        setLoading(true);
+                        void loadQueue(deck ?? ALL_DECKS).finally(() => setLoading(false));
+                      }
+                    }}
+                    className="w-16 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-sm text-[var(--foreground)]"
+                    aria-label="STT bắt đầu học"
+                  />
+                </label>
+              )}
             </label>
           )}
         </div>
