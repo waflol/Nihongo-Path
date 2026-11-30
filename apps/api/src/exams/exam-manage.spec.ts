@@ -78,7 +78,7 @@ describe("rights (Q-12)", () => {
   it("never lists reference exams for learners, and filters by kind", async () => {
     const { svc, listed } = harness(flat);
     await svc.listExams({ kind: "full" });
-    expect(listed[0]).toEqual({ status: "PUBLISHED", rights: { $ne: "reference" }, kind: "full" });
+    expect(listed[0]).toEqual({ status: "PUBLISHED", rights: { $ne: "reference" }, "generated.forUser": { $exists: false }, kind: "full" });
   });
 
   it("will not start a reference or draft exam for a learner, but will for an admin", async () => {

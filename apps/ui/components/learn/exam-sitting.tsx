@@ -17,6 +17,7 @@ import {
   type ResultQuestion,
 } from "./exam-types";
 import { SectionedSitting, SectionScoreTable } from "./exam-sectioned";
+import { PracticeSitting } from "./exam-practice-sitting";
 
 /**
  * One exam sitting (P4-UI-01/02): the timed question flow with per-question
@@ -59,9 +60,12 @@ export function ExamSitting({ attemptId }: { attemptId: string }) {
   const sit = payload && !isExamResult(payload) ? payload : null;
   const result = payload && isExamResult(payload) ? payload : null;
   const inProgress = sit?.status === "in_progress";
+  /** Practice writes answers one by one through `check` — no drafts, no clock. */
+  const practice = payload?.mode === "practice";
 
   const load = useCallback(async (showErr: boolean) => {
-    setLoading(true);
+    // A background re-sync keeps the screen (and the scroll position) as it is.
+    if (showErr) setLoading(true);
     setError(null);
     const res = await fetch(`/api/exams/attempts/${attemptId}`, { cache: "no-store" }).catch(() => null);
     if (!res) {
@@ -131,7 +135,7 @@ export function ExamSitting({ attemptId }: { attemptId: string }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveSeq = useRef(0);
   useEffect(() => {
-    if (!inProgress) return;
+    if (!inProgress || practice) return;
     const seq = ++saveSeq.current;
     setSaveState("saving");
     saveTimer.current = setTimeout(async () => {
@@ -157,7 +161,7 @@ export function ExamSitting({ attemptId }: { attemptId: string }) {
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
-  }, [answers, flagged, inProgress, attemptId, load]);
+  }, [answers, flagged, inProgress, practice, attemptId, load]);
 
   const submit = useCallback(
     async (auto: boolean) => {
@@ -190,9 +194,9 @@ export function ExamSitting({ attemptId }: { attemptId: string }) {
 
   // Auto-submit at zero.
   useEffect(() => {
-    if (!inProgress || remaining > 0) return;
+    if (!inProgress || !sit?.deadlineMs || remaining > 0) return;
     void submit(true);
-  }, [inProgress, remaining, submit]);
+  }, [inProgress, sit, remaining, submit]);
 
   const toggleFlag = useCallback(
     (qid: string) => {
@@ -217,6 +221,19 @@ export function ExamSitting({ attemptId }: { attemptId: string }) {
           ← Về danh sách đề thi
         </Link>
       </div>
+    );
+  }
+
+  if (payload?.mode === "practice") {
+    return (
+      <PracticeSitting
+        key={payload.attemptId}
+        payload={payload}
+        busy={busy}
+        error={error}
+        onFinish={() => void submit(false)}
+        onReload={() => void load(false)}
+      />
     );
   }
 

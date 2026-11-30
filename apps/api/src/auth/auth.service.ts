@@ -253,6 +253,7 @@ export class AuthService {
         role: doc.role,
         lang: doc.lang,
         timezone: doc.timezone ?? "Asia/Ho_Chi_Minh",
+        targetLevel: doc.targetLevel ?? null,
         status: doc.status,
         createdAt: doc.createdAt.toISOString(),
       },
@@ -348,6 +349,7 @@ export class AuthService {
       role: doc.role,
       lang: doc.lang,
       timezone: doc.timezone ?? "Asia/Ho_Chi_Minh",
+      targetLevel: doc.targetLevel ?? null,
       status: doc.status,
       createdAt: doc.createdAt.toISOString(),
     };

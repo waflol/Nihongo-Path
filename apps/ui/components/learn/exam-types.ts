@@ -125,6 +125,18 @@ export interface ExamSit {
   /** question id → served option index (null = unanswered). */
   answers: Record<string, number | null>;
   flagged: string[];
+  /** Practice sitting: untimed, each question checked and locked on its own. */
+  mode?: "practice";
+  /** Verdicts of the checked questions only. */
+  checked?: Record<string, Verdict>;
+}
+
+/** What checking a practice question reveals. */
+export interface Verdict {
+  given: number | null;
+  correct: boolean;
+  correctIndex: number;
+  explain?: string;
 }
 
 export interface ResultQuestion extends SitQuestion {
@@ -170,4 +182,36 @@ export interface ExamStats {
     submittedAtMs: number;
   }[];
   series: { key: string; attempts: number; avgPercent: number | null }[];
+}
+
+/** `GET /exams/mix-availability` — can a mock of the level be mixed, part by part. */
+export interface MixAvailability {
+  level: string;
+  parts: {
+    key: string;
+    titleJa: string;
+    titleVi: string;
+    timeMin: number;
+    questions: number;
+    ready: boolean;
+    shortages: { mondai: string; nameJa: string; need: number; have: number }[];
+  }[];
+}
+
+export interface PracticeUnit {
+  examId: string;
+  bookTitle: string;
+  unitNo: number;
+  unitTitle?: string;
+  questionCount: number;
+  progress?: { attemptId: string; status: AttemptStatus; checked: number; total: number; score?: number };
+}
+
+/** `GET /exams/practice-overview` — skills → 問題 forms → drill-book units. */
+export interface PracticeOverview {
+  level: string;
+  sections: {
+    key: "vocab" | "grammar" | "reading" | "listening";
+    mondai: { mondai: string; nameJa: string; available: number; units: PracticeUnit[] }[];
+  }[];
 }

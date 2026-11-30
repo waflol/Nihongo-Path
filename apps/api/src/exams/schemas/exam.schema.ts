@@ -17,6 +17,55 @@ export interface ExamOrigin {
   jobIds: string[];
 }
 
+/** A drill-book unit: which book, which 問題 form, which `第N回` (plan-exam-hub §3). */
+export interface PracticeMeta {
+  bookTitle: string;
+  section: string;
+  mondai: string;
+  unitNo: number;
+  unitTitle?: string;
+  order: number;
+}
+
+const PRACTICE_META_SCHEMA = new MongooseSchema(
+  {
+    bookTitle: { type: String, required: true },
+    section: { type: String, required: true },
+    mondai: { type: String, required: true },
+    unitNo: { type: Number, required: true },
+    unitTitle: { type: String },
+    order: { type: Number, required: true },
+  },
+  { _id: false },
+);
+
+/**
+ * An exam built for one learner (mock mix / quick drill). Hidden from every
+ * list; only `forUser` may sit it.
+ */
+export interface GeneratedExam {
+  kind: "mix" | "quick";
+  forUser: string;
+  seed: number;
+  level: string;
+  /** `mix`: the parts built, joined with `,`. */
+  partsKey?: string;
+  /** `quick`: the 問題 form drilled. */
+  mondai?: string;
+}
+
+const GENERATED_SCHEMA = new MongooseSchema(
+  {
+    kind: { type: String, enum: ["mix", "quick"], required: true },
+    forUser: { type: String, required: true },
+    seed: { type: Number, required: true },
+    level: { type: String, required: true },
+    partsKey: { type: String },
+    mondai: { type: String },
+  },
+  { _id: false },
+);
+
 const ORIGIN_SCHEMA = new MongooseSchema(
   {
     key: { type: String, required: true },
@@ -106,16 +155,12 @@ export class Exam {
   @Prop({ type: String, enum: QUESTION_RIGHTS })
   rights?: QuestionRights;
 
-  /** Present when the exam was produced by the generator (NP-408). */
-  @Prop({
-    type: {
-      seed: { type: Number },
-      blueprintVersion: { type: Number },
-      level: { type: String, trim: true },
-      forUser: { type: Boolean },
-    },
-  })
-  generated?: { seed?: number; blueprintVersion?: number; level?: string; forUser?: boolean };
+  @Prop({ type: PRACTICE_META_SCHEMA })
+  practiceMeta?: PracticeMeta;
+
+  /** Present on an exam built for one learner (NP-412 / NP-413). */
+  @Prop({ type: GENERATED_SCHEMA })
+  generated?: GeneratedExam;
 
   /** Shuffling (P4-EXAM-05): questions and/or the option order per question. */
   @Prop({
@@ -145,3 +190,4 @@ export const ExamSchema = SchemaFactory.createForClass(Exam);
 // "What can I take now" + admin listing: published first, by level / family.
 ExamSchema.index({ status: 1, level: 1, examType: 1 });
 ExamSchema.index({ "origin.key": 1 }, { unique: true, sparse: true });
+ExamSchema.index({ "generated.forUser": 1 }, { sparse: true });

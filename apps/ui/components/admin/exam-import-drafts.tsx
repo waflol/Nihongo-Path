@@ -162,7 +162,9 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
     const aiNote = withAi > 0 ? `\n${withAi} khối còn đáp án AI gợi ý chưa đối chiếu.` : "";
     const open = all.filter((d) => d.sitting === name && isOpen(d)).length;
     const left = open > ready.length ? `\n${open - ready.length} khối chưa đủ điều kiện sẽ chưa vào đề.` : "";
-    if (!window.confirm(`Xuất bản ${ready.length} khối của đề "${name}" và dựng đề thi?${left}${aiNote}`)) return;
+    const practice = job?.kind === "practice";
+    const what = practice ? `Xuất bản ${ready.length} khối và dựng bài luyện?` : `Xuất bản ${ready.length} khối của đề "${name}" và dựng đề thi?`;
+    if (!window.confirm(`${what}${left}${aiNote}`)) return;
     setBulk({ busy: true, ok: true, text: `Đang xuất bản ${ready.length} khối…` });
     const res = await fetch(`/api/exam-import?publishExam=${jobId}`, {
       method: "POST",
@@ -175,11 +177,13 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
       await load();
       return;
     }
-    const r = (await res.json()) as Published & { published: number; questions: number };
+    const r = (await res.json()) as Published & { published: number; questions: number; exams: number };
     setBulk({
       busy: false,
       ok: true,
-      text: `Đã xuất bản ${r.published} khối; đề "${name}" hiện có ${r.questions} câu.`,
+      text: practice
+        ? `Đã xuất bản ${r.published} khối thành ${r.exams} bài luyện (${r.questions} câu). Công khai ở trang Đề thi để người học thấy.`
+        : `Đã xuất bản ${r.published} khối; đề "${name}" hiện có ${r.questions} câu.`,
       published: { warnings: r.warnings, skipped: r.skipped },
     });
     await load();
@@ -363,7 +367,9 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
               </div>
             )}
             {job?.kind === "practice" && (
-              <p className="text-xs text-[var(--muted-foreground)]">Sách luyện tập chưa xuất bản được.</p>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                Xuất bản tạo một bài luyện cho mỗi dạng 問題 × 第N回; công khai từng bài ở trang Đề thi.
+              </p>
             )}
             {sittings.length > 1 && (
               <select
@@ -411,32 +417,34 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
                 <section key={name}>
                   <div className="sticky top-0 z-10 border-b border-[var(--sheet-rule)] bg-[var(--sheet)] px-3 py-2">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h2 className="truncate text-sm font-semibold">Đề {name}</h2>
+                      <h2 className="truncate text-sm font-semibold">{job?.kind === "practice" ? "Các khối của sách" : `Đề ${name}`}</h2>
                       <span className="shrink-0 text-xs tabular-nums text-[var(--muted-foreground)]">
                         {stats.done}/{stats.total} xong
                       </span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap justify-end">
-                      <RenameField
-                        jobId={jobId}
-                        label={name === "unknown" ? "Đặt tên kỳ thi để xuất bản" : "Đổi tên kỳ thi"}
-                        value={name}
-                        bodyOf={(to) => ({ sittings: [{ from: name, to }] })}
-                        disabled={!canRename || job?.kind === "practice"}
-                        onSaved={async () => {
-                          setSittingFilter("");
-                          await load();
-                        }}
-                      />
+                      {job?.kind !== "practice" && (
+                        <RenameField
+                          jobId={jobId}
+                          label={name === "unknown" ? "Đặt tên kỳ thi để xuất bản" : "Đổi tên kỳ thi"}
+                          value={name}
+                          bodyOf={(to) => ({ sittings: [{ from: name, to }] })}
+                          disabled={!canRename}
+                          onSaved={async () => {
+                            setSittingFilter("");
+                            await load();
+                          }}
+                        />
+                      )}
                     </div>
-                    {ready > 0 && name !== "unknown" && job?.kind !== "practice" && (
+                    {ready > 0 && (name !== "unknown" || job?.kind === "practice") && (
                       <button
                         type="button"
                         className="mt-1.5 w-full rounded-lg border border-[var(--ok)]/50 bg-[var(--ok)]/10 py-1 text-xs font-semibold text-[var(--ok)] hover:bg-[var(--ok)]/20 disabled:opacity-50"
                         disabled={bulk?.busy}
                         onClick={() => void publishSitting(name)}
                       >
-                        Xuất bản đề ({ready} khối sẵn sàng)
+                        {job?.kind === "practice" ? "Xuất bản bài luyện" : "Xuất bản đề"} ({ready} khối sẵn sàng)
                       </button>
                     )}
                   </div>

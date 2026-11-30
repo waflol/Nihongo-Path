@@ -6,6 +6,9 @@ import { PLANS, type Plan } from "../../entitlements/schemas/feature-config.sche
 export const USER_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+export const TARGET_LEVELS = ["N5", "N4", "N3", "N2", "N1"] as const;
+export type TargetLevel = (typeof TARGET_LEVELS)[number];
+
 /**
  * A learner / operator account. `role` is the administration axis (spec §4.1,
  * §6.2) and must never be used as the sole entitlement check. Learning
@@ -69,6 +72,10 @@ export class User {
     grammar: number;
     kanji: number;
   };
+
+  /** The JLPT level the learner is preparing for (NP-411); absent until picked. */
+  @Prop({ type: String, enum: TARGET_LEVELS })
+  targetLevel?: TargetLevel;
 
   @Prop({ type: String, default: "ACTIVE", enum: USER_STATUSES })
   status: UserStatus;

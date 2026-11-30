@@ -4,6 +4,10 @@ import { HydratedDocument, Types } from "mongoose";
 export const ATTEMPT_STATUSES = ["in_progress", "submitted", "timed_out"] as const;
 export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number];
 
+/** `practice` = untimed, each question checked and locked one by one (NP-413). */
+export const ATTEMPT_MODES = ["exam", "practice"] as const;
+export type AttemptMode = (typeof ATTEMPT_MODES)[number];
+
 /**
  * One sitting of one exam by one user (P4-EXAM-03).
  *
@@ -79,6 +83,14 @@ export class ExamAttempt {
   /** Elapsed minutes the sitting took (finished attempts). */
   @Prop({ type: Number })
   durationSec?: number;
+
+  /** Absent on older rows = `exam`. */
+  @Prop({ type: String, enum: ATTEMPT_MODES })
+  mode?: AttemptMode;
+
+  /** Practice only: questions already checked — their answer can no longer change. */
+  @Prop({ type: [String], default: [] })
+  checked: string[];
 
   // ── Graded (written once, on submit / time-out) ──────────────────
   /** Grader's verdict per question, written by the server only. */

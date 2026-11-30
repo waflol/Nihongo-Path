@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useExamLevel } from "@/components/learn/use-exam-level";
+import { DEFAULT_EXAM_LEVEL, useExamLevel } from "@/components/learn/use-exam-level";
 import { LevelBadge } from "@/components/learn/level-select";
 import { MONDAI_LABELS, SECTION_TITLES } from "@/components/learn/exam-sectioned";
 
@@ -106,10 +106,10 @@ function PartTable({ part }: { part: StructurePart }) {
  * and the usual number of questions (`GET /exams/structure`). Opens on `initialLevel`, else on
  * the level picked last.
  */
-export function ExamStructure({ levels, initialLevel }: { levels: LevelStructure[]; initialLevel?: string }) {
-  const [picked, remember] = useExamLevel();
+export function ExamStructure({ levels, initialLevel, accountLevel }: { levels: LevelStructure[]; initialLevel?: string; accountLevel?: string | null }) {
+  const [picked, remember] = useExamLevel(accountLevel);
   const [chosen, setChosen] = useState(initialLevel);
-  const current = levels.find((l) => l.level === chosen) ?? levels.find((l) => l.level === picked) ?? levels[0];
+  const current = levels.find((l) => l.level === chosen) ?? levels.find((l) => l.level === (picked || DEFAULT_EXAM_LEVEL)) ?? levels[0];
   const level = current?.level;
 
   return (

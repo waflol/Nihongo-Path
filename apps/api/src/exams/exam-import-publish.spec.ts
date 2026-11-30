@@ -212,14 +212,31 @@ describe("publishing into an exam", () => {
     expect(t.exams.rows[0].questions).toHaveLength(2);
   });
 
-  it("writes nothing for a paper with no name, or a drill book", async () => {
+  it("writes nothing for a paper with no name, or a drill block of unknown form", async () => {
     const { svc, t, job, draft } = world();
     const nameless = draft(job()._id, { sitting: "unknown" });
     await expect(svc.publish(caller, nameless._id)).rejects.toThrow(/tên kỳ thi/);
-    const book = draft(job({ kind: "practice" })._id);
-    await expect(svc.publish(caller, book._id)).rejects.toThrow(BadRequestException);
+    const book = draft(job({ kind: "practice" })._id, { mondai: null });
+    await expect(svc.publish(caller, book._id)).rejects.toThrow(/dạng 問題/);
     expect(t.bank.rows).toEqual([]);
     expect(t.exams.rows).toEqual([]);
+  });
+
+  it("makes one exam per drill-book unit, rebuilt on a repeat", async () => {
+    const { svc, t, job, draft } = world();
+    const j = job({ kind: "practice", setName: "Sách đỏ" });
+    const first = draft(j._id, { sitting: "unknown", blockIndex: 0, unitNo: 7 });
+    draft(j._id, { sitting: "unknown", blockIndex: 1, unitNo: 8 });
+    // No printed round: numbered after the printed ones.
+    draft(j._id, { sitting: "unknown", blockIndex: 2 });
+    const r = await svc.publishExam(caller, j._id, "unknown");
+    expect([r.published, r.exams, r.skipped]).toEqual([3, 3, []]);
+    expect(t.exams.rows.map((e) => e.kind)).toEqual(["practice", "practice", "practice"]);
+    expect(t.exams.rows.map((e) => (e.origin as { key: string }).key.split("|")[3])).toEqual(["7", "8", "9"]);
+    await svc.publish(caller, first._id);
+    await svc.publishExam(caller, j._id, "unknown");
+    expect(t.exams.rows).toHaveLength(3);
+    expect(t.exams.rows[0].questions).toHaveLength(2);
   });
 
   it("refuses to discard a published block", async () => {
@@ -260,6 +277,7 @@ describe("segmenting by the declared kind", () => {
   it("reads a drill layout as a drill book only when the file is not declared an exam", () => {
     const drill = segmentBlocks(book, "N3").blocks;
     expect(segmentBlocks(book, "N3", "practice").blocks).toEqual(drill);
+    expect(drill[0].unitNo).toBe(1);
     expect(segmentBlocks(book, "N3", "full").blocks).not.toEqual(drill);
     expect(segmentBlocks(book, "N3", "section").blocks).not.toEqual(drill);
   });

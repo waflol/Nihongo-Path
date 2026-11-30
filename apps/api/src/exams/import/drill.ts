@@ -28,7 +28,7 @@ const BANNERS: Record<string, MondaiType> = {
 /** `【31】prompt` — an OCR may read the brackets as `[ ]` or `〔 〕`. */
 const QUESTION = /^[【[〔]\s*(\d{1,3})\s*[】\]〕]\s*(.*)$/;
 const ANSWER = /^[【[〔]\s*(\d{1,3})\s*[】\]〕][\s・･.\-–—]*正解\s*[:：]?\s*([1-4])(?!\d)/;
-const ROUND = /^第\s*\d{1,3}\s*回$/;
+const ROUND = /^第\s*(\d{1,3})\s*回$/;
 const INSTRUCTION = /読み方として|漢字で書くとき|意味が最も近い|使い方として|に入れるのに最も|選びなさい/;
 const PAPER_HEADING = /^問題\s*(?:\d{1,2}|I{1,3}|IV|V)\b/;
 /** Score box, level tab, page number, table borders. */
@@ -70,6 +70,7 @@ interface DraftBlock {
   numbers: number[];
   pageFrom: number;
   pageTo: number;
+  unitNo?: number;
 }
 
 /** The type banner printed next to a `第N回` line (a side tab lists every type, so adjacency matters). */
@@ -87,13 +88,16 @@ export function segmentDrillBook(pages: string[], level?: string): Segmented {
   let current: DraftBlock | null = null;
   /** The banner of the round being opened, until its instruction or first question shows up. */
   let banner: MondaiType | undefined;
+  /** The `第N回` of that round, same lifetime as the banner. */
+  let round: number | undefined;
   let answerType: MondaiType | undefined;
   let lastAnswerNo = 0;
   let answersStarted = false;
 
   const open = (instruction: string, page: number): DraftBlock => {
-    const block: DraftBlock = { type: banner, instruction, body: [], numbers: [], pageFrom: page, pageTo: page };
+    const block: DraftBlock = { type: banner, instruction, body: [], numbers: [], pageFrom: page, pageTo: page, unitNo: round };
     banner = undefined;
+    round = undefined;
     drafts.push(block);
     return block;
   };
@@ -129,8 +133,10 @@ export function segmentDrillBook(pages: string[], level?: string): Segmented {
     if (answersStarted && !lines.some((l) => INSTRUCTION.test(l))) return;
 
     lines.forEach((l, i) => {
-      if (ROUND.test(l)) {
+      const heading = l.normalize("NFKC").match(ROUND);
+      if (heading) {
         current = null;
+        round = Number(heading[1]);
         banner = bannerNear(lines, i);
         return;
       }
@@ -184,6 +190,7 @@ export function segmentDrillBook(pages: string[], level?: string): Segmented {
 
   const blocks: Block[] = typed.map(({ d, mondai }, i) => ({
     sitting: "unknown",
+    unitNo: d.unitNo,
     sectionHint: mondai ? SECTION_OF[mondai] : "vocab",
     instruction: d.instruction,
     rawText: d.body.join("\n"),

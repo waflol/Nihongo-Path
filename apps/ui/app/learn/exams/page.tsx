@@ -3,16 +3,17 @@ import { Suspense } from "react";
 import { LearnExamsGate } from "./gate";
 
 export const metadata: Metadata = {
-  title: "Đề thi",
-  description: "Làm đề thi có thời gian, chấm điểm trên máy chủ và xem lại lỗi.",
+  title: "Luyện thi JLPT",
+  description: "Thi thử có tính giờ và luyện tập theo từng phần, từng dạng 問題.",
   // Private learning area — never indexed (spec §17.3).
   robots: { index: false, follow: true },
 };
 
 /**
- * Exams (P4-UI-02): published exams to take, my sittings, and my progress.
+ * The JLPT area (NP-414): timed mock exams and practice by part, for the
+ * learner's target level.
  */
-export default function LearnExamsPage() {
+export default function LearnExamsPage({ searchParams }: { searchParams: Promise<{ mode?: string; level?: string }> }) {
   return (
     <Suspense
       fallback={
@@ -21,7 +22,7 @@ export default function LearnExamsPage() {
         </p>
       }
     >
-      <LearnExamsGate />
+      <LearnExamsGate searchParams={searchParams} />
     </Suspense>
   );
 }

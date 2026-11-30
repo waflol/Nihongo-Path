@@ -16,7 +16,7 @@ const LEVELS = ["N5", "N4", "N3", "N2", "N1"];
 const KINDS = [
   { value: "full", label: "Đề đầy đủ", hint: "Có đủ các phần thi của cấp độ, kể cả 聴解." },
   { value: "section", label: "Đề theo phần", hint: "Chỉ một vài phần thi. File khác cùng bộ đề và kỳ thi sẽ gộp vào đề này." },
-  { value: "practice", label: "Sách luyện tập", hint: "Đọc và duyệt được, nhưng chưa xuất bản được — phần làm từng câu đang được làm." },
+  { value: "practice", label: "Sách luyện tập", hint: "Mỗi dạng 問題 và mỗi 第N回 thành một bài luyện, người học làm và chấm từng câu." },
 ] as const;
 
 async function errorOf(res: Response): Promise<string> {

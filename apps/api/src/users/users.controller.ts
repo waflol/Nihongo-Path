@@ -8,10 +8,11 @@ import {
   Patch,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator.js";
 import type { AuthUser, PublicUser } from "../auth/auth.types.js";
 import { UsersService } from "./users.service.js";
+import { TARGET_LEVELS, type TargetLevel } from "./schemas/user.schema.js";
 import { AccountDeletionService } from "./account-deletion.service.js";
 
 /** Own-profile self-service — no foreign ids, no role/status writes. */
@@ -33,6 +34,11 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(64)
   timezone?: string;
+
+  /** The JLPT level the learner is preparing for (NP-411). */
+  @IsOptional()
+  @IsIn(TARGET_LEVELS as unknown as string[])
+  targetLevel?: TargetLevel;
 }
 
 /** Body of `DELETE /users/me`. */

@@ -8,7 +8,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import { Types, type Model } from "mongoose";
 import { CONTENT_ADMIN } from "../common/roles.js";
 import type { AuthUser, PublicUser } from "../auth/auth.types.js";
-import { USER_STATUSES, User, UserDocument } from "./schemas/user.schema.js";
+import { USER_STATUSES, User, UserDocument, type TargetLevel } from "./schemas/user.schema.js";
 
 /** Updatable profile fields (P2-USER-01). Role/status are not self-service. */
 export interface UpdateProfileInput {
@@ -16,6 +16,7 @@ export interface UpdateProfileInput {
   lang?: string;
   /** IANA time zone, validated against the built-in DB (P3-SRS-05). */
   timezone?: string;
+  targetLevel?: TargetLevel;
 }
 
 /**
@@ -39,6 +40,7 @@ export class UsersService {
       role: doc.role,
       lang: doc.lang,
       timezone: doc.timezone,
+      targetLevel: doc.targetLevel ?? null,
       status: doc.status,
       createdAt: doc.createdAt.toISOString(),
     };
@@ -70,6 +72,10 @@ export class UsersService {
     }
     if (input.timezone !== undefined) {
       doc.timezone = this.assertValidTimezone(input.timezone);
+    }
+
+    if (input.targetLevel !== undefined) {
+      doc.targetLevel = input.targetLevel;
     }
 
     await doc.save();

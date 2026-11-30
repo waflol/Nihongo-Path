@@ -95,9 +95,9 @@
 
 ---
 
-## Khu Luyện thi JLPT hợp nhất — NP-411…414 (27/11/2026, **chưa commit**)
+## Khu Luyện thi JLPT hợp nhất — NP-411…414 (27/11/2026, commit 30/11)
 
-Theo [plans/plan-exam-hub.md](./plans/plan-exam-hub.md). Working tree còn **cả thay đổi chưa commit của các phiên trước** (khung Kanji theo mức nhớ, bố cục `/learn`, Hán Việt in hoa) — `app/learn/page.tsx` và file này bị cả hai phía sửa.
+Theo [plans/plan-exam-hub.md](./plans/plan-exam-hub.md).
 
 - **NP-411:** `User.targetLevel`, `PATCH /users/me` + `PATCH /api/account`, khung chọn ở `/account`, `use-exam-level.ts` (tài khoản thắng localStorage; chọn trong tab thì lưu cả hai). Xoá tài khoản giờ xoá thêm `exam_attempts` và đề sinh riêng.
 - **NP-412:** `exams/mixer.ts` (thuần) + `exam-hub.service.ts`: `GET /exams/mix-availability`, `POST /exams/mix/start`. Chỉ lấy đề công khai cùng cấp, không lấy sách luyện tập; chỉ bắt đầu khi đủ câu mọi 問題 của phần chọn (cụm bài đọc được dư tối đa 2 câu); lượt đang dở cùng cấp + phần thì làm tiếp.

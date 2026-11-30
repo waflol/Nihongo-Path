@@ -27,6 +27,7 @@ import {
 } from "./schemas/import-job.schema.js";
 import { ExamsController } from "./exams.controller.js";
 import { ExamsService } from "./exams.service.js";
+import { ExamHubService } from "./exam-hub.service.js";
 import { StimuliService } from "./stimuli.service.js";
 
 /**
@@ -60,7 +61,7 @@ export function buildExamsModule(): DynamicModule {
       ]),
     ],
     controllers: [ExamsController, ExamImportController, ExamAudioController, ExamImageController],
-    providers: [ExamsService, StimuliService, ExamImportService, ExamSyncService, ExamAudioService, ExamImageService],
+    providers: [ExamsService, ExamHubService, StimuliService, ExamImportService, ExamSyncService, ExamAudioService, ExamImageService],
   };
 }
 

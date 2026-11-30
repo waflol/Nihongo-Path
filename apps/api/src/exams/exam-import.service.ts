@@ -37,7 +37,7 @@ import {
   ExamImportJobPage,
   type ExamImportJobPageDocument,
 } from "./schemas/import-job.schema.js";
-import { contentHashOf, isListeningMondai, optionCountsOf, stripFormat } from "./mondai.js";
+import { contentHashOf, isListeningMondai, isMondaiType, optionCountsOf, stripFormat, type MondaiType } from "./mondai.js";
 import { ExamAudioAsset, type ExamAudioAssetDocument } from "./schemas/audio-asset.schema.js";
 import { blockMarker, keyMarker, splitCompactKey, type AnswerKeyBlock } from "./import/answer-key.js";
 import { listeningMondai, parseListening } from "./import/listening.js";
@@ -52,12 +52,26 @@ import { OcrFailedError, openProsePdf, type ProsePdf } from "./import/prose.js";
 import { markCloze, parseByRules } from "./import/rules.js";
 import { segmentBlocks, type Block } from "./import/segment.js";
 import { isDrillBook } from "./import/drill.js";
-import { examKeyOf } from "./assemble.js";
-import { ExamSyncService, type ExamTarget } from "./exam-sync.service.js";
+import { examKeyOf, practiceKeyOf, practiceUnitNos } from "./assemble.js";
+import { ExamSyncService, type ExamTarget, type SyncedExam } from "./exam-sync.service.js";
 import { type ExamKind } from "./schemas/exam.schema.js";
 import { readSuggestions, suggestPrompt, type AnswerSuggestion } from "./import/suggest.js";
 import { answerTemplate, headingOf, matchAnswerFile, mergeAnswers, parseAnswerFile, type AnswerFileDraft } from "./import/answer-file.js";
 import { parseAiJson, structurePrompt, type DraftAudio, type ParsedBlock, validateParsed } from "./import/structure.js";
+
+/**
+ * The exam an already published draft went into, read back from its key — the
+ * job (and its set name) may be gone by now. A drill unit's key has four parts.
+ */
+function publishedTargetOf(
+  key: string,
+  doc: { level: string; sitting: string },
+  setName: string | undefined,
+): ExamTarget {
+  const parts = key.split("|");
+  const practice = parts.length === 4 ? { mondai: parts[2] as MondaiType, unitNo: Number(parts[3]) } : undefined;
+  return { key, level: doc.level, setName: setName || parts[1], sitting: doc.sitting, practice };
+}
 
 /** Put the page's furigana + underlines back on the structured block (after validation, which reads plain text). */
 function withMarks(
@@ -536,7 +550,7 @@ export class ExamImportService implements OnApplicationBootstrap {
     level: string,
     rights: QuestionRights,
     blockIndex: number,
-    block: { instruction: string; rawText: string; mondai: string | null; sectionHint: string; sitting: string; pageFrom?: number; pageTo?: number },
+    block: { instruction: string; rawText: string; mondai: string | null; sectionHint: string; sitting: string; unitNo?: number; pageFrom?: number; pageTo?: number },
     keyBlock: AnswerKeyBlock | null,
     marks: Mark[] = [],
     unread: number[] = [],
@@ -546,6 +560,7 @@ export class ExamImportService implements OnApplicationBootstrap {
       file: fileName,
       level,
       sitting: block.sitting,
+      ...(block.unitNo ? { unitNo: block.unitNo } : {}),
       mondai: block.mondai,
       section: block.sectionHint,
       instruction: block.instruction,
@@ -832,15 +847,12 @@ export class ExamImportService implements OnApplicationBootstrap {
       // The job may be deleted by now: the key still carries the (normalised) set name.
       const owner = await this.jobs.findById(doc.jobId).exec();
       const synced = doc.examKey
-        ? await this.examSync.sync(
-            { key: doc.examKey, level: doc.level, setName: owner?.setName || doc.examKey.split("|")[1], sitting: doc.sitting },
-            caller.sub,
-          )
+        ? await this.examSync.sync(publishedTargetOf(doc.examKey, doc, owner?.setName), caller.sub)
         : null;
       return { published: true, questions: 0, stimuli: 0, examId: synced?.examId, warnings: synced?.warnings ?? [] };
     }
     const job = await this.publishableJob(doc.jobId);
-    const target = this.targetOf(job, doc);
+    const target = await this.targetOf(job, doc);
     const written = await this.writeDraft(caller, doc, job, target, edits);
     const synced = await this.examSync.sync(target, caller.sub);
     return { published: true, ...written, examId: synced.examId, warnings: synced.warnings };
@@ -856,20 +868,28 @@ export class ExamImportService implements OnApplicationBootstrap {
     sitting: unknown,
     /** The reviewer's picks still on their screen, by draft id. */
     answers?: unknown,
-  ): Promise<{ examId: string; published: number; questions: number; skipped: { draftId: string; blockIndex: number; reason: string }[]; warnings: string[] }> {
+  ): Promise<{ examId: string; exams: number; published: number; questions: number; skipped: { draftId: string; blockIndex: number; reason: string }[]; warnings: string[] }> {
     if (typeof sitting !== "string" || !sitting.trim()) throw new BadRequestException("Thiếu tên kỳ thi (sitting)");
     const job = await this.publishableJob(jobId);
     const docs = await this.drafts.find({ jobId, sitting, status: { $in: ["needs_review", "published"] } }).sort({ blockIndex: 1 }).exec();
     if (docs.length === 0) throw new NotFoundException("Không có khối nào của kỳ thi này để xuất bản");
-    const target = this.targetOf(job, docs[0]);
+    // A paper is one exam; a drill book gives one per unit among these blocks.
+    const paper = job.kind === "practice" ? null : await this.targetOf(job, docs[0]);
+    const targets = new Map<string, ExamTarget>();
+    if (paper) targets.set(paper.key, paper);
     const skipped: { draftId: string; blockIndex: number; reason: string }[] = [];
     let published = 0;
     for (const doc of docs) {
-      if (doc.status === "published") continue;
+      if (doc.status === "published") {
+        if (!paper && doc.examKey) targets.set(doc.examKey, publishedTargetOf(doc.examKey, doc, job.setName));
+        continue;
+      }
       try {
         const picked = (answers as Record<string, unknown> | undefined)?.[String(doc._id)];
         const edits = Array.isArray(picked) ? { answers: picked.map((a) => Number(a) || 0) } : undefined;
+        const target = paper ?? (await this.targetOf(job, doc));
         await this.writeDraft(caller, doc, job, target, edits);
+        targets.set(target.key, target);
         published += 1;
       } catch (err) {
         if (!(err instanceof BadRequestException)) throw err;
@@ -879,8 +899,16 @@ export class ExamImportService implements OnApplicationBootstrap {
     if (published === 0 && !docs.some((d) => d.status === "published")) {
       throw new BadRequestException(`Chưa khối nào đủ điều kiện xuất bản: ${skipped[0]?.reason ?? ""}`);
     }
-    const synced = await this.examSync.sync(target, caller.sub);
-    return { ...synced, published, skipped };
+    const synced: SyncedExam[] = [];
+    for (const target of targets.values()) synced.push(await this.examSync.sync(target, caller.sub));
+    return {
+      examId: synced[0]?.examId ?? "",
+      exams: synced.length,
+      questions: synced.reduce((n, x) => n + x.questions, 0),
+      warnings: synced.flatMap((x) => x.warnings),
+      published,
+      skipped,
+    };
   }
 
   /**
@@ -925,13 +953,24 @@ export class ExamImportService implements OnApplicationBootstrap {
   private async publishableJob(jobId: string): Promise<ExamImportJobDocument> {
     const job = await this.jobs.findById(jobId).exec();
     if (!job) throw new NotFoundException("Import job not found");
-    if (job.kind === "practice") throw new BadRequestException("Sách luyện tập chưa xuất bản được — đang làm ở giai đoạn 2");
     return job;
   }
 
-  /** The exam a draft goes into; refused while its sitting has no name. */
-  private targetOf(job: ExamImportJobDocument, doc: ExamImportDraftDocument): ExamTarget {
+  /** The exam a draft goes into; refused while the draft cannot be told apart from another one. */
+  private async targetOf(job: ExamImportJobDocument, doc: ExamImportDraftDocument): Promise<ExamTarget> {
     const setName = job.setName || defaultSetName(job.fileName);
+    if (job.kind === "practice") {
+      const mondai = doc.mondai;
+      if (!isMondaiType(mondai)) throw new BadRequestException("Chọn dạng 問題 cho khối này trước khi xuất bản");
+      // Every block of the book, discarded ones too: dropping one must not renumber the rest.
+      const siblings = await this.drafts.find({ jobId: doc.jobId }).select("blockIndex mondai unitNo").lean().exec();
+      const unitNo = practiceUnitNos(
+        siblings.map((d) => ({ id: String(d._id), blockIndex: d.blockIndex, mondai: d.mondai, unitNo: d.unitNo })),
+      ).get(String(doc._id))!;
+      const key = practiceKeyOf(doc.level, setName, mondai, unitNo);
+      if (!key) throw new BadRequestException("Đặt tên sách trước khi xuất bản");
+      return { key, level: doc.level, setName, sitting: doc.sitting, practice: { mondai, unitNo } };
+    }
     const key = examKeyOf(doc.level, setName, doc.sitting);
     if (!key) throw new BadRequestException("Đặt tên kỳ thi trước khi xuất bản (khối này chưa biết thuộc đề nào)");
     return { key, level: doc.level, setName, sitting: doc.sitting };

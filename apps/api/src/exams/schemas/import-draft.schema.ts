@@ -54,6 +54,10 @@ export class ExamImportDraft {
   @Prop({ type: String, default: "unknown" })
   sitting: string;
 
+  /** Drill books: the round (`第N回`) the block was printed under. */
+  @Prop({ type: Number })
+  unitNo?: number;
+
   /** The classified 問題 type; `null` when the form was unrecognised. */
   @Prop({ type: String })
   mondai?: MondaiType | null;

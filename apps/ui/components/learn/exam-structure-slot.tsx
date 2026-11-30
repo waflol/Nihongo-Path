@@ -12,5 +12,5 @@ export async function ExamStructureSlot() {
   const session = await getSession().catch(() => null);
   if (!session?.authenticated || !session.accessToken) return null;
   const levels = await apiFetch<LevelStructure[]>("/exams/structure", { token: session.accessToken }).catch(() => null);
-  return levels ? <ExamStructureCard levels={levels} /> : null;
+  return levels ? <ExamStructureCard levels={levels} accountLevel={session.user?.targetLevel ?? null} /> : null;
 }

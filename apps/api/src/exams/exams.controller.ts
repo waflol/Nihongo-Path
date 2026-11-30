@@ -18,6 +18,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsMongoId,
   IsObject,
   IsOptional,
   IsString,
@@ -36,8 +37,10 @@ import {
   EXERCISE_KINDS,
   type ExerciseKind,
 } from "../flashcards/schemas/exercise-question.schema.js";
+import { ATTEMPT_MODES, type AttemptMode } from "./schemas/attempt.schema.js";
 import { EXAM_KINDS, EXAM_STATUSES, type ExamStatus } from "./schemas/exam.schema.js";
 import { ExamsService } from "./exams.service.js";
+import { ExamHubService } from "./exam-hub.service.js";
 import { StimuliService } from "./stimuli.service.js";
 import { JLPT_STRUCTURE } from "./jlpt-structure.js";
 import { MONDAI_TYPES, SECTION_KEYS, type MondaiType, type SectionKey } from "./mondai.js";
@@ -51,6 +54,38 @@ class ExamsQuery {
   @IsOptional() @IsString() @MaxLength(100) examType?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1990) @Max(2100) year?: number;
   @IsOptional() @IsIn(EXAM_KINDS as unknown as string[]) kind?: (typeof EXAM_KINDS)[number];
+}
+
+class HubQuery {
+  @IsString() @MaxLength(8) level: string;
+  /** Content admins: also use `reference` material, to preview. Ignored for learners. */
+  @IsOptional() @IsIn(["true", "false"]) allowReference?: "true" | "false";
+}
+
+class MixStartDto {
+  @IsString() @MaxLength(8) level: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(4) @IsString({ each: true }) @MaxLength(40, { each: true }) partKeys?: string[];
+  @IsOptional() @IsBoolean() allowReference?: boolean;
+}
+
+class QuickStartDto {
+  @IsString() @MaxLength(8) level: string;
+  @IsIn(MONDAI_TYPES as unknown as string[]) mondai: MondaiType;
+  @IsOptional() @IsBoolean() allowReference?: boolean;
+}
+
+class StartDto {
+  /** Practice only: a new sitting of the questions that sitting got wrong. */
+  @IsOptional() @IsMongoId() retryWrongFromAttemptId?: string;
+}
+
+class CheckDto {
+  @IsMongoId() qid: string;
+  @IsInt() @Min(0) @Max(3) answer: number;
+}
+
+class AttemptsQuery {
+  @IsOptional() @IsIn(ATTEMPT_MODES as unknown as string[]) mode?: AttemptMode;
 }
 
 /** One answer inside a submit: question id → served option index (0–3) or null. */
@@ -196,6 +231,7 @@ export class ExamsController {
   constructor(
     private readonly exams: ExamsService,
     private readonly stimuli: StimuliService,
+    private readonly hub: ExamHubService,
   ) {}
 
   // ── Learner ──────────────────────────────────────────────────────
@@ -212,17 +248,44 @@ export class ExamsController {
     return JLPT_STRUCTURE;
   }
 
+  // `mix/start` and `practice/quick` come before `:id/start`, which would swallow them.
+  @Get("mix-availability")
+  @ApiOperation({ summary: "Can a mock of this level be mixed, part by part (?level)" })
+  mixAvailability(@CurrentUser() caller: AuthUser, @Query() query: HubQuery) {
+    return this.hub.mixAvailability(caller, query.level, query.allowReference === "true");
+  }
+
+  @Post("mix/start")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Mix a mock from the published exams of one level and start it" })
+  startMix(@CurrentUser() caller: AuthUser, @Body() body: MixStartDto) {
+    return this.hub.startMix(caller, body);
+  }
+
+  @Get("practice-overview")
+  @ApiOperation({ summary: "Practice tree of a level: skills → 問題 forms → drill-book units + progress" })
+  practiceOverview(@CurrentUser() caller: AuthUser, @Query() query: HubQuery) {
+    return this.hub.practiceOverview(caller, query.level, query.allowReference === "true");
+  }
+
+  @Post("practice/quick")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Quick drill: about ten questions of one 問題 form of a level" })
+  startQuick(@CurrentUser() caller: AuthUser, @Body() body: QuickStartDto) {
+    return this.hub.startQuick(caller, body);
+  }
+
   @Post(":id/start")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Start (or resume) an exam → sit payload (answers stay server-side)" })
-  start(@CurrentUser() caller: AuthUser, @Param("id") id: string) {
-    return this.exams.start(caller, id);
+  start(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: StartDto) {
+    return this.exams.start(caller, id, body);
   }
 
   @Get("attempts")
-  @ApiOperation({ summary: "My exam sittings (newest first)" })
-  listAttempts(@CurrentUser() caller: AuthUser) {
-    return this.exams.listAttempts(caller);
+  @ApiOperation({ summary: "My sittings, newest first (?mode=exam|practice, default exam)" })
+  listAttempts(@CurrentUser() caller: AuthUser, @Query() query: AttemptsQuery) {
+    return this.exams.listAttempts(caller, query.mode);
   }
 
   @Get("attempts/:id")
@@ -244,6 +307,13 @@ export class ExamsController {
     @Body() body: DraftDto,
   ) {
     return this.exams.saveDraft(caller, id, body);
+  }
+
+  @Post("attempts/:id/check")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Practice: check and lock one question → verdict + explanation" })
+  check(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: CheckDto) {
+    return this.exams.check(caller, id, body.qid, body.answer);
   }
 
   @Post("attempts/:id/submit")

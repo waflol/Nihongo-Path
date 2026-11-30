@@ -35,6 +35,8 @@ import { type ExamKind } from "../schemas/exam.schema.js";
 export interface Block {
   /** The sitting label (e.g. `2010-07`, `Migii 616`, `N3-1`). */
   sitting: string;
+  /** Drill books: the `第N回` printed over the block. */
+  unitNo?: number;
   /** The paper part the 問題 was found under. */
   sectionHint: SectionKey;
   /** The 問題 heading line, as printed. */

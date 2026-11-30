@@ -1,6 +1,6 @@
 # Plan — Khu Luyện thi JLPT hợp nhất: Thi thử (Cố định & Xáo trộn cùng cấp) và Luyện tập theo Phần × Dạng 問題
 
-> **Ngày lập:** 27/11/2026. **Trạng thái:** Chủ dự án đã duyệt hướng thiết kế (27/11/2026), chờ triển khai.
+> **Ngày lập:** 27/11/2026. **Trạng thái:** Đã code 27/11/2026 (NP-411…413 xong, NP-414 chờ bấm thử với đề thật) — xem `docs/HANDOFF.md`.
 > **Liên kết:** Mở rộng Giai đoạn 2 của [plan-exam-by-source.md](./plan-exam-by-source.md) (sách luyện tập + trộn đề thi thử từ các đề đã xuất bản cùng cấp, vẫn giữ nguyên tắc không có màn quản trị ngân hàng câu hỏi rời) và đồng bộ với [plan-three-pillars.md](./plan-three-pillars.md), [ADR-exam-by-source.md](../adr/ADR-exam-by-source.md).
 
 ---

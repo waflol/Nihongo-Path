@@ -4,15 +4,15 @@ import Link from "next/link";
 import { LevelSelect } from "@/components/learn/level-select";
 import { SECTION_TITLES } from "@/components/learn/exam-sectioned";
 import type { LevelStructure, StructurePart } from "@/components/learn/exam-structure";
-import { useExamLevel } from "@/components/learn/use-exam-level";
+import { DEFAULT_EXAM_LEVEL, useExamLevel } from "@/components/learn/use-exam-level";
 
 /** `文字・語彙`, or `文法・読解` for a part that holds several paper sections. */
 const partName = (p: StructurePart) => [...new Set(p.mondai.map((m) => SECTION_TITLES[m.section]?.replace(/\s*\(.*$/, "") ?? m.section))].join("・");
 
 /** /learn: the exam structure of the level the learner picked (remembered), with a link to the full tables. */
-export function ExamStructureCard({ levels }: { levels: LevelStructure[] }) {
-  const [picked, pick] = useExamLevel();
-  const current = levels.find((l) => l.level === picked) ?? levels[0];
+export function ExamStructureCard({ levels, accountLevel }: { levels: LevelStructure[]; accountLevel?: string | null }) {
+  const [picked, pick] = useExamLevel(accountLevel);
+  const current = levels.find((l) => l.level === (picked || DEFAULT_EXAM_LEVEL)) ?? levels[0];
   if (!current) return null;
 
   return (

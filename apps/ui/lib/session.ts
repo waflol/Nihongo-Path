@@ -25,6 +25,8 @@ export interface SessionUser {
   lang: string;
   /** IANA time zone (P3-SRS-05) — the SRS scheduler's day boundary. */
   timezone: string;
+  /** The JLPT level the learner is preparing for (NP-411). */
+  targetLevel?: string | null;
 }
 
 export interface SessionState {

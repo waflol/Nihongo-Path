@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { FormattedText, PassageText } from "../rich-text";
 import { type StarControls, starParts, StarSentence } from "../star-sentence";
-import { audioSrc, imageSrc, type ExamResult, type ExamSit, type SitQuestion, type Stimulus } from "./exam-types";
+import { audioSrc, imageSrc, type ExamResult, type ExamSit, type SitQuestion, type Stimulus, type Verdict } from "./exam-types";
 
 /**
  * JLPT sectional sitting (NP-409): tabs per part (文字・語彙 / 文法 / 読解 / 聴解),
@@ -50,7 +50,7 @@ const isListening = (m?: string) => m === "listening" || !!m?.startsWith("listen
 const isHeardOption = (text: string, i: number) => text.trim() === String(i + 1);
 
 const sectionTitle = (key: string, title?: string) => title ?? SECTION_TITLES[key] ?? key;
-const mondaiLabel = (m?: string) => (m ? (MONDAI_LABELS[m] ?? m) : "Câu hỏi");
+export const mondaiLabel = (m?: string) => (m ? (MONDAI_LABELS[m] ?? m) : "Câu hỏi");
 const sectionOf = (q: SitQuestion) => q.sectionKey ?? q.section ?? "vocab";
 
 function fmtClock(ms: number): string {
@@ -69,7 +69,7 @@ interface Group {
   items: { q: SitQuestion; no: number }[];
 }
 
-function groupQuestions(questions: SitQuestion[], numberOf: Map<string, number>): Group[] {
+export function groupQuestions(questions: SitQuestion[], numberOf: Map<string, number>): Group[] {
   const groups: Group[] = [];
   for (const q of questions) {
     const last = groups[groups.length - 1];
@@ -87,7 +87,7 @@ function groupQuestions(questions: SitQuestion[], numberOf: Map<string, number>)
   return groups;
 }
 
-function PassageView({ s }: { s: Stimulus }) {
+export function PassageView({ s }: { s: Stimulus }) {
   return (
     <div className="space-y-3 text-base leading-relaxed text-[var(--foreground)]" lang="ja">
       {s.title && <p className="font-semibold"><FormattedText text={s.title} /></p>}
@@ -109,41 +109,57 @@ function PassageView({ s }: { s: Stimulus }) {
   );
 }
 
-function QuestionCard({
+export function QuestionCard({
   q,
   no,
   picked,
   flagged,
   onPick,
   onFlag,
+  verdict,
+  disabled,
+  footer,
 }: {
   q: SitQuestion;
   no: number;
   picked: number | null | undefined;
-  flagged: boolean;
+  flagged?: boolean;
   onPick: (idx: number | null) => void;
-  onFlag: () => void;
+  /** Absent: no flag button (practice). */
+  onFlag?: () => void;
+  /** Set once checked: the card is locked and shows what was right. */
+  verdict?: Verdict;
+  disabled?: boolean;
+  footer?: ReactNode;
 }) {
-  const star = q.mondai === "star-order" ? starParts(q.prompt) : null;
+  const parts = q.mondai === "star-order" ? starParts(q.prompt) : null;
+  const star = verdict ? null : parts;
   // Options only heard (or numbered on the picture) are just their numbers: one row of buttons.
   const heardOnly = isListening(q.mondai) && q.options.every((o, i) => isHeardOption(o, i));
   const choices = (controls?: StarControls) => (
     <div role="radiogroup" aria-label={`Câu ${no}`} className={`mt-3 grid gap-2 ${heardOnly ? "grid-cols-3 sm:grid-cols-4" : ""}`}>
       {q.options.map((opt, idx) => {
         const on = picked === idx;
+        const right = verdict && idx === verdict.correctIndex;
+        const wrong = verdict && on && !right;
         return (
           <button
             key={idx}
             type="button"
             role="radio"
             aria-checked={on}
+            disabled={disabled || !!verdict}
             onClick={() => (controls ? controls.place(idx) : onPick(idx))}
             {...controls?.drag(idx)}
             className={
               "flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors " +
-              (on
-                ? "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] ring-1 ring-[var(--primary)]"
-                : "border-[var(--border)] bg-[var(--background)] hover:bg-[var(--layer-hover)]")
+              (right
+                ? "border-[#16a34a] bg-[color-mix(in_srgb,#16a34a_12%,transparent)] ring-1 ring-[#16a34a]"
+                : wrong
+                  ? "border-[#dc2626] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] ring-1 ring-[#dc2626]"
+                  : on
+                    ? "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] ring-1 ring-[var(--primary)]"
+                    : `border-[var(--border)] bg-[var(--background)] ${verdict ? "" : "hover:bg-[var(--layer-hover)]"}`)
             }
           >
             <span
@@ -176,7 +192,12 @@ function QuestionCard({
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-[var(--foreground)]">Câu {no}</h3>
-        <button
+        {verdict && (
+          <p role="status" className={`text-sm font-semibold ${verdict.correct ? "text-[#16a34a]" : "text-[#dc2626]"}`}>
+            {verdict.correct ? "Đúng" : `Sai — đáp án ${verdict.correctIndex + 1}`}
+          </p>
+        )}
+        {onFlag && <button
           type="button"
           aria-pressed={flagged}
           aria-label={flagged ? "Bỏ đánh dấu câu này" : "Đánh dấu câu này"}
@@ -187,7 +208,7 @@ function QuestionCard({
           }
         >
           !
-        </button>
+        </button>}
       </div>
       {!star && (
         <p className="mt-3 break-words text-lg leading-snug text-[var(--foreground)]" lang="ja">
@@ -216,6 +237,12 @@ function QuestionCard({
       ) : (
         choices()
       )}
+      {verdict?.explain && (
+        <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-[var(--layer)] px-3 py-2 text-sm text-[var(--foreground)]">
+          <FormattedText text={verdict.explain} />
+        </p>
+      )}
+      {footer}
     </article>
   );
 }

@@ -110,6 +110,20 @@ export interface AttemptCore {
   sectionKeys?: string[];
   /** Question id → section key (NP-406). */
   questionSections?: Record<string, string>;
+  /** Absent = `exam` (NP-413). */
+  mode?: "exam" | "practice";
+  /** Practice: the questions checked so far. */
+  checked?: string[];
+}
+
+/** What a checked practice question reveals — and nothing before it is checked (P4-SEC-01). */
+export interface Verdict {
+  /** The learner's pick (served index). */
+  given: number | null;
+  correct: boolean;
+  /** Served index of the correct option. */
+  correctIndex: number;
+  explain?: string;
 }
 
 /** One served question in the sit payload — NO `answer`, NO `explain` (P4-SEC-01). */
@@ -164,6 +178,10 @@ export interface SitPayload {
   stimuli?: StimulusView[];
   /** Points-based totals (absent on flat exams). */
   maxPoints?: number;
+  // ── Practice sitting (NP-413). Absent on a timed exam. ────────────
+  mode?: "practice";
+  /** Verdicts of the checked questions only, by question id. */
+  checked?: Record<string, Verdict>;
 }
 
 /** A finished-question entry in the result payload (explain appears ONLY here). */
@@ -377,7 +395,23 @@ export function buildSitPayload(
   }
   if (opts.stimuli && opts.stimuli.length > 0) payload.stimuli = opts.stimuli;
   if (opts.maxPoints !== undefined) payload.maxPoints = opts.maxPoints;
+  if (attempt.mode === "practice") {
+    const checked = new Set(attempt.checked ?? []);
+    payload.mode = "practice";
+    payload.checked = Object.fromEntries(ordered.filter((q) => checked.has(q._id)).map((q) => [q._id, verdictOf(q, attempt)]));
+  }
   return payload;
+}
+
+/** The verdict on one question as the attempt answered it. */
+export function verdictOf(q: BankQuestion, attempt: Pick<AttemptCore, "optionOrder" | "answers">): Verdict {
+  const given = attempt.answers[q._id] ?? null;
+  return {
+    given,
+    correct: pickIsCorrect(q, attempt, given),
+    correctIndex: positionsOf(attempt, q._id, q.options.length).indexOf(q.options.indexOf(q.answer)),
+    explain: q.explain || undefined,
+  };
 }
 
 /**
@@ -405,6 +439,10 @@ export function buildResultPayload(
   const results: ResultQuestion[] = sit.questions.map((s) => {
     const q = byId.get(s.qid)!;
     const given = attempt.answers[q._id] ?? null;
+    // A practice question left unchecked keeps its answer, even afterwards (P4-SEC-01).
+    if (attempt.mode === "practice" && !attempt.checked?.includes(q._id)) {
+      return { ...s, given: null, correctIndex: -1, correct: false };
+    }
     return {
       ...s,
       given,
@@ -591,8 +629,13 @@ export class ExamsService {
   /** Published exams the caller may take, with question counts. */
   async listExams(filter: { level?: string; examType?: string; year?: number; kind?: ExamKind }) {
     // `reference` content is never offered to learners (Q-12).
-    const q: Record<string, unknown> = { status: "PUBLISHED", rights: { $ne: "reference" } };
-    if (filter.kind) q.kind = filter.kind;
+    const q: Record<string, unknown> = {
+      status: "PUBLISHED",
+      rights: { $ne: "reference" },
+      "generated.forUser": { $exists: false },
+      // Drill-book units are listed by the practice tree, not among the papers.
+      kind: filter.kind ?? { $ne: "practice" },
+    };
     if (filter.level) q.level = filter.level;
     if (filter.examType) q.examType = filter.examType;
     if (filter.year) q.year = filter.year;
@@ -618,18 +661,37 @@ export class ExamsService {
    * in_progress)` enforces it (T-P4-06); a retake after finishing creates
    * a fresh row.
    */
-  async start(caller: AuthUser, examId: string): Promise<SitPayload | ResultPayload> {
+  async start(
+    caller: AuthUser,
+    examId: string,
+    opts: { retryWrongFromAttemptId?: string } = {},
+  ): Promise<SitPayload | ResultPayload> {
     const exam = await this.exams.findById(examId).lean().exec();
     // A content admin may sit any exam to check it; a learner only a published, servable one.
     const open = exam?.status === "PUBLISHED" && exam.rights !== "reference";
-    if (!exam || !(open || isContentAdmin(caller))) throw new NotFoundException("Exam not found");
+    // An exam built for one learner is theirs alone.
+    const owner = exam?.generated?.forUser;
+    const allowed = owner ? owner === caller.sub : open || isContentAdmin(caller);
+    if (!exam || !allowed) throw new NotFoundException("Exam not found");
     if (exam.questions.length === 0) {
       throw new BadRequestException("Đề chưa có câu hỏi"); // T-P4-09
     }
 
     const userId = new Types.ObjectId(caller.sub);
     const examOid = new Types.ObjectId(exam._id as unknown as string);
+    const mode = exam.kind === "practice" ? ("practice" as const) : ("exam" as const);
+    /** Retry: only these questions. */
+    let only: string[] | undefined;
+    if (opts.retryWrongFromAttemptId) {
+      if (mode !== "practice") throw new BadRequestException("Chỉ bài luyện tập mới làm lại được câu sai");
+      only = await this.wrongOf(caller, String(exam._id), opts.retryWrongFromAttemptId);
+    }
     let attempt = await this.attempts.findOne({ user: userId, exam: examOid, status: "in_progress" }).exec();
+    if (attempt && only) {
+      // A sitting is already open: close it so the retry can be its own.
+      await this.finalize(caller, String(attempt._id), "submitted");
+      attempt = null;
+    }
 
     if (!attempt) {
       const now = Date.now();
@@ -681,15 +743,17 @@ export class ExamsService {
           }
         }
       } else {
-        found = await this.loadBank(exam.questions);
+        const wanted = only && new Set(only);
+        const listed = wanted ? exam.questions.filter((id) => wanted.has(String(id))) : exam.questions;
+        found = await this.loadBank(listed);
         const existing = new Set(found.map((q) => String(q._id)));
-        const order = exam.questions.filter((id) => existing.has(String(id))).map((id) => String(id));
+        const order = listed.filter((id) => existing.has(String(id))).map((id) => String(id));
         const served = exam.shuffle?.questions !== false ? seededOrder(seed, order.length).map((p) => order[p]) : order;
         qids.push(...served);
         for (const q of found) {
           optionOrder[q._id] = optionOrderFor(seed, q._id, q.options.length, exam.shuffle?.options !== false && !keepsOptionOrder(q));
         }
-        deadlineMs = exam.timeLimitMin ? now + exam.timeLimitMin * 60_000 : null;
+        deadlineMs = mode === "exam" && exam.timeLimitMin ? now + exam.timeLimitMin * 60_000 : null;
       }
       if (qids.length === 0) {
         throw new BadRequestException("Đề chưa có câu hỏi"); // T-P4-09 (bank rows gone)
@@ -706,6 +770,8 @@ export class ExamsService {
         startedAtMs: now,
         deadlineMs,
         status: "in_progress" as const,
+        mode,
+        checked: [],
         answers: {},
         flagged: [],
         ...(sectionDeadlinesMs ? { sectionDeadlinesMs } : {}),
@@ -738,10 +804,49 @@ export class ExamsService {
     return buildSitPayload(core, bank, Date.now(), await this.sitOpts(core, bank));
   }
 
-  /** List my sittings, newest first. */
-  async listAttempts(caller: AuthUser) {
+  /** The questions a practice sitting got wrong, in its own order. */
+  private async wrongOf(caller: AuthUser, examId: string, attemptId: string): Promise<string[]> {
+    const source = toCore(await this.loadOwnedAttempt(caller, attemptId));
+    if (source.exam !== examId || source.mode !== "practice") throw new NotFoundException("Attempt not found");
+    const { correct } = gradeAttempt(await this.bankFor(source), source);
+    const checked = new Set(source.checked);
+    const wrong = source.questionOrder.filter((id) => checked.has(id) && correct[id] === false);
+    if (wrong.length === 0) throw new BadRequestException("Không có câu sai nào để làm lại");
+    if (source.status === "in_progress") await this.finalize(caller, attemptId, "submitted");
+    return wrong;
+  }
+
+  /**
+   * Check and lock one practice question (NP-413). The write is conditional on
+   * the question not being checked yet, so a repeat returns the first verdict.
+   */
+  async check(caller: AuthUser, attemptId: string, qid: string, answer: number): Promise<Verdict & { qid: string }> {
+    const attempt = await this.loadOwnedAttempt(caller, attemptId);
+    let core = toCore(attempt);
+    if (core.mode !== "practice") throw new BadRequestException("Chỉ chấm từng câu ở chế độ luyện tập");
+    if (!core.questionOrder.includes(qid)) throw new BadRequestException("Câu hỏi không thuộc lượt làm này");
+    const [q] = await this.loadBank([new Types.ObjectId(qid)]);
+    if (!q) throw new NotFoundException("Câu hỏi không còn nữa");
+    if (!core.checked?.includes(qid)) {
+      if (!Number.isInteger(answer) || answer < 0 || answer >= q.options.length) {
+        throw new BadRequestException("Lựa chọn không hợp lệ");
+      }
+      await this.attempts
+        .updateOne(
+          { _id: attempt._id, status: "in_progress", checked: { $ne: qid } },
+          { $set: { [`answers.${qid}`]: answer }, $addToSet: { checked: qid } },
+        )
+        .exec();
+      core = toCore(await this.loadOwnedAttempt(caller, attemptId));
+      if (!core.checked?.includes(qid)) throw new BadRequestException("Lượt làm đã nộp");
+    }
+    return { qid, ...verdictOf(q, core) };
+  }
+
+  /** List my sittings of one mode, newest first. */
+  async listAttempts(caller: AuthUser, mode: "exam" | "practice" = "exam") {
     const rows = await this.attempts
-      .find({ user: new Types.ObjectId(caller.sub) })
+      .find({ user: new Types.ObjectId(caller.sub), mode: modeFilter(mode) })
       .sort({ startedAtMs: -1 })
       .limit(200)
       .select("exam examTitle examType level status percent score total startedAtMs deadlineMs submittedAtMs")
@@ -804,7 +909,8 @@ export class ExamsService {
     }
 
     const set: Record<string, unknown> = {};
-    if (patch.answers) {
+    // Practice answers are written by `check` alone: a draft could undo a locked one.
+    if (patch.answers && core.mode !== "practice") {
       const bank = await this.bankFor(core);
       const map = new Map<string, number | null>();
       const known = new Set(core.questionOrder);
@@ -819,7 +925,9 @@ export class ExamsService {
     if (patch.flagged) {
       set.flagged = patch.flagged.filter((f) => core.questionOrder.includes(f)).slice(0, 200);
     }
-    await this.attempts.updateOne({ _id: attempt._id, status: "in_progress" }, { $set: set }).exec();
+    if (Object.keys(set).length > 0) {
+      await this.attempts.updateOne({ _id: attempt._id, status: "in_progress" }, { $set: set }).exec();
+    }
     return { status: "in_progress" };
   }
 
@@ -836,7 +944,7 @@ export class ExamsService {
       const grade = gradeAttempt(bank, core);
       return buildResultPayload(core, bank, grade, await this.sitOpts(core, bank));
     }
-    if (answers) {
+    if (answers && core.mode !== "practice") {
       const bank = await this.bankFor(core);
       const known = new Set(core.questionOrder);
       const capOf = new Map(bank.map((q) => [q._id, q.options.length - 1]));
@@ -855,11 +963,15 @@ export class ExamsService {
     return await this.finalize(caller, attemptId, timedOut ? "timed_out" : "submitted");
   }
 
-  /** P4-EXAM-08 — my progress: totals, by level / family / exam, 30-day series. */
+  /** P4-EXAM-08 — my mock-exam progress: totals, by level / family / exam, 30-day series. */
   async stats(caller: AuthUser) {
     const [rows, tz] = await Promise.all([
       this.attempts
-        .find({ user: new Types.ObjectId(caller.sub), status: { $in: ["submitted", "timed_out"] } })
+        .find({
+          user: new Types.ObjectId(caller.sub),
+          status: { $in: ["submitted", "timed_out"] },
+          mode: modeFilter("exam"),
+        })
         .sort({ submittedAtMs: -1 })
         .limit(1000)
         .select("exam examTitle examType level status percent score total submittedAtMs")
@@ -998,7 +1110,7 @@ export class ExamsService {
 
   /** All exams (any status), with their live question ids + counts. */
   async adminListExams() {
-    const rows = await this.exams.find({}).sort({ createdAt: -1 }).lean().exec();
+    const rows = await this.exams.find({ "generated.forUser": { $exists: false } }).sort({ createdAt: -1 }).lean().exec();
     return rows.map((e) => ({
       _id: String(e._id),
       title: e.title,
@@ -1012,6 +1124,7 @@ export class ExamsService {
       questionIds: (e.questions ?? []).map((id) => String(id)),
       questionCount: e.questions?.length ?? 0,
       kind: e.kind,
+      practiceMeta: e.practiceMeta,
       rights: e.rights,
       origin: e.origin ? { setName: e.origin.setName, sitting: e.origin.sitting } : undefined,
       sections: (e.sections ?? []).map((s) => ({
@@ -1212,7 +1325,7 @@ export class ExamsService {
    * legacy payload shape is untouched).
    */
   private async sitOpts(core: AttemptCore, bank: BankQuestion[]): Promise<BuildSitOptions> {
-    if (!core.questionSections || Object.keys(core.questionSections).length === 0) return {};
+    const sectional = !!core.questionSections && Object.keys(core.questionSections).length > 0;
     // Part descriptors from the stored snapshot (sectionKeys + sectionDeadlinesMs).
     const keys: string[] = core.sectionKeys ?? Object.keys(core.questionSections ?? {});
     const deadlines = core.sectionDeadlinesMs ?? {};
@@ -1243,6 +1356,8 @@ export class ExamsService {
         return [view];
       });
     }
+    // A flat sitting (hand-composed exam, drill unit) has passages but no parts.
+    if (!sectional) return stimuli.length > 0 ? { stimuli } : {};
     const maxPoints = bank.reduce((a, q) => a + (q.points ?? 1), 0);
     return { sections, stimuli, maxPoints };
   }
@@ -1278,9 +1393,12 @@ export class ExamsService {
       set.points = grade.points;
       set.maxPoints = grade.maxPoints;
     }
-    await this.attempts
-      .updateOne({ _id: attempt._id, status: "in_progress" }, { $set: set })
+    // Practice: a check landing between the read and this write would go ungraded — grade again.
+    const unchanged = core.mode === "practice" ? { checked: { $size: core.checked?.length ?? 0 } } : {};
+    const written = await this.attempts
+      .updateOne({ _id: attempt._id, status: "in_progress", ...unchanged }, { $set: set })
       .exec();
+    if (core.mode === "practice" && written.matchedCount === 0) return await this.finalize(caller, attemptId, status);
     core.status = status;
     core.submittedAtMs = submittedAtMs;
     core.durationSec = durationSec;
@@ -1319,6 +1437,9 @@ export class ExamsService {
   }
 }
 
+/** Rows from before modes existed are exam sittings. */
+const modeFilter = (mode: "exam" | "practice") => (mode === "practice" ? "practice" : { $ne: "practice" });
+
 /** Mix helper kept local so the service file is the single place that composes seeds. */
 function bankByOrder(found: BankQuestion[], order: string[]): BankQuestion[] {
   const byId = new Map(found.map((q) => [q._id, q]));
@@ -1354,6 +1475,8 @@ function toCore(doc: ExamAttemptDocument): AttemptCore {
     maxPoints: doc.maxPoints,
     sectionKeys: doc.sectionKeys,
     questionSections: doc.questionSections,
+    mode: doc.mode ?? "exam",
+    checked: [...(doc.checked ?? [])],
   };
 }
 

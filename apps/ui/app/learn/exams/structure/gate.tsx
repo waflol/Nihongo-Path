@@ -23,5 +23,5 @@ export async function ExamStructureGate({ searchParams }: { searchParams: Promis
       </p>
     );
   }
-  return <ExamStructure levels={levels} initialLevel={level} />;
+  return <ExamStructure levels={levels} initialLevel={level} accountLevel={session.user?.targetLevel ?? null} />;
 }

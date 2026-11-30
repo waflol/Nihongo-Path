@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FitScreen } from "@/components/fit-screen";
 import { TodayStrip } from "@/components/learn/today-strip";
 import { ExamStructureSlot } from "@/components/learn/exam-structure-slot";
+import { ExamHubTile } from "@/components/learn/exam-hub-tile";
 import { ExtraDialog } from "@/components/learn/learn-extras";
 import { PushReminderCard } from "@/components/pwa/push-reminder-card";
 import { InstallAppCard } from "@/components/pwa/install-app-card";
@@ -64,9 +65,7 @@ type ExamTile = {
 };
 
 const EXAM_TILES: ExamTile[] = [
-  { href: "/learn/exam", kanji: "試", title: "Luyện thi 問題", desc: "6 dạng 問題 kiểu JLPT." },
-  { href: "/learn/exams", kanji: "考", title: "Đề thi có thời gian", desc: "Làm đề, chấm điểm trên máy chủ, xem lại lỗi." },
-  { href: null, kanji: "聴", title: "Luyện nghe", desc: "Sắp ra mắt — Sprint 6." },
+  { href: "/learn/shadowing", kanji: "声", title: "Shadowing", desc: "Nghe, phát lặp và nói theo câu tiếng Nhật." },
 ];
 
 export default function LearnPage() {
@@ -161,6 +160,9 @@ export default function LearnPage() {
 
         {/* Hàng dưới: Luyện thi & mở rộng */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className="sm:col-span-2">
+            <ExamHubTile />
+          </div>
           {EXAM_TILES.map((t) =>
             t.href ? (
               <Link

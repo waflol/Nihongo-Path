@@ -180,3 +180,42 @@ export function assembleExam(
     warnings,
   };
 }
+
+// ── Drill books (NP-413): one exam per 問題 form and round ───────────────
+
+/**
+ * The round number of every block of a drill book: the printed `第N回` when the
+ * importer read it, else numbered after the printed ones, in book order.
+ */
+export function practiceUnitNos(blocks: { id: string; blockIndex: number; mondai?: string | null; unitNo?: number | null }[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const highest = new Map<string, number>();
+  const slot = (b: { mondai?: string | null }) => b.mondai ?? "";
+  for (const b of blocks) {
+    if (!b.unitNo) continue;
+    out.set(b.id, b.unitNo);
+    highest.set(slot(b), Math.max(highest.get(slot(b)) ?? 0, b.unitNo));
+  }
+  for (const b of [...blocks].sort((a, c) => a.blockIndex - c.blockIndex)) {
+    if (b.unitNo) continue;
+    const next = (highest.get(slot(b)) ?? 0) + 1;
+    highest.set(slot(b), next);
+    out.set(b.id, next);
+  }
+  return out;
+}
+
+/** Which unit a drill block belongs to: level + book + 問題 form + round. */
+export function practiceKeyOf(level: string, setName: string, mondai: string, unitNo: number): string | null {
+  const set = normalizeName(setName);
+  return set ? `${level.toUpperCase()}|${set}|${mondai}|${unitNo}` : null;
+}
+
+/** One unit's questions, in book order — of two imports of the same unit the newer wins. */
+export function assemblePracticeUnit(drafts: AssembleDraft[]): { questions: string[]; rights: QuestionRights } {
+  const used = newestPerMondai(drafts.filter((d) => d.questionIds.length > 0)).sort((a, b) => a.blockIndex - b.blockIndex);
+  return {
+    questions: [...new Set(used.flatMap((d) => d.questionIds))],
+    rights: used.length > 0 ? weakestRights(used.map((d) => d.rights)) : "reference",
+  };
+}
