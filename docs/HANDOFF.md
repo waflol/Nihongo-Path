@@ -4,6 +4,28 @@
 
 ---
 
+## Sửa "Blocking Route" ở /learn/study (28/11/2026)
+
+- Ba trang cũ `/learn/{study,review,exercises}` `await searchParams` ngoài Suspense chỉ để redirect → lỗi dưới `cacheComponents`. Đã xoá trang (kèm `gate.tsx` không còn dùng), chuyển sang `redirects()` trong `next.config.ts` (307, giữ query).
+- Đã chạy: restart pm2 `ui`, curl 3 đường dẫn đều 307 đúng đích; eslint `next.config.ts` sạch. Chưa xem lại trên điện thoại.
+
+---
+
+## Thông báo ôn tập theo 3 phần + popup mới (28/11/2026)
+
+- Thông báo nhắc / gửi thử ghi số thẻ đến hạn theo từ vựng, ngữ pháp, Kanji (`dueSummary` / `dueUrl`, đếm bằng `SrsService.dueCount`). Chỉ một phần có thẻ thì bấm vào mở trang ôn phần đó, nhiều phần thì mở `/learn`.
+- `ExtraDialog` là sheet đáy trên điện thoại, thẻ giữa trên màn rộng; `PushReminderCard` dùng công tắc bật/tắt, nút "Gửi thông báo thử".
+- Đã chạy: vitest `src/notifications` 19 đạt, tsc + eslint 3 file UI sạch, Chrome cửa sổ hẹp (trạng thái bật là giả lập). Chưa xem thông báo thật trên điện thoại.
+
+---
+
+## Sửa lỗi bật nhắc ôn tập (28/11/2026)
+
+- `PUT /notifications/push/subscription` trả 400 `subscription.property expirationTime should not exist`: `PushSubscription.toJSON()` luôn gửi `expirationTime`, whitelist toàn cục chặn. `BrowserSubscriptionDto` giờ nhận (số hoặc null), không lưu. Test `subscribe-dto.spec.ts`.
+- Đã chạy: vitest `src/notifications` 15 đạt, watcher API 0 lỗi. Chưa thử lại trên điện thoại.
+
+---
+
 ## Khu Luyện thi JLPT hợp nhất — NP-411…414 (27/11/2026, **chưa commit**)
 
 Theo [plans/plan-exam-hub.md](./plans/plan-exam-hub.md). Working tree còn **cả thay đổi chưa commit của các phiên trước** (khung Kanji theo mức nhớ, bố cục `/learn`, Hán Việt in hoa) — `app/learn/page.tsx` và file này bị cả hai phía sửa.
