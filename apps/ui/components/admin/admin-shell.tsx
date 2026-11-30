@@ -156,6 +156,16 @@ const NAV: NavItem[] = [
     ),
   },
   {
+    href: "/admin/shadowing",
+    label: "Bài shadowing",
+    desc: "Âm thanh + câu có mốc, nhập SRT/VTT",
+    icon: (
+      <svg {...iconProps}>
+        <path d="M12 4v16M8 8v8M4 10v4M16 7v10M20 10v4" />
+      </svg>
+    ),
+  },
+  {
     href: "/admin/users",
     label: "Người dùng",
     desc: "Tài khoản, trạng thái, phân quyền",

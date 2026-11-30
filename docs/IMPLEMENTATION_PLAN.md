@@ -157,7 +157,7 @@ apps/api (NestJS 12, REST + Swagger)
 | `media` | upload, asset, storage | P6 |
 | `transcription` | STT job, transcript | P6 |
 | `analysis` | tokenizer + AI ngữ nghĩa | P7 |
-| `shadowing` | ghi âm, đánh giá phát âm | P7 |
+| `shadowing` | bài học có câu + mốc thời gian, ghi âm, đánh giá phát âm ([plan-shadowing.md](./plans/plan-shadowing.md)) | P7 |
 | `kaiwa` | hội thoại AI | P8 |
 | `billing` | plan, subscription, payment, webhook | P9 |
 | `ads` | cấu hình placement, feature flag | P10 |
@@ -201,7 +201,7 @@ Bootstrap A/B1–B4 đã làm nằm trong **P1** (Sprint 1 — Foundation).
 | **P4** | Sprint 4 | Exercises/exams: bài tập, đề, attempt, chấm điểm, xáo trộn, thống kê | P2, P3 | Loại đề; quyền đề thi | Xáo trộn không làm sai đáp án; hết giờ chặn server-side; xem lại lỗi |
 | **P5** | Sprint 5 | Admin/feedback/entitlements: admin console, feedback, audit log, feature config, quota | P2–P4 | Định nghĩa Free/Pro/VIP | Quota reserve→settle→release đúng; mọi thao tác admin có audit |
 | **P6** | Sprint 6 | Media/transcription: upload, state machine, queue/worker, STT, transcript, retention, SSRF | P5 | Object storage; STT provider; giới hạn media | Job chạy hết state machine; file hết hạn bị xoá; URL nội bộ bị chặn |
-| **P7** | Sprint 7 | Sentence analysis/shadowing: analyzer + AI, schema versioned, ghi âm, chấm phát âm | P6 | Analyzer + giấy phép; speech-eval provider; consent | Phân tích câu trả schema hợp lệ; lưu được từ vào flashcard; audio xoá theo retention |
+| **P7** | Sprint 7 | Sentence analysis/shadowing: analyzer + AI, schema versioned, bài shadowing theo câu, ghi âm, chấm phát âm | P6 (chỉ phân tích câu; Shadowing không cần P6 — sửa 30/11) | Analyzer + giấy phép; speech-eval provider; consent | Phân tích câu trả schema hợp lệ; lưu được từ vào flashcard; lặp câu đúng mốc; audio xoá theo retention |
 | **P8** | Sprint 8 | AI Kaiwa: hội thoại, quota/timeout/cost, entitlement gate | P5, P6 | AI provider + benchmark | Vượt quota bị chặn; timeout xử lý sạch; chi phí ghi nhận theo phiên |
 | **P9** | Sprint 9 | Monetization: plan, subscription, payment, webhook — **sandbox only** | P5 | Payment provider, tiền tệ, refund | Webhook sai chữ ký bị từ chối; retry trùng không tạo bản ghi đôi; không giao dịch thật |
 | **P10** | Sprint 10 | AdSense: slot component, env flag, gate theo route/gói, fallback, admin toggle | P5, P9 | Publisher ID, domain, consent | Cờ tắt → không nạp script; slot trống → layout ổn định; chuyển route không nạp trùng |
@@ -239,7 +239,7 @@ thứ.
 3. **P5 (entitlements) trước P6–P9** — media, AI, Kaiwa đều là tác vụ tốn tiền;
    spec §16 yêu cầu "tính năng dài/đắt được giới hạn bằng quota, timeout, queue".
    Làm quota trước để không phải retrofit.
-4. **P6 trước P7, P8** — phân tích câu và Kaiwa đều cần transcript/hạ tầng job.
+4. **P6 trước P7, P8** — phân tích câu và Kaiwa đều cần transcript/hạ tầng job. Ngoại lệ (30/11/2026): Shadowing dùng bài do admin soạn / nhập SRT-VTT nên không chờ P6; transcript P6 về sau chỉ là thêm một nguồn câu.
 5. **P9 (payment) trước P10 (AdSense)** — spec §14 cho phép tách, nhưng quyết
    định "Pro/VIP ẩn quảng cáo" cần entitlement của subscription tồn tại trước.
    Nếu chính sách chốt là "không ẩn quảng cáo theo gói" thì P10 có thể chạy song
