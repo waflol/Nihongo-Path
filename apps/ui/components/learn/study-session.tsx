@@ -686,14 +686,17 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
   }, [graded]);
 
   /**
-   * Cards still not "thuộc": in a finished sitting, every card not graded
-   * Thuộc (EASY); on a deck opened already-finished, the server's list of
-   * learned-but-weak cards.
+   * Cards to repeat in this sitting: only cards graded Quên (AGAIN) or Khó
+   * (HARD). Cards graded Tốt are considered learned for this action, while
+   * Thuộc cards are already mastered.
    */
   const weakCards = useMemo<QueueItem[]>(() => {
     if (!queue) return [];
     if (merged.length === 0) return queue.reviewAhead ?? [];
-    return merged.filter((c) => graded[c.id]?.grade !== "EASY");
+    return merged.filter((c) => {
+      const grade = graded[c.id]?.grade;
+      return grade === "AGAIN" || grade === "HARD";
+    });
   }, [queue, merged, graded]);
 
   /** "Học lại phiên này": drill the weak cards; all mastered → reset. */
