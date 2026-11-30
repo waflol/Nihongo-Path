@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MiniPopup, MinimizeButton, useMinimizedPopups } from "@/components/progress-popup";
+import { useConfirm } from "@/components/learn/use-confirm";
 
 interface ExamImportJob {
   _id: string;
@@ -27,6 +28,18 @@ const SEEN_KEY = "exam-import-seen";
 const POLL_MS = 2500;
 /** Fired by whatever starts an import so the tracker polls at once. */
 export const EXAM_IMPORT_STARTED_EVENT = "exam-import-started";
+
+function displayFileName(value: string): string {
+  if (!/[ÃÂà-ÿ]/.test(value)) return value;
+  try {
+    const repaired = decodeURIComponent(
+      Array.from(value, (char) => `%${char.charCodeAt(0).toString(16).padStart(2, "0")}`).join(""),
+    );
+    return repaired.includes("�") ? value : repaired;
+  } catch {
+    return value;
+  }
+}
 
 function readSeen(): string[] {
   try {
@@ -68,6 +81,7 @@ export function ExamImportTracker() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollRef = useRef<() => Promise<void>>(async () => {});
   const logForRef = useRef<string | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   const poll = useCallback(async () => {
     const res = await fetch("/api/exam-import", { cache: "no-store" }).catch(() => null);
@@ -115,8 +129,16 @@ export function ExamImportTracker() {
     if (logForRef.current === id) toggleLog(id);
   }
 
-  function cancel(id: string) {
-    void fetch(`/api/exam-import?cancel=${encodeURIComponent(id)}`, { method: "POST" })
+  async function cancel(j: ExamImportJob) {
+    const ok = await confirm({
+      title: "Dừng nhập đề?",
+      message: `Dừng nhập "${displayFileName(j.fileName)}" (${j.level}). Các trang và bản nháp đã có được giữ lại.`,
+      confirmLabel: "Dừng nhập",
+      cancelLabel: "Tiếp tục nhập",
+      tone: "danger",
+    });
+    if (!ok) return;
+    void fetch(`/api/exam-import?cancel=${encodeURIComponent(j._id)}`, { method: "POST" })
       .catch(() => null)
       .finally(() => window.dispatchEvent(new Event(EXAM_IMPORT_STARTED_EVENT)));
   }
@@ -145,6 +167,7 @@ export function ExamImportTracker() {
 
   return (
     <div className="flex flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-auto contents">{dialog}</div>
       {visible.map((j) => {
         const pct = percent(j);
         const active = j.status === "running";
@@ -160,7 +183,7 @@ export function ExamImportTracker() {
               : "bg-[#22c55e]/15 text-[#15803d] dark:text-[#86efac]";
         const glyph = failed ? "✕" : cancelled ? "⏹" : active ? "試" : "✓";
         const subtitle = active
-          ? `Đề ${j.level} · ${j.fileName}`
+          ? `Đề ${j.level} · ${displayFileName(j.fileName)}`
           : failed
             ? (j.error ?? "Nhập PDF thất bại")
             : cancelled
@@ -237,7 +260,7 @@ export function ExamImportTracker() {
 
               <div className="mt-3 flex items-center gap-1.5">
                 {active && (
-                  <button type="button" className={tone.cancel} onClick={() => cancel(j._id)} title="Hủy" aria-label="Hủy">
+                  <button type="button" className={tone.cancel} onClick={() => void cancel(j)} title="Hủy" aria-label="Hủy">
                     ✕
                   </button>
                 )}

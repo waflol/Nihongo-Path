@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EXAM_IMPORT_STARTED_EVENT } from "@/components/admin/exam-import-tracker";
+import { useConfirm } from "@/components/learn/use-confirm";
 
 interface LogLine {
   at: string;
@@ -34,6 +35,7 @@ export function ExamImportLogPanel({ jobId }: { jobId: string }) {
   const [filter, setFilter] = useState<"all" | "warn" | "error">("all");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollRef = useRef<() => Promise<void>>(async () => {});
+  const { confirm, dialog } = useConfirm();
 
   const poll = useCallback(async () => {
     const res = await fetch(`/api/exam-import?log=${encodeURIComponent(jobId)}`, { cache: "no-store" }).catch(() => null);
@@ -68,6 +70,14 @@ export function ExamImportLogPanel({ jobId }: { jobId: string }) {
   }, [poll]);
 
   async function cancel() {
+    const ok = await confirm({
+      title: "Dừng nhập đề?",
+      message: `Dừng nhập${job ? ` "${job.fileName}" (${job.level})` : " đề này"}. Các trang và bản nháp đã có được giữ lại.`,
+      confirmLabel: "Dừng nhập",
+      cancelLabel: "Tiếp tục nhập",
+      tone: "danger",
+    });
+    if (!ok) return;
     await fetch(`/api/exam-import?cancel=${encodeURIComponent(jobId)}`, { method: "POST" }).catch(() => null);
     window.dispatchEvent(new Event(EXAM_IMPORT_STARTED_EVENT)); // wake the floating tracker too
     if (timer.current) clearTimeout(timer.current);
@@ -109,6 +119,7 @@ export function ExamImportLogPanel({ jobId }: { jobId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      {dialog}
       <Link href="/admin/exams/import" className="text-xs font-medium text-[var(--primary)] hover:underline">
         ← Quay lại nhập đề
       </Link>

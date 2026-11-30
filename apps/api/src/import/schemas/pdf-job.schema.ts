@@ -3,6 +3,13 @@ import { HydratedDocument, Schema as MongooseSchema } from "mongoose";
 
 export const PDF_JOB_STATUSES = ["running", "done", "error"] as const;
 
+/** One line of a PDF job's event log. */
+export interface PdfJobLogLine {
+  at: Date;
+  level: "info" | "warn" | "error";
+  msg: string;
+}
+
 /**
  * A background PDF reading job. Persisted so the progress (and every page
  * already read) survives an API restart; the PDF itself lives on disk.
@@ -35,6 +42,8 @@ export class PdfJobRecord {
   @Prop({ type: MongooseSchema.Types.Mixed }) retry?: unknown;
   /** Rows the last confirmed import rejected (row, card no., front/back, reason). */
   @Prop({ type: MongooseSchema.Types.Mixed }) importErrors?: unknown;
+  /** Capped event log (newest last): start, each page read, re-reads, the outcome. */
+  @Prop({ type: [Object], default: undefined }) log?: PdfJobLogLine[];
   declare createdAt?: Date;
 }
 export type PdfJobRecordDocument = HydratedDocument<PdfJobRecord>;

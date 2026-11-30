@@ -156,7 +156,9 @@ export function ImportWizard({ learner = false }: { learner?: boolean }) {
   const runCtl = useRef<{ id: string; abort: AbortController; timer: ReturnType<typeof setInterval> } | null>(null);
 
   function startRunCtl() {
-    const id = crypto.randomUUID();
+    const id = typeof globalThis.crypto?.randomUUID === "function"
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
     const abort = new AbortController();
     const timer = setInterval(() => {
       void fetch(`/api/import?progress=${id}`, { cache: "no-store" })
@@ -279,6 +281,8 @@ export function ImportWizard({ learner = false }: { learner?: boolean }) {
     const t = setInterval(async () => {
       const r = await fetch(`/api/import?job=${encodeURIComponent(jobId)}`, { cache: "no-store" }).catch(() => null);
       if (r?.ok) setJob((await r.json().catch(() => null)) as PdfJob | null);
+      // Stopped from the floating progress card (the server deleted it): stop polling.
+      else if (r?.status === 404) setJob((prev) => (prev ? { ...prev, status: "error", error: "Đã dừng đọc PDF này" } : prev));
     }, 2000);
     return () => clearInterval(t);
   }, [jobId, job?.status]);

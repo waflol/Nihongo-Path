@@ -153,6 +153,12 @@ export class ImportController {
     return this.imports.getPdfJob(caller, id);
   }
 
+  @Get("jobs/:id/log")
+  @ApiOperation({ summary: "A PDF reading job's event log (start, each page, re-reads, outcome)" })
+  async jobLog(@CurrentUser() caller: AuthUser, @Param("id") id: string) {
+    return this.imports.pdfJobLog(caller, id);
+  }
+
   @Delete("jobs/:id")
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Cancel a PDF reading job (stops it and deletes it)" })

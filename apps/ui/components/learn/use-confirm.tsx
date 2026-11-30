@@ -7,6 +7,8 @@ export interface ConfirmOptions {
   title: string;
   message: string;
   confirmLabel?: string;
+  /** Label of the button that closes the popup without acting (default "Huỷ"). */
+  cancelLabel?: string;
   tone?: "danger" | "primary";
 }
 
@@ -40,6 +42,7 @@ export function useConfirm(): {
       title={opts?.title ?? ""}
       message={opts?.message ?? ""}
       confirmLabel={opts?.confirmLabel ?? "Xác nhận"}
+      cancelLabel={opts?.cancelLabel}
       tone={opts?.tone ?? "danger"}
       onConfirm={() => close(true)}
       onCancel={() => close(false)}

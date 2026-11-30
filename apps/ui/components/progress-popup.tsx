@@ -94,9 +94,9 @@ export function MiniPopup({
       aria-label={`Phóng to: ${title}, ${value}`}
       className="pointer-events-auto relative flex items-center gap-2 self-end overflow-hidden rounded-full border border-[var(--border)] bg-[var(--background-1)] py-1.5 pl-1.5 pr-3 shadow-xl hover:bg-[var(--layer)]"
     >
-      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${badge}`} aria-hidden="true">
+      {glyph && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${badge}`} aria-hidden="true">
         {glyph}
-      </span>
+      </span>}
       <span className="text-sm font-semibold tabular-nums text-[var(--foreground)]">{value}</span>
       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-[var(--muted-foreground)]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9.5 3H13v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4" />

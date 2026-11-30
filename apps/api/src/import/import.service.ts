@@ -39,7 +39,7 @@ import { parseXlsx } from "./parsers/xlsx.js";
 import { ExampleSuggestService } from "../flashcards/example-suggest.service.js";
 import { renderTableImage } from "./parsers/table-image.js";
 import { type PageStore, rowNumberIssues, ocrWithRetry, parsePdf, renderPdfPage, tableFromOcrPages } from "./parsers/pdf.js";
-import type { PdfJobPageDocument, PdfJobRecordDocument } from "./schemas/pdf-job.schema.js";
+import type { PdfJobLogLine, PdfJobPageDocument, PdfJobRecordDocument } from "./schemas/pdf-job.schema.js";
 import type { OcrRow } from "./parsers/types.js";
 
 /** What the multipart upload hands the service (multer, in-memory). */
@@ -363,7 +363,7 @@ export class ImportService implements OnApplicationBootstrap {
       if (live.userId !== caller.sub && !(readOnly && (await this.canReadDeck(caller, live.deckId)))) throw gone();
       return live;
     }
-    const rec = Types.ObjectId.isValid(id) ? await this.jobRecord.findById(id).lean().exec() : null;
+    const rec = Types.ObjectId.isValid(id) ? await this.jobRecord.findById(id).select("-log").lean().exec() : null;
     if (!rec || (rec.user !== caller.sub && !(readOnly && (await this.canReadDeck(caller, rec.deck))))) throw gone();
     const job = this.jobOf(rec);
     if (job.status === "running") this.jobs.set(job.id, job); // being resumed by bootstrap
@@ -489,7 +489,7 @@ export class ImportService implements OnApplicationBootstrap {
   async startPdfJob(caller: AuthUser, file: UploadedImportFile, deckId: string): Promise<PdfJobView> {
     await this.resolveWritableDeck(caller, deckId);
     const now = Date.now();
-    const mine = await this.jobRecord.find({ user: caller.sub }).sort({ createdAt: 1 }).lean().exec();
+    const mine = await this.jobRecord.find({ user: caller.sub }).select("-log").sort({ createdAt: 1 }).lean().exec();
     if (mine.some((j) => j.status === "running")) {
       throw new ConflictException("Một PDF đang được đọc — đợi nó xong rồi hãy nhập file khác");
     }
@@ -522,6 +522,21 @@ export class ImportService implements OnApplicationBootstrap {
     return viewOf(job);
   }
 
+  /** Append to a PDF job's event log (newest 400 lines kept). Best effort: never fails the read. */
+  private async logJob(id: string, level: PdfJobLogLine["level"], msg: string): Promise<void> {
+    await this.jobRecord
+      .updateOne({ _id: id }, { $push: { log: { $each: [{ at: new Date(), level, msg: msg.slice(0, 400) }], $slice: -400 } } })
+      .exec()
+      .catch(() => undefined);
+  }
+
+  /** One job's event log, with the job itself for the progress counters. */
+  async pdfJobLog(caller: AuthUser, id: string): Promise<{ job: PdfJobView; log: PdfJobLogLine[] }> {
+    const job = await this.loadJob(caller, id);
+    const rec = await this.jobRecord.findById(job.id).select("log").lean().exec();
+    return { job: viewOf(job), log: rec?.log ?? [] };
+  }
+
   /** The user gave up on a PDF read: stop it and forget the job + its file. */
   async cancelPdfJob(caller: AuthUser, id: string): Promise<void> {
     const job = await this.loadJob(caller, id);
@@ -537,11 +552,18 @@ export class ImportService implements OnApplicationBootstrap {
   }
 
   /** Read the job's PDF, skipping pages already read, saving each page as it finishes. */
-  private async runPdfJob(job: PdfJob): Promise<void> {
+  private async runPdfJob(job: PdfJob, resumed = false): Promise<void> {
     try {
       const file = await this.fileOf(job);
       const saved = await this.savedPages(job.id);
       const hit = this.pdfCache.get(job.key);
+      await this.logJob(
+        job.id,
+        "info",
+        resumed ? `Tiếp tục đọc sau khi máy chủ khởi động lại — đã có ${saved.size} trang` : "Bắt đầu đọc PDF",
+      );
+      if (hit) await this.logJob(job.id, "info", "PDF này vừa được đọc — dùng lại kết quả đã có");
+      let announced = false;
       const table =
         hit ??
         (await this.parsePdfCached(
@@ -551,12 +573,22 @@ export class ImportService implements OnApplicationBootstrap {
             job.done = done;
             job.total = total;
             void this.jobRecord.updateOne({ _id: job.id }, { $set: { done, total } }).exec().catch(() => undefined);
+            if (!announced && total > 0) {
+              announced = true;
+              void this.logJob(job.id, "info", `PDF có ${total} trang${saved.size > 0 ? ` · bỏ qua ${saved.size} trang đã đọc` : ""}`);
+            }
           },
           {
             saved,
             save: async (n, rows) => {
-              if (!rows || job.cancelled) return; // a failed page is read again on resume
+              if (job.cancelled) return;
+              if (!rows) {
+                // a failed page is read again on resume, or from the page check later
+                await this.logJob(job.id, "warn", `Trang ${n}: không đọc được`);
+                return;
+              }
               await this.jobPage.updateOne({ job: job.id, n }, { $set: { rows } }, { upsert: true }).exec();
+              await this.logJob(job.id, "info", `Trang ${n}: ${rows.length} dòng`);
             },
           },
         ));
@@ -572,13 +604,16 @@ export class ImportService implements OnApplicationBootstrap {
           { $set: { status: "done", rows: job.rows, pages: job.pages, finishedAt: new Date(job.finishedAt) } },
         )
         .exec();
+      const toReview = (job.pages ?? []).filter((p) => !p.ok || p.rows === 0 || p.lostKanji > 0).map((p) => p.n);
+      await this.logJob(job.id, "info", `Đọc xong: ${job.rows} dòng${job.total > 0 ? ` từ ${job.total} trang` : ""}`);
+      if (toReview.length > 0) await this.logJob(job.id, "warn", `${toReview.length} trang cần xem lại: ${toReview.join(", ")}`);
     } catch (error: unknown) {
       if (job.cancelled) return; // dropped by cancelPdfJob — nothing to record
       job.status = "error";
-      job.error =
-        error instanceof UnsupportedFormatError || error instanceof EmptyTableError
-          ? error.detail
-          : "Không đọc được file PDF";
+      const known = error instanceof UnsupportedFormatError || error instanceof EmptyTableError;
+      job.error = known ? error.detail : "Không đọc được file PDF";
+      if (!known) this.log.warn(`PDF job ${job.id} failed: ${error instanceof Error ? error.message : String(error)}`);
+      await this.logJob(job.id, "error", known || !(error instanceof Error) ? job.error : `${job.error} (${error.name})`);
       job.finishedAt = Date.now();
       job.file = undefined;
       this.jobs.delete(job.id);
@@ -591,16 +626,17 @@ export class ImportService implements OnApplicationBootstrap {
 
   /** After a restart, pick up the jobs that were still being read. */
   private async resumePdfJobs(): Promise<void> {
-    const running = await this.jobRecord.find({ status: "running" }).lean().exec();
+    const running = await this.jobRecord.find({ status: "running" }).select("-log").lean().exec();
     for (const rec of running) {
       const job = this.jobOf(rec);
       this.jobs.set(job.id, job);
-      void this.runPdfJob(job);
+      void this.runPdfJob(job, true);
     }
-    const retrying = await this.jobRecord.find({ status: "done", "retry.queue.0": { $exists: true } }).lean().exec();
+    const retrying = await this.jobRecord.find({ status: "done", "retry.queue.0": { $exists: true } }).select("-log").lean().exec();
     for (const rec of retrying) {
       const job = this.jobOf(rec);
       this.jobs.set(job.id, job);
+      void this.logJob(job.id, "info", `Tiếp tục đọc lại sau khi máy chủ khởi động lại — còn ${job.retry?.queue.length ?? 0} trang`);
       void this.runRetry(job);
     }
   }
@@ -617,7 +653,7 @@ export class ImportService implements OnApplicationBootstrap {
   }
 
   async listPdfJobs(caller: AuthUser): Promise<PdfJobView[]> {
-    const recs = await this.jobRecord.find({ user: caller.sub }).sort({ createdAt: -1 }).limit(50).lean().exec();
+    const recs = await this.jobRecord.find({ user: caller.sub }).select("-log").sort({ createdAt: -1 }).limit(50).lean().exec();
     const jobs = await Promise.all(recs.map((r) => this.withNumberIssues(this.jobs.get(String(r._id)) ?? this.jobOf(r))));
     return jobs.map(viewOf);
   }
@@ -743,6 +779,7 @@ export class ImportService implements OnApplicationBootstrap {
     job.retry = { total: queue.length, done: 0, queue };
     this.jobs.set(job.id, job);
     await this.jobRecord.updateOne({ _id: job.id }, { $set: { retry: job.retry } }).exec();
+    await this.logJob(job.id, "info", `Đọc lại ${queue.length} trang: ${queue.join(", ")}`);
     void this.runRetry(job);
     return viewOf(job);
   }
@@ -765,8 +802,15 @@ export class ImportService implements OnApplicationBootstrap {
             job.pages = pagesOf(next);
           }
           if (rows) await this.jobPage.updateOne({ job: job.id, n }, { $set: { rows } }, { upsert: true }).exec();
-        } catch {
-          /* this page stays as it was; carry on with the next */
+          await this.logJob(
+            job.id,
+            rows ? "info" : "warn",
+            rows ? `Đọc lại trang ${n}: ${rows.length} dòng` : `Đọc lại trang ${n}: vẫn không đọc được — giữ kết quả cũ`,
+          );
+        } catch (error: unknown) {
+          // this page stays as it was; carry on with the next
+          this.log.warn(`PDF job ${job.id} retry of page ${n} failed: ${error instanceof Error ? error.message : String(error)}`);
+          await this.logJob(job.id, "warn", `Đọc lại trang ${n}: lỗi — giữ kết quả cũ`);
         }
         job.retry.queue.shift();
         job.retry.done++;
@@ -776,6 +820,7 @@ export class ImportService implements OnApplicationBootstrap {
           .catch(() => undefined);
       }
     } finally {
+      if (job.retry) await this.logJob(job.id, "info", `Đọc lại xong ${job.retry.done}/${job.retry.total} trang`);
       job.retry = undefined;
       job.file = undefined;
       this.jobs.delete(job.id);

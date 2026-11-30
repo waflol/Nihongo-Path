@@ -109,6 +109,8 @@ export async function GET(request: Request) {
   const page = params.get("page");
   const deck = params.get("deck");
   let path = params.get("tasks") ? "progress" : progress ? `progress/${encodeURIComponent(progress)}${params.get("result") ? "/result" : ""}` : job ? `jobs/${encodeURIComponent(job)}` : deck ? `decks/${encodeURIComponent(deck)}/review` : "jobs";
+  // `?job=<id>&log=1` → that PDF read's event log
+  if (job && !page && params.get("log")) path += "/log";
   if (job && page && /^\d{1,4}$/.test(page)) {
     path += params.get("kind") === "image" ? `/pages/${page}/image` : `/pages/${page}`;
     if (params.get("kind") === "image") {
