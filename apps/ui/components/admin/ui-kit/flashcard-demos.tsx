@@ -34,7 +34,7 @@ const SAMPLE_FLASHCARDS: FlashcardData[] = [
   {
     id: "vocab-1",
     kind: "VOCAB",
-    front: "勉[べん]強[きょう]",
+    front: "勉強",
     reading: "べんきょう",
     back: "Học tập, việc học",
     partOfSpeech: "noun",
@@ -65,7 +65,7 @@ const SAMPLE_TILE_CARDS: TileCard[] = [
   {
     _id: "tile-1",
     order: 1,
-    front: "食[た]べる",
+    front: "食べる",
     reading: "たべる",
     back: "Ăn",
     partOfSpeech: "verb",
@@ -77,7 +77,7 @@ const SAMPLE_TILE_CARDS: TileCard[] = [
   {
     _id: "tile-2",
     order: 2,
-    front: "勉[べん]強[きょう]",
+    front: "勉強",
     reading: "べんきょう",
     back: "Học tập",
     partOfSpeech: "noun",
@@ -88,7 +88,7 @@ const SAMPLE_TILE_CARDS: TileCard[] = [
   {
     _id: "tile-3",
     order: 3,
-    front: "静[しず]か",
+    front: "静か",
     reading: "しずか",
     back: "Yên tĩnh",
     partOfSpeech: "adjective-na",
@@ -240,7 +240,7 @@ export function KanjiFacesDemo() {
   );
 }
 
-/** Static CardTile list demo (uses JaMarkup inline readings so zero API calls are made). */
+/** Static CardTile list demo: plain fronts + reading, like real cards (Furigana may GET /api/kanji/readings to split per kanji; read-only). */
 export function CardTileDemo() {
   const [showHv, setShowHv] = useState(true);
   const [selected, setSelected] = useState<Record<string, boolean>>({ "tile-1": true });
