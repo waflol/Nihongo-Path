@@ -4,6 +4,13 @@
 
 ---
 
+## Insight "uncached data during a navigation" ở /admin/users (30/11/2026)
+
+- Trang gọi `getSession()` ngoài Suspense riêng; boundary của layout admin đã hiện sẵn nên điều hướng bị chờ. Đã tách `Console` async và bọc `<Suspense>` trong `users/page.tsx`.
+- Đã chạy: eslint sạch. **Chưa xác nhận hết cảnh báo** (Chrome đăng nhập tài khoản USER, không vào được admin).
+
+---
+
 ## Sửa "Blocking Route" ở /learn/study (28/11/2026)
 
 - Ba trang cũ `/learn/{study,review,exercises}` `await searchParams` ngoài Suspense chỉ để redirect → lỗi dưới `cacheComponents`. Đã xoá trang (kèm `gate.tsx` không còn dùng), chuyển sang `redirects()` trong `next.config.ts` (307, giữ query).
