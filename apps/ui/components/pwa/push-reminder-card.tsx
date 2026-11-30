@@ -20,6 +20,12 @@ type Status =
 const BASE = "/api/notifications/push";
 const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06:00 … 23:00
 const DEFAULT_HOUR = 20;
+/** What the reminder counts (`dueSummary` in the API). */
+const REMINDED = [
+  { kanji: "語", label: "Từ vựng" },
+  { kanji: "文", label: "Ngữ pháp" },
+  { kanji: "漢", label: "Kanji" },
+];
 
 /** VAPID key (base64url) → bytes for PushManager.subscribe(). */
 function keyToBytes(base64url: string): Uint8Array<ArrayBuffer> {
@@ -76,7 +82,7 @@ export function PushReminderCard() {
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [hour, setHour] = useState(DEFAULT_HOUR);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,9 +139,9 @@ export function PushReminderCard() {
       }
       await save(sub, hour);
       setStatus({ kind: "on", hour });
-      setMessage("Đã bật nhắc ôn tập trên thiết bị này.");
+      setMessage({ text: "Đã bật nhắc ôn tập trên thiết bị này." });
     } catch (err) {
-      setMessage((err as Error).message || "Không bật được thông báo.");
+      setMessage({ text: (err as Error).message || "Không bật được thông báo.", error: true });
     } finally {
       setBusy(false);
     }
@@ -154,9 +160,9 @@ export function PushReminderCard() {
         await sub.unsubscribe();
       }
       setStatus({ kind: "off" });
-      setMessage("Đã tắt nhắc ôn tập trên thiết bị này.");
+      setMessage({ text: "Đã tắt nhắc ôn tập trên thiết bị này." });
     } catch (err) {
-      setMessage((err as Error).message || "Không tắt được thông báo.");
+      setMessage({ text: (err as Error).message || "Không tắt được thông báo.", error: true });
     } finally {
       setBusy(false);
     }
@@ -176,9 +182,9 @@ export function PushReminderCard() {
       }
       await save(sub, h);
       setStatus({ kind: "on", hour: h });
-      setMessage(`Sẽ nhắc lúc ${String(h).padStart(2, "0")}:00 mỗi ngày.`);
+      setMessage({ text: `Sẽ nhắc lúc ${String(h).padStart(2, "0")}:00 mỗi ngày.` });
     } catch (err) {
-      setMessage((err as Error).message);
+      setMessage({ text: (err as Error).message, error: true });
     } finally {
       setBusy(false);
     }
@@ -197,58 +203,86 @@ export function PushReminderCard() {
         body: JSON.stringify({ endpoint: sub.endpoint }),
       });
       if (!res.ok) throw new Error(await errorText(res));
-      setMessage("Đã gửi thông báo thử. Nếu không thấy, kiểm tra cài đặt thông báo của máy.");
+      setMessage({ text: "Đã gửi thông báo thử. Nếu không thấy, kiểm tra cài đặt thông báo của máy." });
     } catch (err) {
-      setMessage((err as Error).message);
+      setMessage({ text: (err as Error).message, error: true });
     } finally {
       setBusy(false);
     }
   }
 
-  const btn =
-    "min-h-11 rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60";
-  const primary = `${btn} bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]`;
-  const secondary = `${btn} border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]`;
+  const toggleable = status.kind === "off" || status.kind === "on";
+  const on = status.kind === "on";
+  const note = "mt-3 text-sm text-[var(--foreground)]";
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-6">
-      <h2 className="text-sm font-semibold text-[var(--foreground)]">Nhắc ôn tập mỗi ngày</h2>
-      <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-        Nhận thông báo khi có từ đến hạn ôn. Chỉ gửi khi bạn có từ cần ôn, tối đa một lần mỗi ngày.
-      </p>
+    <section>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">Nhắc ôn tập mỗi ngày</h3>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+            Chỉ nhắc khi có thẻ đến hạn, tối đa một lần mỗi ngày.
+          </p>
+        </div>
+        {toggleable && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label="Nhắc ôn tập mỗi ngày"
+            disabled={busy}
+            onClick={() => void (on ? disable() : enable())}
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:cursor-wait disabled:opacity-60 ${
+              on ? "bg-[var(--primary)]" : "bg-[var(--border)]"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute left-1 top-1 size-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : ""}`}
+            />
+          </button>
+        )}
+      </div>
 
-      {status.kind === "loading" && (
-        <p className="mt-4 text-sm text-[var(--muted-foreground)]">Đang kiểm tra…</p>
-      )}
+      <ul aria-label="Nội dung được nhắc" className="mt-3 grid grid-cols-3 gap-2">
+        {REMINDED.map((r) => (
+          <li key={r.label} className="flex flex-col items-center gap-1 rounded-xl bg-[var(--layer)] py-2.5">
+            <span aria-hidden="true" lang="ja" className="text-xl font-bold leading-none text-[var(--primary)]">
+              {r.kanji}
+            </span>
+            <span className="text-xs text-[var(--foreground)]">{r.label}</span>
+          </li>
+        ))}
+      </ul>
+
+      {status.kind === "loading" && <p className="mt-3 text-sm text-[var(--muted-foreground)]">Đang kiểm tra…</p>}
 
       {status.kind === "unsupported" && (
-        <p className="mt-4 text-sm text-[var(--foreground)]">
+        <p className={note}>
           {status.reason === "ios-browser"
             ? "Trên iPhone/iPad, thông báo chỉ hoạt động khi đã cài Nihongo Path lên màn hình chính (iOS 16.4 trở lên). Cài app, mở từ icon, rồi bật ở đây."
             : "Trình duyệt này không hỗ trợ thông báo đẩy. Hãy dùng Chrome, Edge, Firefox hoặc Safari bản mới."}
         </p>
       )}
 
-      {status.kind === "server-off" && (
-        <p className="mt-4 text-sm text-[var(--foreground)]">Máy chủ chưa bật tính năng thông báo.</p>
-      )}
+      {status.kind === "server-off" && <p className={note}>Máy chủ chưa bật tính năng thông báo.</p>}
 
       {status.kind === "denied" && (
-        <p className="mt-4 text-sm text-[var(--foreground)]">
+        <p className={note}>
           Bạn đã chặn thông báo cho trang này. Mở cài đặt trang của trình duyệt (biểu tượng ổ khoá cạnh địa chỉ,
           hoặc cài đặt ứng dụng trên điện thoại), cho phép <strong>Thông báo</strong>, rồi tải lại trang.
         </p>
       )}
 
-      {(status.kind === "off" || status.kind === "on") && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-[var(--foreground)]">
+      {toggleable && (
+        <>
+          <label className="mt-3 flex min-h-12 items-center justify-between gap-3 text-sm text-[var(--foreground)]">
             Giờ nhắc
             <select
               value={hour}
               disabled={busy}
               onChange={(e) => void changeHour(Number(e.target.value))}
-              className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+              className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm font-semibold tabular-nums"
             >
               {HOURS.map((h) => (
                 <option key={h} value={h}>
@@ -257,26 +291,27 @@ export function PushReminderCard() {
               ))}
             </select>
           </label>
-          {status.kind === "off" ? (
-            <button type="button" disabled={busy} onClick={() => void enable()} className={primary}>
-              Bật nhắc ôn tập
+          {on && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void sendTest()}
+              className="mt-2 min-h-11 w-full rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Gửi thông báo thử
             </button>
-          ) : (
-            <>
-              <button type="button" disabled={busy} onClick={() => void sendTest()} className={secondary}>
-                Gửi thử
-              </button>
-              <button type="button" disabled={busy} onClick={() => void disable()} className={secondary}>
-                Tắt
-              </button>
-            </>
           )}
-        </div>
+        </>
       )}
 
       {message && (
-        <p role="status" className="mt-3 text-sm text-[var(--muted-foreground)]">
-          {message}
+        <p
+          role="status"
+          className={`mt-3 rounded-xl px-3 py-2 text-sm ${
+            message.error ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+          }`}
+        >
+          {message.text}
         </p>
       )}
     </section>

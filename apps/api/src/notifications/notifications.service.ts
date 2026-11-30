@@ -53,13 +53,40 @@ interface PushPayload {
   tag: string;
 }
 
+/** Cards due today in each pillar (`SrsService.dueCount`). */
+export interface DueByPillar {
+  total: number;
+  vocab: number;
+  grammar: number;
+  kanji: number;
+}
+
+const DUE_PILLARS = [
+  { key: "vocab", label: "từ vựng" },
+  { key: "grammar", label: "ngữ pháp" },
+  { key: "kanji", label: "Kanji" },
+] as const;
+
+/** "12 từ vựng, 3 ngữ pháp, 5 Kanji" — pillars with nothing due are left out. */
+export function dueSummary(due: DueByPillar): string {
+  return DUE_PILLARS.filter((p) => due[p.key] > 0)
+    .map((p) => `${due[p.key]} ${p.label}`)
+    .join(", ");
+}
+
+/** Where tapping the notification goes: the one pillar with cards due, else the study hub. */
+export function dueUrl(due: DueByPillar): string {
+  const waiting = DUE_PILLARS.filter((p) => due[p.key] > 0);
+  return waiting.length === 1 ? `/learn/${waiting[0].key}/review` : "/learn";
+}
+
 /**
  * Daily review reminder over Web Push (docs/plans/plan-pwa.md, P2).
  *
  * Every TICK_MS it looks for subscriptions whose local hour has passed and
  * that have not had today's pass yet, claims each one atomically (so a
  * restart or an overlapping tick never sends twice), and sends
- * "N từ cần ôn hôm nay" when the user has words due. Nothing due → no
+ * how many vocabulary, grammar and kanji cards are due. Nothing due → no
  * notification, but the day is still marked done.
  */
 @Injectable()
@@ -150,8 +177,11 @@ export class NotificationsService implements OnApplicationBootstrap, OnModuleDes
     const due = await this.dueCount(doc.user);
     const ok = await this.send(doc, {
       title: "Nihongo Path — thông báo thử",
-      body: due > 0 ? `Thông báo đã hoạt động. Hiện bạn có ${due} từ cần ôn.` : "Thông báo đã hoạt động.",
-      url: "/learn/review",
+      body:
+        due.total > 0
+          ? `Thông báo đã hoạt động. Cần ôn: ${dueSummary(due)}.`
+          : "Thông báo đã hoạt động. Hiện chưa có thẻ nào đến hạn.",
+      url: dueUrl(due),
       tag: "test",
     });
     if (!ok) throw new BadRequestException("Không gửi được — hãy tắt rồi bật lại nhắc ôn tập");
@@ -163,7 +193,7 @@ export class NotificationsService implements OnApplicationBootstrap, OnModuleDes
     this.running = true;
     try {
       const candidates = await this.subs.find({}).select("_id hour timezone lastSentDay").lean().exec();
-      const dueCounts = new Map<string, number>();
+      const dueCounts = new Map<string, DueByPillar>();
       for (const c of candidates) {
         let today: string;
         let hour: number;
@@ -191,11 +221,11 @@ export class NotificationsService implements OnApplicationBootstrap, OnModuleDes
           due = await this.dueCount(claimed.user);
           dueCounts.set(userKey, due);
         }
-        if (due <= 0) continue;
+        if (due.total <= 0) continue;
         await this.send(claimed, {
           title: "Đến giờ ôn tập rồi!",
-          body: `Hôm nay bạn có ${due} từ cần ôn. Chỉ mất vài phút thôi.`,
-          url: "/learn/review",
+          body: `Hôm nay cần ôn: ${dueSummary(due)}.`,
+          url: dueUrl(due),
           tag: "review-reminder",
         });
       }
@@ -206,13 +236,14 @@ export class NotificationsService implements OnApplicationBootstrap, OnModuleDes
     }
   }
 
-  /** Words due today for one user, from the same queue the review page uses. */
-  private async dueCount(userId: Types.ObjectId): Promise<number> {
+  /** Cards due today for one user, counted the same way as the review pages. */
+  private async dueCount(userId: Types.ObjectId): Promise<DueByPillar> {
     const user = await this.users.findById(userId).select("role lang status").lean().exec();
-    if (!user || (user as { status?: string }).status === "disabled") return 0;
+    if (!user || (user as { status?: string }).status === "disabled") {
+      return { total: 0, vocab: 0, grammar: 0, kanji: 0 };
+    }
     const caller: AuthUser = { sub: String(userId), role: user.role, lang: user.lang ?? "vi" };
-    const queue = await this.srs.getQueue(caller, "all", undefined, 1, "review");
-    return queue.counts.due;
+    return this.srs.dueCount(caller);
   }
 
   /** Deliver one push. Drops the subscription when the push service says it is gone. */

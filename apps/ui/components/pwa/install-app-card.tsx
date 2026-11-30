@@ -39,7 +39,7 @@ export function InstallAppCard() {
   if (mode === "hidden" || mode === "installed") return null;
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-6">
+    <section>
       <div className="flex items-start gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny static icon */}
         <img src="/icons/icon-192.png" alt="" width={48} height={48} className="shrink-0 rounded-xl" />
@@ -62,7 +62,7 @@ export function InstallAppCard() {
                   setMode(currentMode());
                 }
               }}
-              className="mt-4 min-h-11 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-3 min-h-11 w-full rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cài ứng dụng
             </button>

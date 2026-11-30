@@ -13,6 +13,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Max,
@@ -45,12 +46,17 @@ class BrowserSubscriptionDto {
   @MaxLength(1000)
   endpoint!: string;
 
+  /** Always in `toJSON()` (usually null); accepted so the request passes the whitelist, not stored. */
+  @IsOptional()
+  @IsNumber()
+  expirationTime?: number | null;
+
   @ValidateNested()
   @Type(() => PushKeysDto)
   keys!: PushKeysDto;
 }
 
-class SubscribeDto {
+export class SubscribeDto {
   @ValidateNested()
   @Type(() => BrowserSubscriptionDto)
   subscription!: BrowserSubscriptionDto;
