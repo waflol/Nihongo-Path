@@ -4,12 +4,12 @@
 
 ---
 
-## Plan Thư viện giao diện admin — NP-117…120 (30/11/2026, chỉ tài liệu)
+## Tài liệu giao diện admin `/admin/ui-kit` — NP-117…121 (30/11/2026)
 
-- Lập [plans/plan-ui-kit.md](./plans/plan-ui-kit.md) + 4 ticket: trang `/admin/ui-kit` liệt kê component, cách dùng, style; dùng làm template. Chưa viết code.
-- Số đo hiện trạng: chưa có `components/ui/`; 67 nút primary viết tay (4 kiểu bo góc), 92 khung thẻ cùng mẫu, 198 màu trạng thái viết cứng, 7 file tự cài hộp thoại.
-- Thứ tự: NP-117 trước; NP-118 và NP-119 song song (khác file); NP-120 cuối. Không đổi hàng loạt nút/thẻ cũ.
-- Đã đăng GitHub #20–#23 (nhãn `enhancement`, `needs-triage`; quan hệ chặn gắn native). Plan + 4 file ticket đã commit, **chưa push** (link trong issue chưa mở được cho tới khi push).
+- **Đã làm:** trang admin "Tài liệu giao diện" (mục cuối thanh bên): Tổng quan, Set up, Nền tảng, Component, Đồng bộ style. Code ở `apps/ui/app/admin/(panel)/ui-kit/` và `apps/ui/components/admin/ui-kit/`; danh mục là dữ liệu thuần `registry.ts` (38 mục, 17 demo). Script `apps/ui/scripts/ui-kit-audit.ts` → `audit.generated.json` (`pnpm --filter @nihongo/ui ui-kit:audit`, `ui-kit:check`). Plan: [plans/plan-ui-kit.md](./plans/plan-ui-kit.md); GitHub #20–#24.
+- **Đã chạy:** eslint file mới sạch; tsc giới hạn file mới bằng tsconfig tạm (đỉnh ~420 MB) sạch; `ui-kit:check` xanh, đổi thử export thì thoát mã 1; Chrome thật (tài khoản admin) 5 trang: không lỗi console, không tràn ngang, đổi màu nhấn thì ô màu đổi theo, ConfirmDialog đóng bằng Esc, nút sao chép chạy trên http.
+- **Còn lại:** NP-117 bấm thử 375 px, chế độ sáng, tài khoản USER. NP-118 thêm 27 component dùng ≥ 2 file. NP-119 primitive + `--success`/`--warning` + tương phản nút xoá (3.76:1 ở chế độ tối). NP-121 đổi dần (làm được ngay: 26 `text-white`, 8 `window.confirm`). Đóng #23 sau khi push.
+- **Bẫy:** script đếm trên working tree (gồm file chưa commit của phiên khác); sửa style xong phải quét lại và commit JSON. `navigator.clipboard` không có trên `http://IP:3001` → dùng `execCommand`, chỉ chạy với cú bấm thật (gọi `.click()` bằng JS sẽ báo lỗi). `Furigana`, `CardTile`, `ReviewChart`, `QuotaNote` gọi API nên không demo. Đọc DOM trong `useEffect` + `setState` bị lint `set-state-in-effect` → dùng `useSyncExternalStore` (xem `foundations.tsx`). `admin-shell.tsx` còn mục "Bài shadowing" chưa commit của phiên khác — không nằm trong commit này.
 
 ---
 

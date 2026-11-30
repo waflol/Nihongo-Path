@@ -1,0 +1,1869 @@
+{
+  "generatedAt": "2026-11-30T09:27:23.467Z",
+  "commit": "feea71f",
+  "scannedFiles": 276,
+  "registry": {
+    "entries": 38,
+    "problems": []
+  },
+  "metrics": [
+    {
+      "id": "palette-class",
+      "label": "Màu Tailwind viết cứng",
+      "why": "Class như `text-emerald-600` không đổi theo màu nhấn và phải viết thêm `dark:` từng chỗ.",
+      "standard": "Dùng token: `var(--primary)`, `var(--destructive)`, `var(--muted-foreground)`…; màu thành công / cảnh báo dùng `--success` / `--warning` khi NP-119 thêm.",
+      "fix": "Thay class màu bằng token tương ứng; nếu chưa có token cho màu đó, ghi vào NP-119 thay vì thêm màu mới.",
+      "target": 0,
+      "ticket": "NP-119, NP-121",
+      "total": 228,
+      "fileCount": 26,
+      "files": [
+        {
+          "file": "components/admin/kanji-console.tsx",
+          "count": 24
+        },
+        {
+          "file": "components/admin/shadowing-console.tsx",
+          "count": 22
+        },
+        {
+          "file": "components/admin/feedback-detail.tsx",
+          "count": 21
+        },
+        {
+          "file": "components/admin/logs-console.tsx",
+          "count": 19
+        },
+        {
+          "file": "components/admin/users-console.tsx",
+          "count": 17
+        },
+        {
+          "file": "components/admin/entitlement-card.tsx",
+          "count": 15
+        },
+        {
+          "file": "components/admin/exam-import-recent.tsx",
+          "count": 13
+        },
+        {
+          "file": "components/admin/entitlements-console.tsx",
+          "count": 11
+        },
+        {
+          "file": "components/learn/grammar-practice.tsx",
+          "count": 11
+        },
+        {
+          "file": "components/learn/kanji-practice.tsx",
+          "count": 11
+        },
+        {
+          "file": "components/admin/ai-call-log-panel.tsx",
+          "count": 10
+        },
+        {
+          "file": "components/admin/feedback-console.tsx",
+          "count": 9
+        },
+        {
+          "file": "components/learn/kanji-groups.tsx",
+          "count": 9
+        },
+        {
+          "file": "components/pwa/push-reminder-card.tsx",
+          "count": 6
+        },
+        {
+          "file": "components/admin/protection-panel.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/site-footer.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/admin/ai-services-console.tsx",
+          "count": 4
+        },
+        {
+          "file": "components/admin/traffic-panel.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/learn/shadowing-library.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/learn/shadowing-practice.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/learn/grammar-browser.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/card-feedback-dialog.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/example-job-tracker.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/kanji-browser.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/kanji-deck-views.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/kanji-families.tsx",
+          "count": 1
+        }
+      ],
+      "allow": []
+    },
+    {
+      "id": "hex-color",
+      "label": "Mã màu hex trong TSX",
+      "why": "Màu hex không theo sáng/tối và màu nhấn; khó tìm khi đổi bảng màu.",
+      "standard": "Màu giao diện lấy từ token CSS. Bảng màu có ý nghĩa riêng (cấp JLPT, mức nhớ) đặt tên một chỗ trong `lib/` hoặc đầu file.",
+      "fix": "Chuyển sang `var(--…)`; bảng màu dữ liệu thì gom thành hằng có tên.",
+      "target": 0,
+      "ticket": "NP-121",
+      "total": 976,
+      "fileCount": 63,
+      "files": [
+        {
+          "file": "components/admin/ai-eval-console.tsx",
+          "count": 74
+        },
+        {
+          "file": "components/admin/import-wizard.tsx",
+          "count": 57
+        },
+        {
+          "file": "components/admin/eval-charts.tsx",
+          "count": 54
+        },
+        {
+          "file": "components/learn/han-viet-log-panel.tsx",
+          "count": 47
+        },
+        {
+          "file": "components/learn/deck-cards-manager.tsx",
+          "count": 46
+        },
+        {
+          "file": "components/learn/study-session.tsx",
+          "count": 45
+        },
+        {
+          "file": "components/learn/recheck-tracker.tsx",
+          "count": 44
+        },
+        {
+          "file": "components/admin/mazii-log-panel.tsx",
+          "count": 41
+        },
+        {
+          "file": "components/admin/ai-services-console.tsx",
+          "count": 40
+        },
+        {
+          "file": "components/admin/mazii-sync-tracker.tsx",
+          "count": 36
+        },
+        {
+          "file": "components/learn/example-log-panel.tsx",
+          "count": 33
+        },
+        {
+          "file": "components/admin/exam-import-tracker.tsx",
+          "count": 32
+        },
+        {
+          "file": "components/admin/import-job-tracker.tsx",
+          "count": 31
+        },
+        {
+          "file": "components/learn/reading-fields.tsx",
+          "count": 28
+        },
+        {
+          "file": "components/admin/ai-activity-panel.tsx",
+          "count": 26
+        },
+        {
+          "file": "components/admin/redis-console.tsx",
+          "count": 26
+        },
+        {
+          "file": "components/admin/exam-import-log-panel.tsx",
+          "count": 25
+        },
+        {
+          "file": "components/admin/eval-mui-charts.tsx",
+          "count": 22
+        },
+        {
+          "file": "components/admin/pdf-job-log-panel.tsx",
+          "count": 22
+        },
+        {
+          "file": "components/learn/exam-sitting.tsx",
+          "count": 21
+        },
+        {
+          "file": "components/learn/study-complete.tsx",
+          "count": 19
+        },
+        {
+          "file": "components/learn/exercises-console.tsx",
+          "count": 16
+        },
+        {
+          "file": "components/learn/progress-panel.tsx",
+          "count": 16
+        },
+        {
+          "file": "components/admin/pdf-page-review.tsx",
+          "count": 13
+        },
+        {
+          "file": "components/learn/exam-sectioned.tsx",
+          "count": 12
+        },
+        {
+          "file": "components/learn/compose-drill.tsx",
+          "count": 11
+        },
+        {
+          "file": "components/admin/exams-console.tsx",
+          "count": 10
+        },
+        {
+          "file": "components/account/my-feedback-list.tsx",
+          "count": 9
+        },
+        {
+          "file": "components/auth/delete-account-panel.tsx",
+          "count": 9
+        },
+        {
+          "file": "components/admin/ai-playground.tsx",
+          "count": 7
+        },
+        {
+          "file": "components/admin/shared-decks-console.tsx",
+          "count": 7
+        },
+        {
+          "file": "components/learn/deck-processing.tsx",
+          "count": 7
+        },
+        {
+          "file": "components/learn/decks-console.tsx",
+          "count": 7
+        },
+        {
+          "file": "components/admin/errors-panel.tsx",
+          "count": 6
+        },
+        {
+          "file": "components/learn/card-tile.tsx",
+          "count": 6
+        },
+        {
+          "file": "components/learn/exam-hub-parts.tsx",
+          "count": 6
+        },
+        {
+          "file": "components/admin/exam-admin-editor.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/admin/exam-import-recent.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/learn/ai-unused-examples.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/admin/kanji-console.tsx",
+          "count": 4
+        },
+        {
+          "file": "components/admin/system-monitor.tsx",
+          "count": 4
+        },
+        {
+          "file": "components/admin/content-console.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/admin/example-starter.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/admin/reading-overrides-panel.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/hero-scene.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/home/petal-field.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/account/feedback-panel.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/admin/ai-call-log-panel.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/admin/entitlement-card.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/auth/auth-form.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/auth/google-sign-in.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/home/dawn-field.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/exam-practice-sitting.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/exams-console.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/quota-note.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/review-chart.tsx",
+          "count": 2
+        },
+        {
+          "file": "app/layout.tsx",
+          "count": 1
+        },
+        {
+          "file": "app/page.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/entitlements-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/exam-import-form.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/feedback-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/feedback-detail.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/example-fields.tsx",
+          "count": 1
+        }
+      ],
+      "allow": [
+        {
+          "file": "app/opengraph-image.tsx",
+          "reason": "Ảnh OG vẽ phía server, không đọc được biến CSS.",
+          "count": 2
+        },
+        {
+          "file": "components/learn/level-select.tsx",
+          "reason": "Bảng màu N5–N1 có tên (`LEVEL_COLOR`), dùng cho cả sáng và tối.",
+          "count": 6
+        },
+        {
+          "file": "components/theme-toggle.tsx",
+          "reason": "Ô màu của 6 màu nhấn + màu thanh trạng thái trình duyệt (chạy trước khi CSS nạp).",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "primary-white",
+      "label": "Chữ trắng cứng trên nền primary",
+      "why": "`text-white` sai khi bảng màu nhấn có nền sáng; token `--primary-foreground` đã lo việc này.",
+      "standard": "`bg-[var(--primary)] text-[var(--primary-foreground)]`",
+      "fix": "Đổi `text-white` thành `text-[var(--primary-foreground)]` (sửa được ngay, không chờ ticket nào).",
+      "target": 0,
+      "ticket": "NP-121",
+      "total": 26,
+      "fileCount": 13,
+      "files": [
+        {
+          "file": "components/admin/kanji-console.tsx",
+          "count": 6
+        },
+        {
+          "file": "components/learn/kanji-practice.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/learn/grammar-practice.tsx",
+          "count": 4
+        },
+        {
+          "file": "components/learn/card-feedback-dialog.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/account/feedback-panel.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/account/my-feedback-list.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/feedback-detail.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/mazii-log-panel.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/confirm-dialog.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/example-log-panel.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/han-viet-log-panel.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/log-tabs.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/save-grammar-button.tsx",
+          "count": 1
+        }
+      ],
+      "allow": []
+    },
+    {
+      "id": "primary-button",
+      "label": "Nút chính viết tay",
+      "why": "Cùng một nút được viết lại ở nhiều nơi với bo góc, padding, trạng thái disabled khác nhau.",
+      "standard": "Hiện tại: `rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60`. Sau NP-119: `<Button>` trong `components/ui/`.",
+      "fix": "Khi chạm vào file: thay bằng `<Button>` (sau NP-119); trước đó ít nhất đưa class về đúng chuẩn trên.",
+      "target": 0,
+      "ticket": "NP-119, NP-121",
+      "total": 72,
+      "fileCount": 47,
+      "files": [
+        {
+          "file": "components/admin/kanji-console.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/learn/kanji-practice.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/admin/import-wizard.tsx",
+          "count": 4
+        },
+        {
+          "file": "components/learn/exercises-console.tsx",
+          "count": 4
+        },
+        {
+          "file": "components/learn/grammar-practice.tsx",
+          "count": 4
+        },
+        {
+          "file": "components/learn/compose-drill.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/admin/grammar-editor.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/admin/shared-decks-console.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/card-feedback-dialog.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/exam-sitting.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/kanji-families.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/site-header.tsx",
+          "count": 2
+        },
+        {
+          "file": "app/learn/page.tsx",
+          "count": 1
+        },
+        {
+          "file": "app/page.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/account/feedback-panel.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/account/my-feedback-list.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/admin-gate.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/ai-services-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/content-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/exam-admin-model.ts",
+          "count": 1
+        },
+        {
+          "file": "components/admin/exam-import-draft-model.ts",
+          "count": 1
+        },
+        {
+          "file": "components/admin/exam-import-form.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/example-starter.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/feedback-detail.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/grammar-import-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/pdf-page-review.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/shadowing-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/auth/auth-form.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/card-edit-form.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/confirm-dialog.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/deck-cards-manager.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/decks-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/exam-hub-parts.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/exam-hub-tile.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/exam-practice-sitting.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/exam-sectioned.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/exam-structure.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/example-log-panel.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/grammar-browser.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/grammar-explorer.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/han-viet-log-panel.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/log-tabs.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/save-grammar-button.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-player.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-practice.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/study-session.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/pwa/install-app-card.tsx",
+          "count": 1
+        }
+      ],
+      "allow": []
+    },
+    {
+      "id": "own-dialog",
+      "label": "Hộp thoại tự cài",
+      "why": "Mỗi nơi tự xử lý Esc, bấm nền, focus; dễ thiếu một trong ba.",
+      "standard": "`ConfirmDialog` / `useConfirm` cho xác nhận; `Dialog` trong `components/ui/` (NP-119) cho hộp thoại khác.",
+      "fix": "Chuyển sang ConfirmDialog hoặc Dialog dùng chung.",
+      "target": 0,
+      "ticket": "NP-119, NP-121",
+      "total": 7,
+      "fileCount": 7,
+      "files": [
+        {
+          "file": "components/admin/exam-import-answer-file.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/exam-import-recent.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/furigana-popover.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/users-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/card-feedback-dialog.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/learn-extras.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/site-header.tsx",
+          "count": 1
+        }
+      ],
+      "allow": [
+        {
+          "file": "components/learn/confirm-dialog.tsx",
+          "reason": "Chính là hộp thoại chuẩn.",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "native-confirm",
+      "label": "window.confirm / alert / prompt",
+      "why": "Hộp thoại của trình duyệt chặn trang, không theo giao diện, Enter có thể xoá nhầm.",
+      "standard": "`useConfirm()` (xác nhận) và thông báo trong trang (lỗi / thành công).",
+      "fix": "Thay bằng `await confirm({...})` từ `useConfirm`.",
+      "target": 0,
+      "ticket": "NP-121",
+      "total": 8,
+      "fileCount": 5,
+      "files": [
+        {
+          "file": "components/admin/exam-import-draft-block.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/admin/exam-import-draft-editor.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/admin/exam-import-drafts.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/admin/logs-console.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/admin/reading-overrides-panel.tsx",
+          "count": 1
+        }
+      ],
+      "allow": []
+    }
+  ],
+  "primaryButtonRadius": {
+    "rounded-lg": 36,
+    "rounded-xl": 21,
+    "rounded-full": 14,
+    "rounded": 1
+  },
+  "components": [
+    {
+      "id": "theme-toggle",
+      "file": "components/theme-toggle.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "app/layout.tsx",
+        "components/site-header.tsx"
+      ]
+    },
+    {
+      "id": "accent-picker",
+      "file": "components/theme-toggle.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/site-header.tsx"
+      ]
+    },
+    {
+      "id": "formatted-text",
+      "file": "components/rich-text.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 6,
+      "importers": [
+        "components/admin/exam-admin-editor.tsx",
+        "components/admin/exam-import-draft-block.tsx",
+        "components/learn/exam-sectioned.tsx",
+        "components/learn/exam-sitting.tsx",
+        "components/learn/exercises-console.tsx",
+        "components/star-sentence.tsx"
+      ]
+    },
+    {
+      "id": "star-sentence",
+      "file": "components/star-sentence.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/admin/exam-import-draft-block.tsx",
+        "components/learn/exam-sectioned.tsx"
+      ]
+    },
+    {
+      "id": "mini-popup",
+      "file": "components/progress-popup.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 5,
+      "importers": [
+        "components/admin/exam-import-tracker.tsx",
+        "components/admin/import-job-tracker.tsx",
+        "components/admin/mazii-sync-tracker.tsx",
+        "components/learn/example-job-tracker.tsx",
+        "components/learn/recheck-tracker.tsx"
+      ]
+    },
+    {
+      "id": "fit-screen",
+      "file": "components/fit-screen.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "app/learn/page.tsx",
+        "app/page.tsx"
+      ]
+    },
+    {
+      "id": "site-chrome",
+      "file": "components/site-header.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/layout.tsx"
+      ]
+    },
+    {
+      "id": "icon",
+      "file": "components/learn/icons.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 4,
+      "importers": [
+        "components/admin/shared-decks-console.tsx",
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/deck-processing.tsx",
+        "components/learn/decks-console.tsx"
+      ]
+    },
+    {
+      "id": "level-badge",
+      "file": "components/learn/level-select.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 11,
+      "importers": [
+        "components/admin/exam-admin-editor.tsx",
+        "components/admin/exams-console.tsx",
+        "components/admin/shared-decks-console.tsx",
+        "components/learn/card-tile.tsx",
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/decks-console.tsx",
+        "components/learn/exam-hub-parts.tsx",
+        "components/learn/exam-hub-tile.tsx",
+        "components/learn/exam-mock.tsx",
+        "components/learn/exam-structure.tsx",
+        "components/learn/use-exam-level.ts"
+      ]
+    },
+    {
+      "id": "level-select",
+      "file": "components/learn/level-select.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 6,
+      "importers": [
+        "components/account/target-level-panel.tsx",
+        "components/admin/shared-decks-console.tsx",
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/decks-console.tsx",
+        "components/learn/exam-structure-card.tsx",
+        "components/learn/exams-console.tsx"
+      ]
+    },
+    {
+      "id": "category-filter",
+      "file": "components/learn/category-filter.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 3,
+      "importers": [
+        "components/admin/shared-decks-console.tsx",
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/decks-console.tsx"
+      ]
+    },
+    {
+      "id": "confirm-dialog",
+      "file": "components/learn/confirm-dialog.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 5,
+      "importers": [
+        "components/admin/ai-services-console.tsx",
+        "components/learn/deck-processing.tsx",
+        "components/learn/decks-console.tsx",
+        "components/learn/study-session.tsx",
+        "components/learn/use-confirm.tsx"
+      ]
+    },
+    {
+      "id": "use-confirm",
+      "file": "components/learn/use-confirm.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 19,
+      "importers": [
+        "components/admin/ai-call-log-panel.tsx",
+        "components/admin/content-console.tsx",
+        "components/admin/entitlements-console.tsx",
+        "components/admin/exam-import-log-panel.tsx",
+        "components/admin/exam-import-tracker.tsx",
+        "components/admin/exams-console.tsx",
+        "components/admin/grammar-editor.tsx",
+        "components/admin/grammar-import-console.tsx",
+        "components/admin/import-job-tracker.tsx",
+        "components/admin/kanji-console.tsx",
+        "components/admin/pdf-job-log-panel.tsx",
+        "components/admin/redis-console.tsx",
+        "components/admin/shared-decks-console.tsx",
+        "components/admin/traffic-panel.tsx",
+        "components/admin/users-console.tsx",
+        "components/learn/card-edit-form.tsx",
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/example-job-tracker.tsx",
+        "components/learn/progress-panel.tsx"
+      ]
+    },
+    {
+      "id": "ja-markup",
+      "file": "components/learn/furigana.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 7,
+      "importers": [
+        "components/admin/content-console.tsx",
+        "components/learn/card-tile.tsx",
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/exercises-console.tsx",
+        "components/learn/grammar-card-faces.tsx",
+        "components/learn/grammar-practice.tsx",
+        "components/learn/study-session.tsx"
+      ]
+    },
+    {
+      "id": "furigana",
+      "file": "components/learn/furigana.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 4,
+      "importers": [
+        "components/learn/card-tile.tsx",
+        "components/learn/shadowing-player.tsx",
+        "components/learn/shadowing-practice.tsx",
+        "components/learn/study-session.tsx"
+      ]
+    },
+    {
+      "id": "han-viet-toggle",
+      "file": "components/learn/card-tile.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/deck-cards-manager.tsx"
+      ]
+    },
+    {
+      "id": "card-tile",
+      "file": "components/learn/card-tile.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/deck-cards-manager.tsx"
+      ]
+    },
+    {
+      "id": "mastery-legend",
+      "file": "components/learn/kanji-mastery.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 4,
+      "importers": [
+        "components/learn/kanji-browser.tsx",
+        "components/learn/kanji-deck-views.tsx",
+        "components/learn/kanji-families.tsx",
+        "components/learn/kanji-groups.tsx"
+      ]
+    },
+    {
+      "id": "stroke-order",
+      "file": "components/learn/stroke-order.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/admin/kanji-console.tsx",
+        "components/learn/kanji-detail.tsx"
+      ]
+    },
+    {
+      "id": "pillar-nav",
+      "file": "components/learn/pillar-nav.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 16,
+      "importers": [
+        "app/learn/grammar/page.tsx",
+        "app/learn/grammar/practice/page.tsx",
+        "app/learn/grammar/review/page.tsx",
+        "app/learn/grammar/study/page.tsx",
+        "app/learn/kanji/families/page.tsx",
+        "app/learn/kanji/page.tsx",
+        "app/learn/kanji/practice/page.tsx",
+        "app/learn/kanji/review/page.tsx",
+        "app/learn/kanji/study/page.tsx",
+        "app/learn/vocab/exercises/page.tsx",
+        "app/learn/vocab/page.tsx",
+        "app/learn/vocab/review/page.tsx",
+        "app/learn/vocab/study/page.tsx",
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/progress-panel.tsx",
+        "components/learn/review-chart.tsx"
+      ]
+    },
+    {
+      "id": "pillar-progress",
+      "file": "components/learn/pillar-progress.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 3,
+      "importers": [
+        "app/learn/grammar/page.tsx",
+        "app/learn/kanji/page.tsx",
+        "app/learn/vocab/page.tsx"
+      ]
+    },
+    {
+      "id": "quota-note",
+      "file": "components/learn/quota-note.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/compose-drill.tsx"
+      ]
+    },
+    {
+      "id": "study-complete",
+      "file": "components/learn/study-complete.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/study-session.tsx"
+      ]
+    },
+    {
+      "id": "example-fields",
+      "file": "components/learn/example-fields.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/card-edit-form.tsx",
+        "components/learn/deck-cards-manager.tsx"
+      ]
+    },
+    {
+      "id": "image-field",
+      "file": "components/learn/image-field.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/card-edit-form.tsx",
+        "components/learn/deck-cards-manager.tsx"
+      ]
+    },
+    {
+      "id": "log-tabs",
+      "file": "components/learn/log-tabs.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 3,
+      "importers": [
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/example-log-panel.tsx",
+        "components/learn/han-viet-log-panel.tsx"
+      ]
+    },
+    {
+      "id": "rich-input",
+      "file": "components/admin/rich-input.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/admin/exam-import-draft-editor.tsx"
+      ]
+    },
+    {
+      "id": "textbook-select",
+      "file": "components/admin/textbook-select.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/admin/content-console.tsx"
+      ]
+    },
+    {
+      "id": "ai-task-tabs",
+      "file": "components/admin/ai-task-tabs.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/admin/ai-services-console.tsx"
+      ]
+    },
+    {
+      "id": "count-up",
+      "file": "components/reactbits/CountUp.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/admin/admin-overview.tsx"
+      ]
+    },
+    {
+      "id": "blur-text",
+      "file": "components/reactbits/BlurText.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "fade-content",
+      "file": "components/reactbits/FadeContent.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "shiny-text",
+      "file": "components/reactbits/ShinyText.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "spotlight-card",
+      "file": "components/reactbits/SpotlightCard.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "star-border",
+      "file": "components/reactbits/StarBorder.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "task-bars-chart",
+      "file": "components/admin/eval-charts.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/admin/ai-eval-console.tsx"
+      ]
+    },
+    {
+      "id": "mui-charts",
+      "file": "components/admin/eval-mui-charts.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/admin/ai-eval-console.tsx"
+      ]
+    },
+    {
+      "id": "review-chart",
+      "file": "components/learn/review-chart.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/pillar-progress.tsx",
+        "components/learn/progress-panel.tsx"
+      ]
+    }
+  ],
+  "coverage": {
+    "exportedComponents": 169,
+    "documented": 42,
+    "undocumented": [
+      {
+        "file": "components/learn/study-session.tsx",
+        "name": "StudySession",
+        "importCount": 6
+      },
+      {
+        "file": "components/auth/auth-form.tsx",
+        "name": "AuthForm",
+        "importCount": 3
+      },
+      {
+        "file": "components/auth/google-sign-in.tsx",
+        "name": "GoogleSignIn",
+        "importCount": 3
+      },
+      {
+        "file": "components/auth/redirect-if-authenticated.tsx",
+        "name": "RedirectIfAuthenticated",
+        "importCount": 3
+      },
+      {
+        "file": "components/learn/grammar-detail.tsx",
+        "name": "JaText",
+        "importCount": 3
+      },
+      {
+        "file": "components/learn/grammar-detail.tsx",
+        "name": "GrammarDetail",
+        "importCount": 3
+      },
+      {
+        "file": "components/learn/kanji-groups.tsx",
+        "name": "KanjiGroups",
+        "importCount": 3
+      },
+      {
+        "file": "components/account/my-feedback-list.tsx",
+        "name": "MyFeedbackList",
+        "importCount": 2
+      },
+      {
+        "file": "components/admin/errors-panel.tsx",
+        "name": "ErrorsPanel",
+        "importCount": 2
+      },
+      {
+        "file": "components/admin/grammar-editor.tsx",
+        "name": "GrammarEditor",
+        "importCount": 2
+      },
+      {
+        "file": "components/admin/import-wizard.tsx",
+        "name": "ImportWizard",
+        "importCount": 2
+      },
+      {
+        "file": "components/admin/pdf-job-log-panel.tsx",
+        "name": "PdfJobLogPanel",
+        "importCount": 2
+      },
+      {
+        "file": "components/admin/pdf-page-review.tsx",
+        "name": "PdfPageReview",
+        "importCount": 2
+      },
+      {
+        "file": "components/auth/login-cta.tsx",
+        "name": "LoginCta",
+        "importCount": 2
+      },
+      {
+        "file": "components/home/petal-field.tsx",
+        "name": "PetalField",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/deck-cards-manager.tsx",
+        "name": "DeckCardsManager",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/deck-page-review.tsx",
+        "name": "DeckPageReview",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/deck-processing.tsx",
+        "name": "DeckProcessing",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/decks-console.tsx",
+        "name": "DecksConsole",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/exam-hub-parts.tsx",
+        "name": "Pills",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/exam-hub-parts.tsx",
+        "name": "AttemptList",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/grammar-explorer.tsx",
+        "name": "GrammarExplorer",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/han-viet-log-panel.tsx",
+        "name": "HanVietLogPanel",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/reading-fields.tsx",
+        "name": "ReadingFields",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/reading-fields.tsx",
+        "name": "PosChips",
+        "importCount": 2
+      },
+      {
+        "file": "components/learn/shadowing-player.tsx",
+        "name": "ShadowingPlayer",
+        "importCount": 2
+      },
+      {
+        "file": "components/legal/legal-contact.tsx",
+        "name": "LegalContact",
+        "importCount": 2
+      },
+      {
+        "file": "components/legal/legal-shell.tsx",
+        "name": "LegalShell",
+        "importCount": 2
+      },
+      {
+        "file": "components/account/feedback-panel.tsx",
+        "name": "FeedbackPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/account/target-level-panel.tsx",
+        "name": "TargetLevelPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/admin-auth-form.tsx",
+        "name": "AdminAuthForm",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/admin-overview.tsx",
+        "name": "AdminOverview",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/admin-shell.tsx",
+        "name": "AdminShell",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/ai-activity-panel.tsx",
+        "name": "AiActivityPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/ai-call-log-panel.tsx",
+        "name": "AiCallLogPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/ai-eval-console.tsx",
+        "name": "AiEvalConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/ai-playground.tsx",
+        "name": "AiPlayground",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/ai-services-console.tsx",
+        "name": "AiServicesConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/content-console.tsx",
+        "name": "AdminContentConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/duplicates-panel.tsx",
+        "name": "DuplicatesPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/entitlement-card.tsx",
+        "name": "EntitlementCard",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/entitlements-console.tsx",
+        "name": "EntitlementsConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/eval-charts.tsx",
+        "name": "HeatmapChart",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/eval-charts.tsx",
+        "name": "ErrorChart",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-admin-editor.tsx",
+        "name": "ExamEditor",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-answer-file.tsx",
+        "name": "AnswerFileDialog",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-draft-audio.tsx",
+        "name": "DraftAudioPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-draft-block.tsx",
+        "name": "DraftBlock",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-draft-editor.tsx",
+        "name": "DraftEditor",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-drafts.tsx",
+        "name": "ExamImportDrafts",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-form.tsx",
+        "name": "ExamImportForm",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-log-panel.tsx",
+        "name": "ExamImportLogPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-page-preview.tsx",
+        "name": "PagePreview",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-recent.tsx",
+        "name": "RecentImports",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-rename.tsx",
+        "name": "RenameField",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exam-import-tracker.tsx",
+        "name": "ExamImportTracker",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/example-starter.tsx",
+        "name": "ExampleStarter",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/exams-console.tsx",
+        "name": "ExamsConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/feedback-console.tsx",
+        "name": "FeedbackConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/feedback-detail.tsx",
+        "name": "Initials",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/feedback-detail.tsx",
+        "name": "FeedbackDetail",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/furigana-popover.tsx",
+        "name": "FuriganaPopover",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/grammar-import-console.tsx",
+        "name": "GrammarImportConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/import-job-tracker.tsx",
+        "name": "ImportJobTracker",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/kanji-console.tsx",
+        "name": "KanjiAdminConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/logs-console.tsx",
+        "name": "LogsConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/mazii-log-panel.tsx",
+        "name": "MaziiLogPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/mazii-sync-tracker.tsx",
+        "name": "MaziiSyncTracker",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/protection-panel.tsx",
+        "name": "ProtectionPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/reading-overrides-panel.tsx",
+        "name": "ReadingOverridesPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/redis-console.tsx",
+        "name": "RedisConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/shadowing-console.tsx",
+        "name": "ShadowingAdminConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/shared-decks-console.tsx",
+        "name": "SharedDecksConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/system-monitor.tsx",
+        "name": "SystemMonitor",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/traffic-panel.tsx",
+        "name": "TrafficPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/admin/users-console.tsx",
+        "name": "UsersConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/auth/account-menu.tsx",
+        "name": "AccountMenu",
+        "importCount": 1
+      },
+      {
+        "file": "components/auth/delete-account-panel.tsx",
+        "name": "DeleteAccountPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/client-ipv4-reporter.tsx",
+        "name": "ClientIpv4Reporter",
+        "importCount": 1
+      },
+      {
+        "file": "components/hero-scene.tsx",
+        "name": "HeroScene",
+        "importCount": 1
+      },
+      {
+        "file": "components/home/flash-demo.tsx",
+        "name": "FlashDemo",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/ai-unused-examples.tsx",
+        "name": "AiUnusedExamples",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/card-edit-form.tsx",
+        "name": "CardEditForm",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/card-feedback-dialog.tsx",
+        "name": "CardFeedbackDialog",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/compose-drill.tsx",
+        "name": "ComposeDrill",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/deck-processing.tsx",
+        "name": "RetryExamplesButton",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-hub-tile.tsx",
+        "name": "ExamHubTile",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-mock.tsx",
+        "name": "ExamMock",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-practice-sitting.tsx",
+        "name": "PracticeSitting",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-practice-tree.tsx",
+        "name": "ExamPracticeTree",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-sectioned.tsx",
+        "name": "PassageView",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-sectioned.tsx",
+        "name": "QuestionCard",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-sectioned.tsx",
+        "name": "SectionedSitting",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-sectioned.tsx",
+        "name": "SectionScoreTable",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-sitting.tsx",
+        "name": "ExamSitting",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-structure-card.tsx",
+        "name": "ExamStructureCard",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exam-structure.tsx",
+        "name": "ExamStructure",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/example-job-tracker.tsx",
+        "name": "ExampleJobTracker",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/example-log-panel.tsx",
+        "name": "ExamplesLogPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exams-console.tsx",
+        "name": "ExamsConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/exercises-console.tsx",
+        "name": "ExercisesConsole",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/grammar-browser.tsx",
+        "name": "GrammarBrowser",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/grammar-card-faces.tsx",
+        "name": "GrammarFront",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/grammar-card-faces.tsx",
+        "name": "GrammarBack",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/grammar-practice.tsx",
+        "name": "GrammarPractice",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/kanji-browser.tsx",
+        "name": "KanjiBrowser",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/kanji-card-faces.tsx",
+        "name": "KanjiFront",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/kanji-card-faces.tsx",
+        "name": "KanjiBack",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/kanji-deck-views.tsx",
+        "name": "KanjiDeckViews",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/kanji-detail.tsx",
+        "name": "KanjiDetail",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/kanji-families.tsx",
+        "name": "KanjiFamilies",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/kanji-practice.tsx",
+        "name": "KanjiPractice",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/learn-extras.tsx",
+        "name": "ExtraDialog",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/progress-panel.tsx",
+        "name": "ProgressPanel",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/recheck-tracker.tsx",
+        "name": "RecheckTracker",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/save-grammar-button.tsx",
+        "name": "SaveGrammarButton",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/shadowing-cards.tsx",
+        "name": "ShadowingCardsLesson",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/shadowing-library.tsx",
+        "name": "ShadowingLibrary",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/today-strip.tsx",
+        "name": "TodayStrip",
+        "importCount": 1
+      },
+      {
+        "file": "components/legal/legal-nav.tsx",
+        "name": "LegalNav",
+        "importCount": 1
+      },
+      {
+        "file": "components/pwa/install-app-card.tsx",
+        "name": "InstallAppCard",
+        "importCount": 1
+      },
+      {
+        "file": "components/pwa/push-reminder-card.tsx",
+        "name": "PushReminderCard",
+        "importCount": 1
+      },
+      {
+        "file": "components/pwa/service-worker-register.tsx",
+        "name": "ServiceWorkerRegister",
+        "importCount": 1
+      },
+      {
+        "file": "components/site-footer.tsx",
+        "name": "SiteFooter",
+        "importCount": 1
+      },
+      {
+        "file": "components/home/dawn-field.tsx",
+        "name": "DawnField",
+        "importCount": 0
+      },
+      {
+        "file": "components/learn/reading-fields.tsx",
+        "name": "PosChip",
+        "importCount": 0
+      },
+      {
+        "file": "components/learn/shadowing-practice.tsx",
+        "name": "ShadowingPractice",
+        "importCount": 0
+      }
+    ]
+  }
+}

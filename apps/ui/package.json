@@ -7,7 +7,9 @@
     "build": "dotenv run -q -- next build",
     "start": "dotenv run -q -- next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ui-kit:audit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ui-kit-audit.ts",
+    "ui-kit:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ui-kit-audit.ts --check"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",

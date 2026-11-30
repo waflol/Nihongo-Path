@@ -199,6 +199,19 @@ const NAV: NavItem[] = [
       </svg>
     ),
   },
+  {
+    href: "/admin/ui-kit",
+    label: "Tài liệu giao diện",
+    desc: "Component, cách dùng, set up, đồng bộ style",
+    icon: (
+      <svg {...iconProps}>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <path d="M14 17.5h7M17.5 14v7" />
+      </svg>
+    ),
+  },
 ];
 
 function isActive(pathname: string, href: string) {

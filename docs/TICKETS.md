@@ -105,15 +105,16 @@ Plan chi tiết: [plans/plan-fsrs-6.md](./plans/plan-fsrs-6.md). Làm tuần t�
 | NP-115 | FSRS-6 qua `ts-fsrs` trong `@nihongo/shared/srs`, nâng lười thẻ v1/v2, bỏ bản sao trong UI | NP-114 |
 | NP-116 | Tối ưu tham số theo người học (`@open-spaced-repetition/binding`), chỉ áp dụng khi tốt hơn mặc định | NP-115; người dùng đủ ~1.000 lượt ôn |
 
-### Admin — Thư viện giao diện `/admin/ui-kit` (ngoài checklist, lập 30/11)
-Plan chi tiết: [plans/plan-ui-kit.md](./plans/plan-ui-kit.md). Trang admin liệt kê component, cách dùng và style đang dùng trên site, dùng làm mẫu (template) cho màn/dự án mới. Chỉ thêm file UI, không thêm endpoint API. GitHub: #20 (NP-117), #21 (NP-118), #22 (NP-119), #23 (NP-120).
+### Admin — Tài liệu giao diện `/admin/ui-kit` (ngoài checklist, lập + sửa 30/11)
+Plan chi tiết: [plans/plan-ui-kit.md](./plans/plan-ui-kit.md). Trang admin làm tài liệu: component + cách dùng, set up, và theo dõi đồng bộ style bằng script quét code (`pnpm --filter @nihongo/ui ui-kit:audit`). Không thêm endpoint API. GitHub: #20–#24.
 
-| Ticket | Cụm task | Chặn bởi |
-|---|---|---|
-| NP-117 | Khung `/admin/ui-kit` + `[group]`, `registry.ts`, mục NAV, nhóm Nền tảng (token đọc trực tiếp, 6 màu nhấn, sáng/tối) | — |
-| NP-118 | Danh mục component đang dùng (Chung, Học, Admin, Hiệu ứng, Biểu đồ, Lớp CSS), demo dữ liệu mẫu không gọi API | NP-117 |
-| NP-119 | Primitive `components/ui/` (Button, Card, Badge, Field, Tabs, Dialog…) + `--success`/`--warning` + nhóm Nguyên tố | NP-117 |
-| NP-120 | `docs/ui-kit.md` làm template, mục "Bắt đầu dự án mới", script `ui-kit:check` chống lệch registry ↔ code | NP-118, NP-119 |
+| Ticket | Cụm task | Trạng thái | Chặn bởi |
+|---|---|---|---|
+| NP-117 | Khung `/admin/ui-kit` + 4 trang con, mục NAV, Tổng quan, Set up, Nền tảng (token đọc trực tiếp, tương phản) | 🟡 còn 375 px / chế độ sáng / tài khoản USER | — |
+| NP-118 | Danh mục component: 38 mục, 17 demo, "dùng ở N file" | 🟡 còn 27 component dùng ≥ 2 file chưa có tài liệu | NP-117 |
+| NP-119 | Primitive `components/ui/` + `--success`/`--warning` + sửa tương phản nút xoá + nhóm Nguyên tố | ⬜ | NP-117 |
+| NP-120 | Script `ui-kit:audit`/`ui-kit:check` + trang Đồng bộ style | ✅ | NP-117 |
+| NP-121 | Đổi dần file cũ về chuẩn (lần quét đầu: 1.290 chỗ lệch) | ⬜ | NP-120; NP-119 cho nút/hộp thoại |
 
 ### P4+ — Đề thi JLPT theo nguồn & Khu Luyện thi hợp nhất (ngoài checklist)
 Plan chi tiết: [plans/plan-exam-by-source.md](./plans/plan-exam-by-source.md) · [plans/plan-exam-hub.md](./plans/plan-exam-hub.md). Checklist: P4-JLPT-05…07 (đã tính trong % ở §1); NP-407 và NP-409 đang dở (§3).
