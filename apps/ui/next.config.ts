@@ -42,6 +42,13 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Turbopack's on-disk dev cache (.next/dev/cache) twice got into a state
+    // where every page load emitted an HMR update and the browser reloaded
+    // ~1/s, surviving `pm2 restart ui` (26/11, 30/11). Without it a restart
+    // always starts clean; the cost is a cold compile per page after restart.
+    turbopackFileSystemCacheForDev: false,
+  },
   turbopack: {
     rules: {
       "*.css": {
