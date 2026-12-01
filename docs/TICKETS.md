@@ -220,6 +220,20 @@ Plan chi tiết: [plans/plan-exam-by-source.md](./plans/plan-exam-by-source.md) 
 | NP-1103 | Monitoring/alert, backup + restore, cấu hình production (P11-OPS-01…03) | Q-10 ⏸ |
 | NP-1104 | Core Web Vitals, a11y, SEO, release checklist, báo cáo bàn giao (P11-OPS-04, A11Y-01, SEO-01, DOC-01/02) | NP-1103; Q-19 ⏸, Q-09 ⏸ |
 
+### P12 — Tạo khác biệt (ngoài checklist, lập 01/12)
+Plan chi tiết: [plans/plan-differentiation.md](./plans/plan-differentiation.md). Chủ sản phẩm duyệt 3 ý tưởng ngày 01/12/2026; chưa tính vào % ở §1. Quyết định còn chờ: D-1…D-3 (plan §5).
+
+| Ticket | Cụm task | Chặn bởi |
+|---|---|---|
+| NP-1201 | Cầu Hán Việt: bộ quy tắc chuyển âm + API thống kê | — |
+| NP-1202 | Cầu Hán Việt: trang quy tắc, bài đoán trước lật sau, nhãn ở chi tiết chữ | NP-1201 |
+| NP-1203 | Cầu Hán Việt: bộ từ ghép đã duyệt (cùng / gần / khác nghĩa) + bài luyện | NP-1201; D-1 |
+| NP-1204 | Bài thử công khai "bạn đã biết sẵn bao nhiêu" (không cần đăng nhập) | NP-1203 |
+| NP-1205 | Bài thử công khai: thẻ kết quả chia sẻ, SEO, lối vào từ trang chủ | NP-1204; D-2 |
+| NP-1206 | Video: lưu từ vào thẻ kèm câu và đoạn phát lại | Commit Shadowing; D-3 |
+| NP-1207 | Video: tỷ lệ từ bạn đã biết trong mỗi bài | Commit Shadowing |
+| NP-1208 | Video: gợi ý bài vừa sức | NP-1207 |
+
 ## 6. Quyết định đang chờ chủ sản phẩm
 
 | Câu hỏi | Chặn ticket | Trạng thái |

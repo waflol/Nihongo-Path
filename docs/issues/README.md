@@ -97,6 +97,14 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-1102](./NP-1102.md) | todo | P11 | Security review, rate limit toàn endpoint công khai, rà secret/log (P11-SEC-01…03) |
 | [NP-1103](./NP-1103.md) | blocked | P11 | Monitoring/alert, backup + restore, cấu hình production (P11-OPS-01…03) |
 | [NP-1104](./NP-1104.md) | blocked | P11 | Core Web Vitals, a11y, SEO, release checklist, báo cáo bàn giao |
+| [NP-1201](./NP-1201.md) | todo | P12 | Cầu Hán Việt: bộ quy tắc chuyển âm + API thống kê |
+| [NP-1202](./NP-1202.md) | todo | P12 | Cầu Hán Việt: trang quy tắc, bài đoán trước lật sau, nhãn ở chi tiết chữ |
+| [NP-1203](./NP-1203.md) | todo | P12 | Cầu Hán Việt: bộ từ ghép đã duyệt (cùng / gần / khác nghĩa) + bài luyện |
+| [NP-1204](./NP-1204.md) | todo | P12 | Bài thử công khai "bạn đã biết sẵn bao nhiêu" (không cần đăng nhập) |
+| [NP-1205](./NP-1205.md) | todo | P12 | Bài thử công khai: thẻ kết quả chia sẻ, SEO, lối vào từ trang chủ |
+| [NP-1206](./NP-1206.md) | todo | P12 | Video: lưu từ vào thẻ kèm câu và đoạn phát lại |
+| [NP-1207](./NP-1207.md) | todo | P12 | Video: tỷ lệ từ bạn đã biết trong mỗi bài |
+| [NP-1208](./NP-1208.md) | todo | P12 | Video: gợi ý bài vừa sức |
 
 ## GitHub Issues ↔ file chi tiết
 
