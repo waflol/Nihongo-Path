@@ -553,6 +553,69 @@ export class AiExampleService {
     return unusable ? { answered: true, value: unusable.value } : { answered: false, error };
   }
 
+  /**
+   * Ask a Gemini service about one window of a public YouTube video: Gemini
+   * fetches the video itself from the link. `read` returns `null` for an
+   * unusable answer, which moves on to the next service.
+   */
+  async transcribeYoutube<T>(
+    youtubeId: string,
+    startSec: number,
+    endSec: number,
+    prompt: string,
+    read: (text: string) => T | null,
+  ): Promise<{ value?: T; error?: string }> {
+    const services = (await this.services.available()).filter((s) => s.provider.kind === "gemini");
+    if (!services.length) return { error: "Chưa có dịch vụ Gemini nào đang bật để chép lời video" };
+    const video = `https://www.youtube.com/watch?v=${youtubeId}`;
+    let error: string | undefined;
+    for (const svc of services) {
+      await this.pace(svc);
+      const t0 = Date.now();
+      const url = `${svc.provider.baseUrl}/models/${encodeURIComponent(svc.model)}:generateContent`;
+      const words = [`${youtubeId} ${startSec}-${endSec}s`];
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": svc.key },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  // The sound is what matters: few frames keep the request small.
+                  { file_data: { file_uri: video }, video_metadata: { start_offset: `${startSec}s`, end_offset: `${endSec}s`, fps: 0.1 } },
+                  { text: prompt },
+                ],
+              },
+            ],
+            generationConfig: { responseMimeType: "application/json", temperature: 0, mediaResolution: "MEDIA_RESOLUTION_LOW" },
+          }),
+          signal: AbortSignal.timeout(180_000),
+        }).catch((err: Error) => {
+          throw new AiFailure("transient", `network: ${err.message}`);
+        });
+        await this.failIfError(res, svc);
+        const data = (await res.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null;
+        const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+        this.logCall(svc, "transcribe", url, words, prompt, t0, { ok: true, response: text });
+        const value = read(text);
+        if (value !== null) {
+          await this.services.reportOk(svc.id);
+          return { value };
+        }
+        error = "AI trả lời không đọc được";
+      } catch (err) {
+        const message = (err as Error).message;
+        error = `Gemini chưa đọc được video: ${message.slice(0, 200)}`;
+        this.logCall(svc, "transcribe", url, words, prompt, t0, { ok: false, error: message });
+        // A video Gemini cannot open (400) says nothing about the service's health.
+        if (err instanceof AiFailure && !/HTTP 400/.test(message)) await this.services.reportFailure(svc.id, err.kind, message, err.retryAfterMs);
+      }
+    }
+    return { error };
+  }
+
   private async callRawFull(
     svc: RuntimeAiService,
     prompt: string,

@@ -2,6 +2,26 @@
 
 export const SHADOWING_LEVELS = ["N5", "N4", "N3", "N2", "N1"] as const;
 
+/** Topics of the video library (the same slugs as the API). */
+export const SHADOWING_TOPICS = [
+  { value: "daily", label: "Đời sống" },
+  { value: "conversation", label: "Hội thoại" },
+  { value: "work", label: "Công việc" },
+  { value: "travel", label: "Du lịch" },
+  { value: "culture", label: "Văn hoá" },
+  { value: "food", label: "Ẩm thực" },
+  { value: "news", label: "Tin tức" },
+  { value: "jlpt", label: "Luyện JLPT" },
+  { value: "entertainment", label: "Giải trí" },
+  { value: "other", label: "Khác" },
+] as const;
+export const topicLabel = (topic?: string) => SHADOWING_TOPICS.find((t) => t.value === topic)?.label ?? "Khác";
+export const PLAN_CHOICES = [
+  { value: "FREE", label: "Mọi gói (Free)" },
+  { value: "PRO", label: "Pro trở lên" },
+  { value: "VIP", label: "Chỉ VIP" },
+] as const;
+
 export type SourceKind = "tts" | "audio" | "youtube";
 export type Rights = "own" | "licensed" | "embed" | "reference";
 
@@ -31,11 +51,16 @@ export interface LearnerLesson {
   description?: string;
   level: string;
   tags: string[];
-  source: { kind: SourceKind; assetId?: string; attribution?: string };
+  source: { kind: SourceKind; assetId?: string; youtubeId?: string; attribution?: string };
   durationMs?: number;
   segmentCount: number;
   segments?: ShadowingSegment[];
   progress: LessonProgress | null;
+  topic?: string;
+  minPlan?: string;
+  visibility?: "public" | "private";
+  /** Above my plan. */
+  locked?: boolean;
 }
 
 /** A lesson as the admin API returns it. */
@@ -49,6 +74,8 @@ export interface AdminLesson {
   durationMs?: number;
   segmentCount: number;
   segments?: ShadowingSegment[];
+  topic?: string;
+  minPlan?: string;
   status: "draft" | "published";
   publishedAt?: string;
   updatedAt?: string;
@@ -78,4 +105,24 @@ export async function errorLines(res: Response, fallback: string): Promise<strin
   const m = body?.message ?? body?.error;
   if (Array.isArray(m)) return m.map(String);
   return [typeof m === "string" && m ? m : fallback];
+}
+
+/** A playlist as the API lists it. */
+export interface Playlist {
+  _id: string;
+  title: string;
+  description: string;
+  visibility: "public" | "private";
+  /** Videos I can see in it. */
+  count: number;
+  /** YouTube id of the first video. */
+  cover?: string;
+  editable: boolean;
+  /** Holds the lesson I asked about. */
+  has?: boolean;
+}
+export interface PlaylistDetail extends Playlist {
+  lessons: LearnerLesson[];
+  /** I am a content admin. */
+  canPublish?: boolean;
 }

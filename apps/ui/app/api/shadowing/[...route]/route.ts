@@ -22,9 +22,9 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ rou
       headers: {
         ...(await clientIpHeaders()),
         Authorization: `Bearer ${session.accessToken}`,
-        ...(method !== "GET" ? { "Content-Type": "application/json" } : {}),
+        ...(method !== "GET" && method !== "DELETE" ? { "Content-Type": "application/json" } : {}),
       },
-      body: method !== "GET" ? await request.text() : undefined,
+      body: method !== "GET" && method !== "DELETE" ? await request.text() : undefined,
       cache: "no-store",
     },
   );
@@ -41,3 +41,5 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ rou
 export const GET = forward;
 export const PUT = forward;
 export const POST = forward;
+export const DELETE = forward;
+export const PATCH = forward;

@@ -211,7 +211,7 @@ export function ExercisesConsole({ variant = "exercises" }: { variant?: "exercis
       );
       setDecks(usable);
       type Prio = Record<string, { today: string[]; due: string[] }>;
-      const pr: Prio = await fetch("/api/srs/exercise-priority", { cache: "no-store" })
+      const pr: Prio = await fetch("/api/srs/exercise-priority?pillar=vocab", { cache: "no-store" })
         .then((r) => (r.ok ? (r.json() as Promise<Prio>) : ({} as Prio)))
         .catch(() => ({}) as Prio);
       if (cancelled) return;

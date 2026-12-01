@@ -20,7 +20,7 @@ describe("ShadowingController roles", () => {
 
   it("puts every admin/… route behind the content-admin roles, and no learner route", () => {
     const admin = routes.filter((r) => r.path.startsWith("admin/"));
-    expect(admin.length).toBe(9);
+    expect(admin.length).toBe(12);
     for (const r of admin) expect(r.roles, r.name).toEqual(expect.arrayContaining(["ADMIN", "SUPER_ADMIN"]));
     for (const r of admin) expect(r.roles, r.name).not.toContain("USER");
     for (const r of routes.filter((x) => x.path.startsWith("shadowing/"))) expect(r.roles, r.name).toEqual([]);

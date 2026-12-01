@@ -5,6 +5,7 @@
  * the API turns it into draft segments and reports every problem against the
  * line of the file it came from (T-P7-12).
  */
+import { looksLikeTranscript, parseTranscript } from "./transcript.js";
 
 export const MAX_SEGMENTS = 400;
 export const MAX_TEXT = 300;
@@ -30,7 +31,7 @@ export interface SubtitleIssue {
 }
 
 export interface ParsedSubtitles {
-  format: "srt" | "vtt";
+  format: "srt" | "vtt" | "youtube";
   segments: DraftSegment[];
   errors: SubtitleIssue[];
 }
@@ -82,6 +83,12 @@ function splitCue(lines: string[]): { text: string; translation?: string } {
  * not overlap, no empty sentence, at most {@link MAX_SEGMENTS} cues.
  */
 export function parseSubtitles(raw: string): ParsedSubtitles {
+  if (looksLikeTranscript(raw)) {
+    const { segments, errors } = parseTranscript(raw);
+    if (segments.length === 0 && errors.length === 0) errors.push({ line: 1, message: "Không tìm thấy câu nào trong bản chép lời" });
+    if (segments.length > MAX_SEGMENTS) errors.push({ line: 1, message: `Tối đa ${MAX_SEGMENTS} câu mỗi bài (bản chép lời có ${segments.length})` });
+    return { format: "youtube", segments, errors };
+  }
   const lines = raw.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split("\n");
   const firstNonEmpty = lines.find((l) => l.trim() !== "") ?? "";
   const format: "srt" | "vtt" = /^WEBVTT\b/.test(firstNonEmpty.trim()) ? "vtt" : "srt";

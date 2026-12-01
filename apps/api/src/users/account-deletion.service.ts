@@ -22,7 +22,9 @@ import { Exam } from "../exams/schemas/exam.schema.js";
 import { AuditLog } from "../logs/audit-log.schema.js";
 import { RequestLog } from "../logs/request-log.schema.js";
 import { PushSubscription } from "../notifications/schemas/push-subscription.schema.js";
+import { ShadowingLesson } from "../shadowing/schemas/shadowing-lesson.schema.js";
 import { ShadowingProgress } from "../shadowing/schemas/shadowing-progress.schema.js";
+import { ShadowingPlaylist } from "../shadowing/schemas/shadowing-playlist.schema.js";
 import { UserCardProgress } from "../srs/schemas/progress.schema.js";
 import { StudySession } from "../srs/schemas/session.schema.js";
 import { UserFeedback } from "../feedback/schemas/user-feedback.schema.js";
@@ -88,6 +90,8 @@ export class AccountDeletionService {
     @InjectModel(Exam.name) private readonly exam: Model<Exam>,
     @InjectModel(ExamAttempt.name) private readonly examAttempt: Model<ExamAttempt>,
     @InjectModel(ShadowingProgress.name) private readonly shadowingProgress: Model<ShadowingProgress>,
+    @InjectModel(ShadowingLesson.name) private readonly shadowingLesson: Model<ShadowingLesson>,
+    @InjectModel(ShadowingPlaylist.name) private readonly shadowingPlaylist: Model<ShadowingPlaylist>,
   ) {}
 
   /** Whether the self-service button / endpoint is allowed for this role. */
@@ -159,6 +163,10 @@ export class AccountDeletionService {
     await this.exam.deleteMany({ "generated.forUser": uidStr }).exec();
     // Where the learner stopped in each shadowing lesson (NP-703; recordings come with NP-707).
     await this.shadowingProgress.deleteMany({ user: uid }).exec();
+    // The learner's own video lessons (private to them).
+    await this.shadowingLesson.deleteMany({ visibility: "private", owner: uid }).exec();
+    // Their private playlists; public ones an admin made stay for everyone.
+    await this.shadowingPlaylist.deleteMany({ visibility: "private", owner: uid }).exec();
 
     // 3. Import jobs (user is stored as a string) + their pages + the file on disk.
     const jobs = await this.jobRecord.find({ user: uidStr }, { _id: 1, filePath: 1 }).exec();

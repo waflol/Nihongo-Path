@@ -1,6 +1,6 @@
 "use client";
 
-import { deckPillar } from "./pillar-nav";
+import { deckPillar, PILLAR_NOUN, type PillarId } from "./pillar-nav";
 import { DeckOptions } from "./deck-options";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -195,7 +195,10 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
   const deckParam = searchParams.get("deck");
   const familyParam = kind === "KANJI" ? searchParams.get("family") : null;
   // `learn` (/learn/study): new words in deck order, up to the daily amount.
-  // `review` (/learn/review): only the words due by the SRS schedule.
+  // `review` (/learn/<pillar>/review): only the cards due by the SRS schedule.
+  // Each pillar (vocab / grammar / kanji) has its own list; they are never merged.
+  const pillar: PillarId = kind === "GRAMMAR" ? "grammar" : kind === "KANJI" ? "kanji" : "vocab";
+  const noun = PILLAR_NOUN[pillar];
 
   const [deck, setDeck] = useState<DeckRef | null>(null);
   const [decks, setDecks] = useState<DeckRef[]>([]);
@@ -365,7 +368,8 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
   /** Load the deck list + the queue for the target deck. */
   const loadQueue = useCallback(
     async (target: DeckRef) => {
-      const kindQuery = kind ? `&kind=${kind}` : "";
+      // Review filters by pillar (vocab = vocabulary + custom cards); a deck's new cards are not filtered for vocab.
+      const kindQuery = `${kind ? `&kind=${kind}` : ""}${mode === "review" ? `&pillar=${pillar}` : ""}`;
       const familyQuery = target.family ? `&family=${encodeURIComponent(target.family)}` : "";
       const startQuery = mode === "learn" && kind !== "KANJI" && startOrder > 1 ? `&startOrder=${startOrder}` : "";
       const qRes = await fetch(`/api/srs/queue/${target._id}?limit=100&mode=${mode}${kindQuery}${grammarQuery}${familyQuery}${startQuery}`, {
@@ -386,7 +390,7 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
       );
       setQueue(q);
     },
-    [grammarQuery, kind, mode, startOrder],
+    [grammarQuery, kind, mode, pillar, startOrder],
   );
 
   useEffect(() => {
@@ -421,12 +425,11 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
         systemKey?: string;
         category?: string;
       })[];
-      const targetPillar = kind === "GRAMMAR" ? "grammar" : kind === "KANJI" ? "kanji" : "vocab";
       const list = (Array.isArray(rawList) ? rawList : []).filter(
-        (d) => deckPillar(d) === targetPillar,
+        (d) => deckPillar(d) === pillar,
       );
       // Default grammar / kanji decks run N5 → N1, ahead of personal ones, so learning starts at N5.
-      if (targetPillar !== "vocab") list.sort((a, b) => systemRank(a.systemKey) - systemRank(b.systemKey));
+      if (pillar !== "vocab") list.sort((a, b) => systemRank(a.systemKey) - systemRank(b.systemKey));
       if (cancelled) return;
       setDecks(list);
 
@@ -459,7 +462,7 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
     return () => {
       cancelled = true;
     };
-  }, [deckParam, familyParam, mode, loadQueue]);
+  }, [deckParam, familyParam, mode, pillar, loadQueue]);
 
   /** Flush the buffered reviews in one batched request. */
   const flushingRef = useRef(false);
@@ -744,7 +747,9 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
       />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4 max-sm:flex-nowrap max-sm:pb-2">
         <h1 className="shrink-0 text-lg sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-          {kind === "GRAMMAR" ? "Học ngữ pháp" : mode !== "learn" ? "Ôn tập SRS" : kind === "KANJI" ? "Học Kanji mới" : "Học từ mới"}
+          {mode === "review"
+            ? { vocab: "Ôn tập từ vựng", grammar: "Ôn tập ngữ pháp", kanji: "Ôn tập Kanji" }[pillar]
+            : { vocab: "Học từ mới", grammar: "Học ngữ pháp", kanji: "Học Kanji mới" }[pillar]}
         </h1>
         <div className="flex min-w-0 max-w-full items-center gap-3 max-sm:flex-1 max-sm:justify-end">
           {/* Always rendered (just hidden when idle) so the header height —
@@ -849,8 +854,8 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
             : deck?._id === ALL_DECKS._id
               ? "Bạn chưa học thẻ nào để ôn tập. Hãy học thẻ mới từ một bộ thẻ tại"
               : "Chưa có thẻ nào trong bộ này. Tạo thẻ tại"}{" "}
-          <Link href={kind === "GRAMMAR" ? "/learn/grammar" : "/learn/decks"} className="font-medium text-[var(--primary)] hover:underline">
-            {kind === "GRAMMAR" ? "danh sách ngữ pháp" : "danh sách bộ thẻ"}
+          <Link href={pillar === "vocab" ? "/learn/decks" : `/learn/${pillar}`} className="font-medium text-[var(--primary)] hover:underline">
+            {pillar === "grammar" ? "danh sách ngữ pháp" : pillar === "kanji" ? "danh mục Kanji" : "danh sách bộ thẻ"}
           </Link>{" "}
           hoặc nhập hàng loạt tại khu quản trị.
         </div>
@@ -861,18 +866,18 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
         <div className="mt-8 rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
           {mode === "review" ? (
             <>
-              Không có từ nào đến hạn ôn tập{deck && deck._id !== ALL_DECKS._id ? " trong bộ này" : ""}.
-              {queue.nextDueDay ? ` Lần ôn tiếp theo: ${queue.nextDueDay}.` : ""} Học thêm từ mới tại{" "}
-              <Link href={deck?.family ? `/learn/kanji/study?family=${encodeURIComponent(deck.family)}` : deck && deck._id !== ALL_DECKS._id ? `/learn/study?deck=${deck._id}` : "/learn/decks"} className="font-medium text-[var(--primary)] hover:underline">
-                {deck?.family ? "trang học Kanji mới" : deck && deck._id !== ALL_DECKS._id ? "trang học từ mới" : "danh sách bộ thẻ"}
+              Không có {noun} nào đến hạn ôn tập{deck && deck._id !== ALL_DECKS._id ? " trong bộ này" : ""}.
+              {queue.nextDueDay ? ` Lần ôn tiếp theo: ${queue.nextDueDay}.` : ""} Học thêm {noun} mới tại{" "}
+              <Link href={deck?.family ? `/learn/kanji/study?family=${encodeURIComponent(deck.family)}` : deck && deck._id !== ALL_DECKS._id ? `/learn/${pillar}/study?deck=${deck._id}` : pillar === "vocab" ? "/learn/decks" : `/learn/${pillar}/study`} className="font-medium text-[var(--primary)] hover:underline">
+                {deck?.family ? "trang học Kanji mới" : pillar === "vocab" && (!deck || deck._id === ALL_DECKS._id) ? "danh sách bộ thẻ" : `trang học ${noun} mới`}
               </Link>
               .
             </>
           ) : (
             <>
               {kind === "GRAMMAR" ? "Hôm nay bạn đã học đủ số mẫu mới" : `Hôm nay bạn đã học đủ số từ mới (${queue.newToday ?? 0}/${queue.newPerDay ?? 0})`} hoặc bộ này không còn thẻ mới. Ôn lại tại{" "}
-              <Link href={deck?.family ? `/learn/kanji/review?family=${encodeURIComponent(deck.family)}` : `/learn/review${deck ? `?deck=${deck._id}` : ""}`} className="font-medium text-[var(--primary)] hover:underline">
-                {kind === "GRAMMAR" ? "Ngữ pháp đã lưu" : "Ôn tập SRS"}
+              <Link href={deck?.family ? `/learn/kanji/review?family=${encodeURIComponent(deck.family)}` : `/learn/${pillar}/review${deck ? `?deck=${deck._id}` : ""}`} className="font-medium text-[var(--primary)] hover:underline">
+                {{ vocab: "Ôn tập từ vựng", grammar: "Ngữ pháp đã lưu", kanji: "Ôn tập Kanji" }[pillar]}
               </Link>
               .
             </>

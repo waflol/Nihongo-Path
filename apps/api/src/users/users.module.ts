@@ -10,7 +10,9 @@ import { Exam, ExamSchema } from "../exams/schemas/exam.schema.js";
 import { AuditLog, AuditLogSchema } from "../logs/audit-log.schema.js";
 import { RequestLog, RequestLogSchema } from "../logs/request-log.schema.js";
 import { PushSubscription, PushSubscriptionSchema } from "../notifications/schemas/push-subscription.schema.js";
+import { ShadowingLesson, ShadowingLessonSchema } from "../shadowing/schemas/shadowing-lesson.schema.js";
 import { ShadowingProgress, ShadowingProgressSchema } from "../shadowing/schemas/shadowing-progress.schema.js";
+import { ShadowingPlaylist, ShadowingPlaylistSchema } from "../shadowing/schemas/shadowing-playlist.schema.js";
 import { UserCardProgress, UserCardProgressSchema } from "../srs/schemas/progress.schema.js";
 import { StudySession, StudySessionSchema } from "../srs/schemas/session.schema.js";
 import { UserFeedback, UserFeedbackSchema } from "../feedback/schemas/user-feedback.schema.js";
@@ -57,6 +59,8 @@ export function buildUsersModule(): DynamicModule {
         { name: Exam.name, schema: ExamSchema },
         { name: ExamAttempt.name, schema: ExamAttemptSchema },
         { name: ShadowingProgress.name, schema: ShadowingProgressSchema },
+        { name: ShadowingLesson.name, schema: ShadowingLessonSchema },
+        { name: ShadowingPlaylist.name, schema: ShadowingPlaylistSchema },
         { name: AuditLog.name, schema: AuditLogSchema },
         { name: RequestLog.name, schema: RequestLogSchema },
       ]),

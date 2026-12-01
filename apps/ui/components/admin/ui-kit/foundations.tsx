@@ -46,13 +46,17 @@ const SEMANTIC: { title: string; tokens: { name: string; use: string }[] }[] = [
     ],
   },
   {
-    title: "Viền & nguy hiểm",
+    title: "Viền & trạng thái",
     tokens: [
       { name: "--border", use: "Viền mặc định (đã đặt cho mọi phần tử)" },
       { name: "--border-line-3", use: "Viền đậm hơn" },
       { name: "--destructive", use: "Nút xoá, lỗi" },
       { name: "--destructive-hover", use: "Hover nút xoá" },
       { name: "--destructive-foreground", use: "Chữ trên nền destructive" },
+      { name: "--success", use: "Thành công, đạt, đã thuộc" },
+      { name: "--success-foreground", use: "Chữ trên nền success" },
+      { name: "--warning", use: "Cảnh báo, tạm dừng, cần xem lại" },
+      { name: "--warning-foreground", use: "Chữ trên nền warning" },
     ],
   },
 ];
@@ -65,6 +69,11 @@ const CONTRAST_PAIRS: { fg: string; bg: string; label: string }[] = [
   { fg: "--primary-foreground", bg: "--primary", label: "Chữ nút / nút chính" },
   { fg: "--primary", bg: "--background", label: "Link / nền trang" },
   { fg: "--destructive-foreground", bg: "--destructive", label: "Chữ / nút xoá" },
+  { fg: "--destructive", bg: "--background-1", label: "Chữ lỗi / thẻ" },
+  { fg: "--success-foreground", bg: "--success", label: "Chữ / nền thành công" },
+  { fg: "--success", bg: "--background-1", label: "Chữ thành công / thẻ" },
+  { fg: "--warning-foreground", bg: "--warning", label: "Chữ / nền cảnh báo" },
+  { fg: "--warning", bg: "--background-1", label: "Chữ cảnh báo / thẻ" },
 ];
 
 const TYPE_SCALE = [

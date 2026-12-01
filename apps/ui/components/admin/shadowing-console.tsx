@@ -1,11 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { LessonMedia, type MediaLike } from "@/components/learn/shadowing-media";
+import { youtubeIdOf } from "@/lib/youtube";
+import { markTranscriptApplied, noTranscriptJobs, startTranscript, subscribeTranscripts, transcriptJobs } from "@/lib/transcript-jobs";
 import {
   errorLines,
   formatClock,
   parseClock,
   SHADOWING_LEVELS,
+  SHADOWING_TOPICS,
+  PLAN_CHOICES,
   type AdminLesson,
   type Rights,
   type ShadowingSegment,
@@ -21,8 +26,6 @@ import {
 
 const fieldClass =
   "rounded-lg border border-[var(--border)] bg-[var(--background-1)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary-focus)] focus:outline-none focus:ring-1 focus:ring-[var(--primary-focus)]";
-const cellClass =
-  "w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-sm text-[var(--foreground)] hover:border-[var(--border)] focus:border-[var(--primary-focus)] focus:outline-none";
 const button =
   "rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:cursor-not-allowed disabled:opacity-40";
 const primary =
@@ -31,6 +34,7 @@ const primary =
 const RIGHTS: { value: Rights; label: string }[] = [
   { value: "own", label: "Của mình (own)" },
   { value: "licensed", label: "Có giấy phép (licensed)" },
+  { value: "embed", label: "Nhúng YouTube (embed)" },
   { value: "reference", label: "Chỉ tham khảo — không xuất bản (reference)" },
 ];
 
@@ -153,8 +157,41 @@ function LessonList({ onOpen }: { onOpen: (id: string | null) => void }) {
 // ----------------------------------------------------------------- editor
 
 type Row = { key: number; text: string; reading: string; translation: string; start: string; end: string };
+/** Sentences per AI request (the API takes at most 25). */
+const TRANSLATE_BATCH = 25;
+/** Seconds per AI transcript request (the API takes at most 300). */
+
+/** A sentence's text box: grows with its content so nothing is cut off. */
+const sentenceField =
+  "block w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--layer-hover)] px-3 py-1.5 text-[var(--foreground)] outline-none transition [field-sizing:content] placeholder:font-normal placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)]";
+
+function TimeField({ label, value, stamp, stampTitle, onChange, onStamp }: { label: string; value: string; stamp: string; stampTitle: string; onChange: (v: string) => void; onStamp: () => void }) {
+  return (
+    <span className="flex items-center overflow-hidden rounded-lg border border-[var(--border)] focus-within:border-[var(--primary)]">
+      <input
+        aria-label={label}
+        placeholder="00:00.000"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-24 bg-transparent px-2 py-1 text-center font-mono text-xs tabular-nums text-[var(--foreground)] outline-none"
+      />
+      <button type="button" title={stampTitle} aria-label={stampTitle} onClick={onStamp} className="border-l border-[var(--border)] px-2 py-1 text-xs text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--primary)]">
+        {stamp}
+      </button>
+    </span>
+  );
+}
+
+/** How long the sentence lasts; red when the times are the wrong way round. */
+function Duration({ start, end }: { start: string; end: string }) {
+  const a = parseClock(start);
+  const b = parseClock(end);
+  if (a === null || b === null) return null;
+  return <span className={`text-xs tabular-nums ${b > a ? "text-[var(--muted-foreground)]" : "font-semibold text-red-500"}`}>{((b - a) / 1000).toFixed(1)}s</span>;
+}
+
 type Asset = { _id: string; fileName: string; label?: string; level?: string; size: number };
-type Form = { title: string; description: string; level: string; tags: string; kind: SourceKind; assetId: string; rights: Rights; attribution: string };
+type Form = { title: string; description: string; level: string; topic: string; minPlan: string; tags: string; kind: SourceKind; assetId: string; youtube: string; rights: Rights; attribution: string };
 
 let rowKey = 0;
 const toRow = (s: ShadowingSegment): Row => ({
@@ -166,7 +203,7 @@ const toRow = (s: ShadowingSegment): Row => ({
   end: s.endMs !== undefined ? formatClock(s.endMs, true) : "",
 });
 
-const EMPTY_FORM: Form = { title: "", description: "", level: "N5", tags: "", kind: "tts", assetId: "", rights: "own", attribution: "" };
+const EMPTY_FORM: Form = { title: "", description: "", level: "N5", topic: "other", minPlan: "FREE", tags: "", kind: "tts", assetId: "", youtube: "", rights: "own", attribution: "" };
 
 function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: () => void; onCreated: (id: string) => void }) {
   const [form, setForm] = useState<Form>(EMPTY_FORM);
@@ -182,8 +219,17 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
   const [parsed, setParsed] = useState<ShadowingSegment[] | null>(null);
   const [quick, setQuick] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioRef = useRef<MediaLike | null>(null);
   const stopAt = useRef<number | null>(null);
+  /** Progress of the AI translation run; `null` when none is running. */
+  const [translating, setTranslating] = useState<{ done: number; total: number } | null>(null);
+  const stopTranslating = useRef(false);
+  useEffect(
+    () => () => {
+      stopTranslating.current = true;
+    },
+    [],
+  );
 
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const timed = form.kind !== "tts";
@@ -212,9 +258,12 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
           title: l.title,
           description: l.description ?? "",
           level: l.level,
+          topic: l.topic ?? "other",
+          minPlan: l.minPlan ?? "FREE",
           tags: l.tags.join(", "),
           kind: l.source.kind,
           assetId: l.source.assetId ?? "",
+          youtube: l.source.youtubeId ?? "",
           rights: l.source.rights,
           attribution: l.source.attribution ?? "",
         });
@@ -227,6 +276,33 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
       alive = false;
     };
   }, [id]);
+
+  // A pasted link fills the title and the source line of the video, if still empty.
+  const videoId = form.kind === "youtube" ? youtubeIdOf(form.youtube) : "";
+  const [videoError, setVideoError] = useState<{ id: string; message: string } | null>(null);
+  useEffect(() => {
+    if (!videoId) return;
+    let alive = true;
+    fetch(`/api/admin/shadowing/youtube/${videoId}`, { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) {
+          const [message] = await errorLines(res, "Không lấy được thông tin video");
+          if (alive) setVideoError({ id: videoId, message });
+          return;
+        }
+        const info = (await res.json()) as { title: string; author: string };
+        if (!alive) return;
+        setForm((f) => ({
+          ...f,
+          title: f.title || info.title,
+          attribution: f.attribution || (info.author ? `${info.author} (YouTube)` : "YouTube"),
+        }));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [videoId]);
 
   // ----- sentences
 
@@ -290,6 +366,70 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
     }
   };
 
+  /** Fill the empty translations, a batch at a time; rows are updated as answers arrive. */
+  const translateEmpty = async () => {
+    const targets = rows.filter((r) => r.text.trim() && r.text.trim().length <= 300 && !r.translation.trim());
+    if (!targets.length) return setNotice("Mọi câu đã có bản dịch.");
+    setErrors([]);
+    setNotice(null);
+    stopTranslating.current = false;
+    let filled = 0;
+    for (let at = 0; at < targets.length && !stopTranslating.current; at += TRANSLATE_BATCH) {
+      setTranslating({ done: at, total: targets.length });
+      const batch = targets.slice(at, at + TRANSLATE_BATCH);
+      const res = await fetch("/api/admin/shadowing/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texts: batch.map((r) => r.text.trim()) }),
+      }).catch(() => null);
+      if (!res?.ok) {
+        setErrors(res ? await errorLines(res, "Không dịch được") : ["Không dịch được (mất kết nối)"]);
+        break;
+      }
+      const { translations } = (await res.json()) as { translations: string[] };
+      const byKey = new Map(batch.map((r, i) => [r.key, translations[i] ?? ""]));
+      filled += translations.filter(Boolean).length;
+      // A translation typed in the meanwhile is kept.
+      setRows((rs) => rs.map((r) => (byKey.get(r.key) && !r.translation.trim() ? { ...r, translation: byKey.get(r.key)! } : r)));
+    }
+    setTranslating(null);
+    setNotice(`AI đã dịch ${filled}/${targets.length} câu. Hãy soát lại rồi bấm Lưu.`);
+  };
+
+  /** AI writes the transcript of the linked video; the run and its progress popup outlive this editor. */
+  const transcripts = useSyncExternalStore(subscribeTranscripts, transcriptJobs, noTranscriptJobs);
+  const transcript = transcripts.find((j) => j.youtubeId === videoId);
+  const transcribing = transcript?.status === "running";
+
+  const transcribe = () => {
+    const total = Math.ceil(audioRef.current?.duration || 0);
+    if (!videoId || !total) return setErrors(["Chờ khung xem trước video tải xong rồi thử lại"]);
+    setErrors([]);
+    setNotice(null);
+    setParsed(null);
+    startTranscript(videoId, form.title.trim() || videoId, total);
+  };
+
+  // A finished (or stopped) run is taken into the table once, also after coming back to the lesson.
+  useEffect(() => {
+    if (loading || !transcript || transcript.status === "running" || transcript.applied || !transcript.segments.length) return;
+    const out = transcript.segments.slice(0, 400);
+    // The AI's level / topic only fill what was left at its default.
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setForm((f) => ({
+      ...f,
+      level: f.level === EMPTY_FORM.level && transcript.level ? transcript.level : f.level,
+      topic: f.topic === "other" && transcript.topic ? transcript.topic : f.topic,
+    }));
+    if (rows.length === 0) setRows(out.map(toRow));
+    else setParsed(out);
+    setNotice(
+      `AI chép được ${transcript.segments.length} câu${transcript.status === "done" ? "" : " (chưa hết video)"}. Mốc thời gian lệch khoảng 1 giây là bình thường — hãy soát lại.`,
+    );
+    /* eslint-enable react-hooks/set-state-in-effect */
+    markTranscriptApplied(transcript.youtubeId);
+  }, [loading, transcript, rows.length]);
+
   // ----- audio
 
   const upload = async (file: File) => {
@@ -347,12 +487,15 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
         title: form.title.trim(),
         description: form.description.trim(),
         level: form.level,
+        topic: form.topic,
+        minPlan: form.minPlan,
         tags: form.tags.split(/[,、]/).map((t) => t.trim()).filter(Boolean),
         source: {
           kind: form.kind,
           rights: form.rights,
           attribution: form.attribution.trim(),
           ...(form.kind === "audio" && form.assetId ? { assetId: form.assetId } : {}),
+          ...(form.kind === "youtube" && youtubeIdOf(form.youtube) ? { youtubeId: youtubeIdOf(form.youtube) } : {}),
         },
         segments,
       },
@@ -477,6 +620,26 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
             ))}
           </select>
         </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Chủ đề
+            <select className={fieldClass} value={form.topic} onChange={(e) => set({ topic: e.target.value })}>
+              {SHADOWING_TOPICS.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Gói được xem
+            <select className={fieldClass} value={form.minPlan} onChange={(e) => set({ minPlan: e.target.value })}>
+              {PLAN_CHOICES.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
         <label className="flex flex-col gap-1 text-xs font-medium">
           Chủ đề (cách nhau bằng dấu phẩy)
           <input className={fieldClass} placeholder="hội thoại, đời sống" value={form.tags} onChange={(e) => set({ tags: e.target.value })} />
@@ -497,8 +660,8 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
           <label className="flex items-center gap-2">
             <input type="radio" name="kind" checked={form.kind === "audio"} onChange={() => set({ kind: "audio" })} /> File âm thanh (mp3 / m4a / ogg)
           </label>
-          <label className="flex items-center gap-2 text-[var(--muted-foreground)]" title="Chỉ nhúng YouTube sau khi chốt Q-22">
-            <input type="radio" name="kind" disabled /> YouTube — chờ quyết định Q-22
+          <label className="flex items-center gap-2">
+            <input type="radio" name="kind" checked={form.kind === "youtube"} onChange={() => set({ kind: "youtube", rights: "embed" })} /> Video YouTube (chỉ nhúng)
           </label>
         </div>
 
@@ -529,7 +692,7 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
             </div>
             {form.assetId && (
               <audio
-                ref={audioRef}
+                ref={audioRef as RefObject<HTMLAudioElement | null>}
                 controls
                 preload="metadata"
                 src={`/api/exam-audio/${form.assetId}`}
@@ -543,6 +706,36 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
               />
             )}
             {asset && <p className="text-xs text-[var(--muted-foreground)]">{asset.fileName}</p>}
+          </div>
+        )}
+
+        {form.kind === "youtube" && (
+          <div className="mt-4 space-y-3">
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              Link YouTube
+              <input
+                className={fieldClass}
+                placeholder="https://www.youtube.com/watch?v=…"
+                value={form.youtube}
+                onChange={(e) => set({ youtube: e.target.value.trim() })}
+              />
+            </label>
+            {form.youtube && !youtubeIdOf(form.youtube) && <p className="text-xs text-red-600">Không đọc được mã video từ link này.</p>}
+            {videoError?.id === videoId && videoId && <p className="text-xs text-red-600">{videoError.message}</p>}
+            {youtubeIdOf(form.youtube) && (
+              <LessonMedia
+                source={{ kind: "youtube", youtubeId: youtubeIdOf(form.youtube) }}
+                mediaRef={audioRef}
+                className="max-w-xl"
+                onTimeUpdate={(m) => {
+                  if (stopAt.current !== null && m.currentTime * 1000 >= stopAt.current) {
+                    m.pause();
+                    stopAt.current = null;
+                  }
+                }}
+              />
+            )}
+            <p className="text-xs text-[var(--muted-foreground)]">Video chỉ được nhúng bằng trình phát của YouTube — không tải video hay âm thanh về máy chủ.</p>
           </div>
         )}
 
@@ -568,9 +761,11 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
       <section className="mt-4 grid gap-4 md:grid-cols-2">
         {timed ? (
           <div className="rounded-2xl border border-[var(--border)] p-4 md:col-span-2">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Nhập phụ đề SRT / VTT</h2>
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">Nhập phụ đề (bản chép lời YouTube, SRT, VTT)</h2>
             <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-              Mỗi đoạn phụ đề thành một câu. Dòng có chữ Nhật là câu, dòng còn lại là bản dịch. Mốc thời gian phải tăng dần và không chồng nhau.
+              {form.kind === "youtube" &&
+                "Trên YouTube: mở phần mô tả → Hiện bản chép lời → bôi đen toàn bộ, sao chép rồi dán vào đây; các mảnh được ghép lại thành câu (mốc giữa câu là ước lượng, hãy soát lại). "}
+              Với SRT / VTT: mỗi đoạn thành một câu, dòng có chữ Nhật là câu, dòng còn lại là bản dịch. Mốc thời gian phải tăng dần và không chồng nhau.
             </p>
             <textarea
               className={`${fieldClass} mt-3 w-full font-mono text-xs`}
@@ -580,6 +775,11 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
               onChange={(e) => setSubtitle(e.target.value)}
             />
             <div className="mt-2 flex flex-wrap gap-2">
+              {form.kind === "youtube" && (
+                <button type="button" className={primary} disabled={busy || !videoId || transcribing} onClick={transcribe}>
+                  {transcribing ? "AI đang chép — xem tiến độ ở góc phải" : "✨ Tạo transcript bằng AI"}
+                </button>
+              )}
               <button type="button" className={primary} disabled={busy || !subtitle.trim()} onClick={() => void parse()}>
                 Đọc phụ đề
               </button>
@@ -633,6 +833,15 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
             <button type="button" className={button} disabled={busy || rows.length === 0} onClick={() => void suggestReadings()}>
               Gợi ý cách đọc cho câu còn trống
             </button>
+            {translating ? (
+              <button type="button" className={button} onClick={() => (stopTranslating.current = true)}>
+                Đang dịch {translating.done}/{translating.total} — dừng
+              </button>
+            ) : (
+              <button type="button" className={button} disabled={busy || rows.length === 0} onClick={() => void translateEmpty()}>
+                Dịch câu còn trống bằng AI
+              </button>
+            )}
             <button type="button" className={button} disabled={rows.length >= 400} onClick={addRow}>
               + Thêm câu
             </button>
@@ -643,54 +852,82 @@ function LessonEditor({ id, onClose, onCreated }: { id: string | null; onClose: 
             Chưa có câu. {timed ? "Dán phụ đề ở trên, hoặc thêm từng câu rồi bấm ⇤ / ⇥ khi đang nghe để lấy mốc." : "Nhập nhanh ở trên hoặc thêm từng câu."}
           </p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead className="text-left text-xs text-[var(--muted-foreground)]">
-                <tr>
-                  <th className="w-8 px-1 py-1 font-medium">#</th>
-                  {timed && <th className="w-36 px-1 py-1 font-medium">Bắt đầu / Kết thúc</th>}
-                  <th className="px-1 py-1 font-medium">Câu tiếng Nhật</th>
-                  <th className="px-1 py-1 font-medium">Cách đọc (hiragana)</th>
-                  <th className="px-1 py-1 font-medium">Bản dịch</th>
-                  <th className="w-16 px-1 py-1" />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={r.key} className="border-t border-[var(--border)] align-top">
-                    <td className="px-1 py-1.5 text-xs tabular-nums text-[var(--muted-foreground)]">{i + 1}</td>
-                    {timed && (
-                      <td className="px-1 py-1">
-                        <div className="flex items-center gap-1">
-                          <input className={`${cellClass} font-mono text-xs`} aria-label={`Câu ${i + 1} bắt đầu`} placeholder="00:00.000" value={r.start} onChange={(e) => updateRow(r.key, { start: e.target.value })} />
-                          <button type="button" title="Lấy vị trí đang nghe làm mốc bắt đầu" className="text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)]" onClick={() => stampRow(r.key, "start")}>⇤</button>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <input className={`${cellClass} font-mono text-xs`} aria-label={`Câu ${i + 1} kết thúc`} placeholder="00:00.000" value={r.end} onChange={(e) => updateRow(r.key, { end: e.target.value })} />
-                          <button type="button" title="Lấy vị trí đang nghe làm mốc kết thúc" className="text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)]" onClick={() => stampRow(r.key, "end")}>⇥</button>
-                        </div>
-                      </td>
-                    )}
-                    <td className="px-1 py-1">
-                      <textarea lang="ja" rows={1} className={`${cellClass} resize-y`} maxLength={300} value={r.text} onChange={(e) => updateRow(r.key, { text: e.target.value })} />
-                    </td>
-                    <td className="px-1 py-1">
-                      <textarea lang="ja" rows={1} className={`${cellClass} resize-y text-xs`} maxLength={600} value={r.reading} onChange={(e) => updateRow(r.key, { reading: e.target.value })} />
-                    </td>
-                    <td className="px-1 py-1">
-                      <textarea rows={1} className={`${cellClass} resize-y text-xs`} maxLength={500} value={r.translation} onChange={(e) => updateRow(r.key, { translation: e.target.value })} />
-                    </td>
-                    <td className="px-1 py-1 text-right">
-                      {timed && form.assetId && (
-                        <button type="button" title="Nghe câu này" className="mr-2 text-xs text-[var(--primary)]" onClick={() => playRow(r)}>▶</button>
-                      )}
-                      <button type="button" title="Xoá câu" className="text-xs text-red-600" onClick={() => removeRow(r.key)}>✕</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ol className="mt-4 space-y-3">
+            {rows.map((r, i) => (
+              <li
+                key={r.key}
+                // Rows off screen are not laid out — a lesson holds up to 400.
+                className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)] transition [content-visibility:auto] [contain-intrinsic-size:auto_180px] focus-within:border-[var(--primary)] hover:border-[color-mix(in_srgb,var(--primary)_45%,var(--border))]"
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] px-3 py-2">
+                  <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] px-2 text-xs font-bold tabular-nums text-[var(--primary)]">
+                    {i + 1}
+                  </span>
+                  {timed && (form.assetId || youtubeIdOf(form.youtube)) && (
+                    <button
+                      type="button"
+                      title="Nghe câu này"
+                      aria-label={`Nghe câu ${i + 1}`}
+                      className="flex size-8 items-center justify-center rounded-full bg-[var(--primary)] text-xs text-[var(--primary-foreground)] transition hover:scale-105"
+                      onClick={() => playRow(r)}
+                    >
+                      ▶
+                    </button>
+                  )}
+                  {timed && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <TimeField label={`Câu ${i + 1} bắt đầu`} value={r.start} stamp="⇤" stampTitle="Lấy vị trí đang nghe làm mốc bắt đầu" onChange={(start) => updateRow(r.key, { start })} onStamp={() => stampRow(r.key, "start")} />
+                      <span aria-hidden="true" className="text-[var(--muted-foreground)]">→</span>
+                      <TimeField label={`Câu ${i + 1} kết thúc`} value={r.end} stamp="⇥" stampTitle="Lấy vị trí đang nghe làm mốc kết thúc" onChange={(end) => updateRow(r.key, { end })} onStamp={() => stampRow(r.key, "end")} />
+                      <Duration start={r.start} end={r.end} />
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    title="Xoá câu"
+                    aria-label={`Xoá câu ${i + 1}`}
+                    className="ml-auto flex size-8 items-center justify-center rounded-full text-[var(--muted-foreground)] transition hover:bg-red-500/10 hover:text-red-500"
+                    onClick={() => removeRow(r.key)}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="grid gap-3 p-3 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <textarea
+                      lang="ja"
+                      aria-label={`Câu ${i + 1} tiếng Nhật`}
+                      placeholder="Câu tiếng Nhật"
+                      rows={1}
+                      className={`${sentenceField} text-lg font-semibold`}
+                      maxLength={300}
+                      value={r.text}
+                      onChange={(e) => updateRow(r.key, { text: e.target.value })}
+                    />
+                    <textarea
+                      lang="ja"
+                      aria-label={`Câu ${i + 1} cách đọc`}
+                      placeholder="Cách đọc (hiragana) — không bắt buộc"
+                      rows={1}
+                      className={`${sentenceField} text-sm text-[var(--muted-foreground)]`}
+                      maxLength={600}
+                      value={r.reading}
+                      onChange={(e) => updateRow(r.key, { reading: e.target.value })}
+                    />
+                  </div>
+                  <textarea
+                    aria-label={`Câu ${i + 1} bản dịch`}
+                    placeholder="Chưa có bản dịch"
+                    rows={2}
+                    className={`${sentenceField} h-full text-[15px] leading-relaxed ${r.translation.trim() ? "" : "border-dashed !border-amber-500/50"}`}
+                    maxLength={500}
+                    value={r.translation}
+                    onChange={(e) => updateRow(r.key, { translation: e.target.value })}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
         )}
       </section>
 

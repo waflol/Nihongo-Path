@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-30T09:27:23.467Z",
-  "commit": "feea71f",
-  "scannedFiles": 276,
+  "generatedAt": "2026-12-01T08:56:26.454Z",
+  "commit": "023ba0c",
+  "scannedFiles": 306,
   "registry": {
-    "entries": 38,
+    "entries": 89,
     "problems": []
   },
   "metrics": [
@@ -11,20 +11,20 @@
       "id": "palette-class",
       "label": "Màu Tailwind viết cứng",
       "why": "Class như `text-emerald-600` không đổi theo màu nhấn và phải viết thêm `dark:` từng chỗ.",
-      "standard": "Dùng token: `var(--primary)`, `var(--destructive)`, `var(--muted-foreground)`…; màu thành công / cảnh báo dùng `--success` / `--warning` khi NP-119 thêm.",
-      "fix": "Thay class màu bằng token tương ứng; nếu chưa có token cho màu đó, ghi vào NP-119 thay vì thêm màu mới.",
+      "standard": "Dùng token: `var(--primary)`, `var(--destructive)`, `var(--success)`, `var(--warning)`, `var(--muted-foreground)`… hoặc `<Badge>` / `<Notice>` trong `components/ui/`.",
+      "fix": "Thay class màu bằng token tương ứng hoặc `<Badge>` / `<Notice>`.",
       "target": 0,
       "ticket": "NP-119, NP-121",
-      "total": 228,
-      "fileCount": 26,
+      "total": 324,
+      "fileCount": 40,
       "files": [
+        {
+          "file": "components/admin/shadowing-console.tsx",
+          "count": 27
+        },
         {
           "file": "components/admin/kanji-console.tsx",
           "count": 24
-        },
-        {
-          "file": "components/admin/shadowing-console.tsx",
-          "count": 22
         },
         {
           "file": "components/admin/feedback-detail.tsx",
@@ -43,7 +43,19 @@
           "count": 15
         },
         {
+          "file": "components/learn/shadowing-dictation.tsx",
+          "count": 15
+        },
+        {
+          "file": "components/learn/shadowing-mine.tsx",
+          "count": 15
+        },
+        {
           "file": "components/admin/exam-import-recent.tsx",
+          "count": 13
+        },
+        {
+          "file": "components/learn/shadowing-settings.tsx",
           "count": 13
         },
         {
@@ -59,6 +71,10 @@
           "count": 11
         },
         {
+          "file": "components/learn/shadowing-player.tsx",
+          "count": 11
+        },
+        {
           "file": "components/admin/ai-call-log-panel.tsx",
           "count": 10
         },
@@ -71,11 +87,27 @@
           "count": 9
         },
         {
+          "file": "components/learn/shadowing-grammar.tsx",
+          "count": 6
+        },
+        {
+          "file": "components/learn/shadowing-playlist-detail.tsx",
+          "count": 6
+        },
+        {
           "file": "components/pwa/push-reminder-card.tsx",
           "count": 6
         },
         {
           "file": "components/admin/protection-panel.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/learn/shadowing-coach.tsx",
+          "count": 5
+        },
+        {
+          "file": "components/learn/shadowing-lesson-card.tsx",
           "count": 5
         },
         {
@@ -87,6 +119,14 @@
           "count": 4
         },
         {
+          "file": "components/learn/shadowing-practice.tsx",
+          "count": 4
+        },
+        {
+          "file": "components/learn/shadowing-subtitle.tsx",
+          "count": 4
+        },
+        {
           "file": "components/admin/traffic-panel.tsx",
           "count": 3
         },
@@ -95,11 +135,19 @@
           "count": 3
         },
         {
-          "file": "components/learn/shadowing-practice.tsx",
+          "file": "components/learn/shadowing-playlist-card.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/learn/shadowing-playlists.tsx",
           "count": 3
         },
         {
           "file": "components/learn/grammar-browser.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/shadowing-playlist-row.tsx",
           "count": 2
         },
         {
@@ -121,6 +169,14 @@
         {
           "file": "components/learn/kanji-families.tsx",
           "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-add-to-playlist.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-media.tsx",
+          "count": 1
         }
       ],
       "allow": []
@@ -133,8 +189,8 @@
       "fix": "Chuyển sang `var(--…)`; bảng màu dữ liệu thì gom thành hằng có tên.",
       "target": 0,
       "ticket": "NP-121",
-      "total": 976,
-      "fileCount": 63,
+      "total": 1021,
+      "fileCount": 66,
       "files": [
         {
           "file": "components/admin/ai-eval-console.tsx",
@@ -205,6 +261,10 @@
           "count": 25
         },
         {
+          "file": "components/transcript-job-card.tsx",
+          "count": 25
+        },
+        {
           "file": "components/admin/eval-mui-charts.tsx",
           "count": 22
         },
@@ -242,6 +302,14 @@
         },
         {
           "file": "components/admin/exams-console.tsx",
+          "count": 10
+        },
+        {
+          "file": "components/learn/shadowing-grammar.tsx",
+          "count": 10
+        },
+        {
+          "file": "components/learn/shadowing-settings.tsx",
           "count": 10
         },
         {
@@ -415,8 +483,8 @@
       "fix": "Đổi `text-white` thành `text-[var(--primary-foreground)]` (sửa được ngay, không chờ ticket nào).",
       "target": 0,
       "ticket": "NP-121",
-      "total": 26,
-      "fileCount": 13,
+      "total": 27,
+      "fileCount": 14,
       "files": [
         {
           "file": "components/admin/kanji-console.tsx",
@@ -469,6 +537,10 @@
         {
           "file": "components/learn/save-grammar-button.tsx",
           "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-practice.tsx",
+          "count": 1
         }
       ],
       "allow": []
@@ -477,12 +549,12 @@
       "id": "primary-button",
       "label": "Nút chính viết tay",
       "why": "Cùng một nút được viết lại ở nhiều nơi với bo góc, padding, trạng thái disabled khác nhau.",
-      "standard": "Hiện tại: `rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60`. Sau NP-119: `<Button>` trong `components/ui/`.",
-      "fix": "Khi chạm vào file: thay bằng `<Button>` (sau NP-119); trước đó ít nhất đưa class về đúng chuẩn trên.",
+      "standard": "`<Button>` từ `@/components/ui/button` (hoặc `@/components/ui`).",
+      "fix": "Khi chạm vào file: thay bằng `<Button>`.",
       "target": 0,
       "ticket": "NP-119, NP-121",
-      "total": 72,
-      "fileCount": 47,
+      "total": 93,
+      "fileCount": 60,
       "files": [
         {
           "file": "components/admin/kanji-console.tsx",
@@ -509,6 +581,14 @@
           "count": 3
         },
         {
+          "file": "components/learn/shadowing-coach.tsx",
+          "count": 3
+        },
+        {
+          "file": "components/learn/shadowing-practice.tsx",
+          "count": 3
+        },
+        {
           "file": "components/admin/grammar-editor.tsx",
           "count": 2
         },
@@ -529,11 +609,31 @@
           "count": 2
         },
         {
+          "file": "components/learn/shadowing-dictation.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/shadowing-lesson-card.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/shadowing-playlist-detail.tsx",
+          "count": 2
+        },
+        {
+          "file": "components/learn/shadowing-playlists.tsx",
+          "count": 2
+        },
+        {
           "file": "components/site-header.tsx",
           "count": 2
         },
         {
           "file": "app/learn/page.tsx",
+          "count": 1
+        },
+        {
+          "file": "app/learn/shadowing/[id]/page.tsx",
           "count": 1
         },
         {
@@ -657,11 +757,35 @@
           "count": 1
         },
         {
+          "file": "components/learn/shadowing-add-to-playlist.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-grammar.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-library-tabs.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-library.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-mine.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-mode-tabs.tsx",
+          "count": 1
+        },
+        {
           "file": "components/learn/shadowing-player.tsx",
           "count": 1
         },
         {
-          "file": "components/learn/shadowing-practice.tsx",
+          "file": "components/learn/shadowing-ui.tsx",
           "count": 1
         },
         {
@@ -679,12 +803,12 @@
       "id": "own-dialog",
       "label": "Hộp thoại tự cài",
       "why": "Mỗi nơi tự xử lý Esc, bấm nền, focus; dễ thiếu một trong ba.",
-      "standard": "`ConfirmDialog` / `useConfirm` cho xác nhận; `Dialog` trong `components/ui/` (NP-119) cho hộp thoại khác.",
-      "fix": "Chuyển sang ConfirmDialog hoặc Dialog dùng chung.",
+      "standard": "`ConfirmDialog` / `useConfirm` cho xác nhận; `<Dialog>` trong `components/ui/dialog` cho hộp thoại khác.",
+      "fix": "Chuyển sang `ConfirmDialog` hoặc `<Dialog>` dùng chung.",
       "target": 0,
       "ticket": "NP-119, NP-121",
-      "total": 7,
-      "fileCount": 7,
+      "total": 10,
+      "fileCount": 10,
       "files": [
         {
           "file": "components/admin/exam-import-answer-file.tsx",
@@ -708,6 +832,18 @@
         },
         {
           "file": "components/learn/learn-extras.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-add-to-playlist.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-settings.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/shadowing-subtitle.tsx",
           "count": 1
         },
         {
@@ -759,12 +895,195 @@
     }
   ],
   "primaryButtonRadius": {
-    "rounded-lg": 36,
-    "rounded-xl": 21,
-    "rounded-full": 14,
-    "rounded": 1
+    "rounded-lg": 37,
+    "rounded-full": 34,
+    "rounded-xl": 20,
+    "rounded": 1,
+    "rounded-2xl": 1
   },
   "components": [
+    {
+      "id": "ui-button",
+      "file": "components/ui/button.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-field",
+      "file": "components/ui/field.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-card",
+      "file": "components/ui/card.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-badge",
+      "file": "components/ui/badge.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/ui/stat.tsx"
+      ]
+    },
+    {
+      "id": "ui-tabs",
+      "file": "components/ui/tabs.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-dialog",
+      "file": "components/ui/dialog.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-notice",
+      "file": "components/ui/notice.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-stat",
+      "file": "components/ui/stat.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-progress",
+      "file": "components/ui/progress.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-empty-state",
+      "file": "components/ui/empty-state.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "ui-flashcard",
+      "file": "components/ui/flashcard.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 0,
+      "importers": []
+    },
+    {
+      "id": "grammar-card-faces",
+      "file": "components/learn/grammar-card-faces.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/study-session.tsx",
+        "components/ui/flashcard.tsx"
+      ]
+    },
+    {
+      "id": "kanji-card-faces",
+      "file": "components/learn/kanji-card-faces.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/study-session.tsx",
+        "components/ui/flashcard.tsx"
+      ]
+    },
+    {
+      "id": "pos-chips",
+      "file": "components/learn/reading-fields.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 5,
+      "importers": [
+        "components/learn/card-tile.tsx",
+        "components/learn/deck-cards-manager.tsx",
+        "components/learn/shadowing-subtitle.tsx",
+        "components/learn/study-session.tsx",
+        "components/ui/flashcard.tsx"
+      ]
+    },
+    {
+      "id": "flash-demo",
+      "file": "components/home/flash-demo.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/page.tsx"
+      ]
+    },
+    {
+      "id": "study-session",
+      "file": "components/learn/study-session.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 6,
+      "importers": [
+        "app/learn/grammar/review/page.tsx",
+        "app/learn/grammar/study/page.tsx",
+        "app/learn/kanji/review/page.tsx",
+        "app/learn/kanji/study/page.tsx",
+        "app/learn/vocab/review/page.tsx",
+        "app/learn/vocab/study/page.tsx"
+      ]
+    },
+    {
+      "id": "card-edit-form",
+      "file": "components/learn/card-edit-form.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/deck-cards-manager.tsx"
+      ]
+    },
+    {
+      "id": "card-feedback-dialog",
+      "file": "components/learn/card-feedback-dialog.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/study-session.tsx"
+      ]
+    },
+    {
+      "id": "reading-fields",
+      "file": "components/learn/reading-fields.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/card-edit-form.tsx",
+        "components/learn/deck-cards-manager.tsx"
+      ]
+    },
     {
       "id": "theme-toggle",
       "file": "components/theme-toggle.tsx",
@@ -817,13 +1136,15 @@
       "file": "components/progress-popup.tsx",
       "ok": true,
       "missing": [],
-      "importCount": 5,
+      "importCount": 7,
       "importers": [
         "components/admin/exam-import-tracker.tsx",
         "components/admin/import-job-tracker.tsx",
         "components/admin/mazii-sync-tracker.tsx",
         "components/learn/example-job-tracker.tsx",
-        "components/learn/recheck-tracker.tsx"
+        "components/learn/recheck-tracker.tsx",
+        "components/transcript-job-card.tsx",
+        "components/transcript-tracker.tsx"
       ]
     },
     {
@@ -852,10 +1173,11 @@
       "file": "components/learn/icons.tsx",
       "ok": true,
       "missing": [],
-      "importCount": 4,
+      "importCount": 5,
       "importers": [
         "components/admin/shared-decks-console.tsx",
         "components/learn/deck-cards-manager.tsx",
+        "components/learn/deck-catalog.tsx",
         "components/learn/deck-processing.tsx",
         "components/learn/decks-console.tsx"
       ]
@@ -865,13 +1187,14 @@
       "file": "components/learn/level-select.tsx",
       "ok": true,
       "missing": [],
-      "importCount": 11,
+      "importCount": 12,
       "importers": [
         "components/admin/exam-admin-editor.tsx",
         "components/admin/exams-console.tsx",
         "components/admin/shared-decks-console.tsx",
         "components/learn/card-tile.tsx",
         "components/learn/deck-cards-manager.tsx",
+        "components/learn/deck-catalog.tsx",
         "components/learn/decks-console.tsx",
         "components/learn/exam-hub-parts.tsx",
         "components/learn/exam-hub-tile.tsx",
@@ -926,7 +1249,7 @@
       "file": "components/learn/use-confirm.tsx",
       "ok": true,
       "missing": [],
-      "importCount": 19,
+      "importCount": 21,
       "importers": [
         "components/admin/ai-call-log-panel.tsx",
         "components/admin/content-console.tsx",
@@ -946,7 +1269,9 @@
         "components/learn/card-edit-form.tsx",
         "components/learn/deck-cards-manager.tsx",
         "components/learn/example-job-tracker.tsx",
-        "components/learn/progress-panel.tsx"
+        "components/learn/progress-panel.tsx",
+        "components/learn/shadowing-playlist-detail.tsx",
+        "components/transcript-tracker.tsx"
       ]
     },
     {
@@ -954,7 +1279,7 @@
       "file": "components/learn/furigana.tsx",
       "ok": true,
       "missing": [],
-      "importCount": 7,
+      "importCount": 8,
       "importers": [
         "components/admin/content-console.tsx",
         "components/learn/card-tile.tsx",
@@ -962,7 +1287,8 @@
         "components/learn/exercises-console.tsx",
         "components/learn/grammar-card-faces.tsx",
         "components/learn/grammar-practice.tsx",
-        "components/learn/study-session.tsx"
+        "components/learn/study-session.tsx",
+        "components/ui/flashcard.tsx"
       ]
     },
     {
@@ -973,8 +1299,8 @@
       "importCount": 4,
       "importers": [
         "components/learn/card-tile.tsx",
-        "components/learn/shadowing-player.tsx",
         "components/learn/shadowing-practice.tsx",
+        "components/learn/shadowing-subtitle.tsx",
         "components/learn/study-session.tsx"
       ]
     },
@@ -1027,7 +1353,7 @@
       "file": "components/learn/pillar-nav.tsx",
       "ok": true,
       "missing": [],
-      "importCount": 16,
+      "importCount": 17,
       "importers": [
         "app/learn/grammar/page.tsx",
         "app/learn/grammar/practice/page.tsx",
@@ -1044,7 +1370,8 @@
         "app/learn/vocab/study/page.tsx",
         "components/learn/deck-cards-manager.tsx",
         "components/learn/progress-panel.tsx",
-        "components/learn/review-chart.tsx"
+        "components/learn/review-chart.tsx",
+        "components/learn/study-session.tsx"
       ]
     },
     {
@@ -1223,17 +1550,359 @@
         "components/learn/pillar-progress.tsx",
         "components/learn/progress-panel.tsx"
       ]
+    },
+    {
+      "id": "shadow-icon",
+      "file": "components/learn/shadowing-ui.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 13,
+      "importers": [
+        "components/learn/shadowing-add-to-playlist.tsx",
+        "components/learn/shadowing-coach.tsx",
+        "components/learn/shadowing-dictation.tsx",
+        "components/learn/shadowing-grammar.tsx",
+        "components/learn/shadowing-header.tsx",
+        "components/learn/shadowing-lesson-card.tsx",
+        "components/learn/shadowing-library.tsx",
+        "components/learn/shadowing-mode-tabs.tsx",
+        "components/learn/shadowing-player.tsx",
+        "components/learn/shadowing-playlist-bar.tsx",
+        "components/learn/shadowing-playlist-card.tsx",
+        "components/learn/shadowing-playlist-detail.tsx",
+        "components/learn/shadowing-practice.tsx"
+      ]
+    },
+    {
+      "id": "shadow-filter-chips",
+      "file": "components/learn/shadowing-ui.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-library.tsx"
+      ]
+    },
+    {
+      "id": "shadow-progress",
+      "file": "components/learn/shadowing-ui.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/shadowing-lesson-card.tsx",
+        "components/learn/shadowing-playlist-row.tsx"
+      ]
+    },
+    {
+      "id": "shadow-skeletons",
+      "file": "components/learn/shadowing-ui.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/shadowing-library.tsx",
+        "components/learn/shadowing-playlists.tsx"
+      ]
+    },
+    {
+      "id": "shadow-lesson-card",
+      "file": "components/learn/shadowing-lesson-card.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-library.tsx"
+      ]
+    },
+    {
+      "id": "shadow-featured",
+      "file": "components/learn/shadowing-lesson-card.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-library.tsx"
+      ]
+    },
+    {
+      "id": "shadow-lesson-face",
+      "file": "components/learn/shadowing-lesson-card.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "components/learn/shadowing-mine.tsx",
+        "components/learn/shadowing-playlist-row.tsx"
+      ]
+    },
+    {
+      "id": "shadow-library-tabs",
+      "file": "components/learn/shadowing-library-tabs.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 3,
+      "importers": [
+        "components/learn/shadowing-library.tsx",
+        "components/learn/shadowing-mine.tsx",
+        "components/learn/shadowing-playlists.tsx"
+      ]
+    },
+    {
+      "id": "shadow-mode-tabs",
+      "file": "components/learn/shadowing-mode-tabs.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "app/learn/shadowing/[id]/page.tsx",
+        "components/learn/shadowing-cards.tsx"
+      ]
+    },
+    {
+      "id": "shadow-header",
+      "file": "components/learn/shadowing-header.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 3,
+      "importers": [
+        "components/learn/shadowing-dictation.tsx",
+        "components/learn/shadowing-player.tsx",
+        "components/learn/shadowing-practice.tsx"
+      ]
+    },
+    {
+      "id": "shadow-settings",
+      "file": "components/learn/shadowing-settings.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-player.tsx"
+      ]
+    },
+    {
+      "id": "shadow-subtitle",
+      "file": "components/learn/shadowing-subtitle.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-player.tsx"
+      ]
+    },
+    {
+      "id": "shadow-word-card",
+      "file": "components/learn/shadowing-subtitle.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-player.tsx"
+      ]
+    },
+    {
+      "id": "shadow-grammar",
+      "file": "components/learn/shadowing-grammar.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-player.tsx"
+      ]
+    },
+    {
+      "id": "shadow-media",
+      "file": "components/learn/shadowing-media.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 5,
+      "importers": [
+        "components/admin/shadowing-console.tsx",
+        "components/learn/shadowing-dictation.tsx",
+        "components/learn/shadowing-mine.tsx",
+        "components/learn/shadowing-player.tsx",
+        "components/learn/shadowing-practice.tsx"
+      ]
+    },
+    {
+      "id": "shadow-library",
+      "file": "components/learn/shadowing-library.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/learn/shadowing/gate.tsx"
+      ]
+    },
+    {
+      "id": "shadow-mine",
+      "file": "components/learn/shadowing-mine.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/learn/shadowing/mine/page.tsx"
+      ]
+    },
+    {
+      "id": "shadow-player",
+      "file": "components/learn/shadowing-player.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "app/learn/shadowing/[id]/page.tsx",
+        "components/learn/shadowing-cards.tsx"
+      ]
+    },
+    {
+      "id": "shadow-transcript-card",
+      "file": "components/transcript-job-card.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/transcript-tracker.tsx"
+      ]
+    },
+    {
+      "id": "shadow-transcript-tracker",
+      "file": "components/transcript-tracker.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/layout.tsx"
+      ]
+    },
+    {
+      "id": "shadow-playlist-card",
+      "file": "components/learn/shadowing-playlist-card.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-playlists.tsx"
+      ]
+    },
+    {
+      "id": "shadow-playlist-row",
+      "file": "components/learn/shadowing-playlist-row.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-playlist-detail.tsx"
+      ]
+    },
+    {
+      "id": "shadow-playlist-bar",
+      "file": "components/learn/shadowing-playlist-bar.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/learn/shadowing/[id]/page.tsx"
+      ]
+    },
+    {
+      "id": "shadow-add-to-playlist",
+      "file": "components/learn/shadowing-add-to-playlist.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/learn/shadowing/[id]/page.tsx"
+      ]
+    },
+    {
+      "id": "shadow-playlists",
+      "file": "components/learn/shadowing-playlists.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/learn/shadowing/playlists/page.tsx"
+      ]
+    },
+    {
+      "id": "shadow-playlist-detail",
+      "file": "components/learn/shadowing-playlist-detail.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/learn/shadowing/playlists/[id]/page.tsx"
+      ]
+    },
+    {
+      "id": "shadow-practice-coach",
+      "file": "components/learn/shadowing-coach.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-practice.tsx"
+      ]
+    },
+    {
+      "id": "shadow-sentence-navigator",
+      "file": "components/learn/shadowing-coach.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "components/learn/shadowing-practice.tsx"
+      ]
+    },
+    {
+      "id": "shadow-practice",
+      "file": "components/learn/shadowing-practice.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "app/learn/shadowing/[id]/page.tsx",
+        "components/learn/shadowing-cards.tsx"
+      ]
+    },
+    {
+      "id": "shadow-dictation",
+      "file": "components/learn/shadowing-dictation.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "app/learn/shadowing/[id]/page.tsx",
+        "components/learn/shadowing-cards.tsx"
+      ]
+    },
+    {
+      "id": "shadow-cards",
+      "file": "components/learn/shadowing-cards.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/learn/shadowing/cards/page.tsx"
+      ]
+    },
+    {
+      "id": "shadow-admin",
+      "file": "components/admin/shadowing-console.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 1,
+      "importers": [
+        "app/admin/(panel)/shadowing/page.tsx"
+      ]
     }
   ],
   "coverage": {
-    "exportedComponents": 169,
-    "documented": 42,
+    "exportedComponents": 215,
+    "documented": 102,
     "undocumented": [
-      {
-        "file": "components/learn/study-session.tsx",
-        "name": "StudySession",
-        "importCount": 6
-      },
       {
         "file": "components/auth/auth-form.tsx",
         "name": "AuthForm",
@@ -1310,6 +1979,11 @@
         "importCount": 2
       },
       {
+        "file": "components/learn/deck-options.tsx",
+        "name": "DeckOptions",
+        "importCount": 2
+      },
+      {
         "file": "components/learn/deck-page-review.tsx",
         "name": "DeckPageReview",
         "importCount": 2
@@ -1342,21 +2016,6 @@
       {
         "file": "components/learn/han-viet-log-panel.tsx",
         "name": "HanVietLogPanel",
-        "importCount": 2
-      },
-      {
-        "file": "components/learn/reading-fields.tsx",
-        "name": "ReadingFields",
-        "importCount": 2
-      },
-      {
-        "file": "components/learn/reading-fields.tsx",
-        "name": "PosChips",
-        "importCount": 2
-      },
-      {
-        "file": "components/learn/shadowing-player.tsx",
-        "name": "ShadowingPlayer",
         "importCount": 2
       },
       {
@@ -1585,11 +2244,6 @@
         "importCount": 1
       },
       {
-        "file": "components/admin/shadowing-console.tsx",
-        "name": "ShadowingAdminConsole",
-        "importCount": 1
-      },
-      {
         "file": "components/admin/shared-decks-console.tsx",
         "name": "SharedDecksConsole",
         "importCount": 1
@@ -1630,28 +2284,18 @@
         "importCount": 1
       },
       {
-        "file": "components/home/flash-demo.tsx",
-        "name": "FlashDemo",
-        "importCount": 1
-      },
-      {
         "file": "components/learn/ai-unused-examples.tsx",
         "name": "AiUnusedExamples",
         "importCount": 1
       },
       {
-        "file": "components/learn/card-edit-form.tsx",
-        "name": "CardEditForm",
-        "importCount": 1
-      },
-      {
-        "file": "components/learn/card-feedback-dialog.tsx",
-        "name": "CardFeedbackDialog",
-        "importCount": 1
-      },
-      {
         "file": "components/learn/compose-drill.tsx",
         "name": "ComposeDrill",
+        "importCount": 1
+      },
+      {
+        "file": "components/learn/deck-catalog.tsx",
+        "name": "DeckCatalog",
         "importCount": 1
       },
       {
@@ -1740,16 +2384,6 @@
         "importCount": 1
       },
       {
-        "file": "components/learn/grammar-card-faces.tsx",
-        "name": "GrammarFront",
-        "importCount": 1
-      },
-      {
-        "file": "components/learn/grammar-card-faces.tsx",
-        "name": "GrammarBack",
-        "importCount": 1
-      },
-      {
         "file": "components/learn/grammar-practice.tsx",
         "name": "GrammarPractice",
         "importCount": 1
@@ -1757,16 +2391,6 @@
       {
         "file": "components/learn/kanji-browser.tsx",
         "name": "KanjiBrowser",
-        "importCount": 1
-      },
-      {
-        "file": "components/learn/kanji-card-faces.tsx",
-        "name": "KanjiFront",
-        "importCount": 1
-      },
-      {
-        "file": "components/learn/kanji-card-faces.tsx",
-        "name": "KanjiBack",
         "importCount": 1
       },
       {
@@ -1810,16 +2434,6 @@
         "importCount": 1
       },
       {
-        "file": "components/learn/shadowing-cards.tsx",
-        "name": "ShadowingCardsLesson",
-        "importCount": 1
-      },
-      {
-        "file": "components/learn/shadowing-library.tsx",
-        "name": "ShadowingLibrary",
-        "importCount": 1
-      },
-      {
         "file": "components/learn/today-strip.tsx",
         "name": "TodayStrip",
         "importCount": 1
@@ -1852,16 +2466,6 @@
       {
         "file": "components/home/dawn-field.tsx",
         "name": "DawnField",
-        "importCount": 0
-      },
-      {
-        "file": "components/learn/reading-fields.tsx",
-        "name": "PosChip",
-        "importCount": 0
-      },
-      {
-        "file": "components/learn/shadowing-practice.tsx",
-        "name": "ShadowingPractice",
         "importCount": 0
       }
     ]

@@ -2,59 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { SentenceFurigana } from "@/components/learn/furigana";
 import { dropFocus } from "@/components/learn/shadowing-practice";
 import { formatClock, type LearnerLesson, type ShadowingSegment } from "@/components/learn/shadowing-types";
 import { speakJapaneseOnce } from "@/lib/japanese-speech";
+import { isTimedSource, LessonMedia, type MediaLike } from "@/components/learn/shadowing-media";
 import { toRomaji } from "@/lib/romaji";
+import { DEFAULT_PREFS, Group, loadPrefs, SettingsPanel, SPEEDS, storePrefs, type Prefs } from "@/components/learn/shadowing-settings";
+import { ShadowingHeader } from "@/components/learn/shadowing-header";
+import { ShadowIcon } from "@/components/learn/shadowing-ui";
+import { SentenceGrammarPanel } from "@/components/learn/shadowing-grammar";
+import { SubtitleLine, useLessonChunks, WordCard, type SubtitleChunk } from "@/components/learn/shadowing-subtitle";
 
-/**
- * Listen mode of a shadowing lesson (NP-703, plan-shadowing §4.3): the current
- * sentence with furigana / romaji / translation, a clickable sentence list,
- * repeat each sentence N times, A–B loop, auto-pause after each sentence,
- * speed 0.5×–1.5× and "continue where you stopped".
- *
- * `audio` lessons play one file and jump between `startMs`/`endMs`; a
- * requestAnimationFrame watch stops / loops a sentence just before its end so
- * a loop never bleeds into the next sentence (T-P7-11: ≤ ~150 ms). `tts`
- * lessons read each sentence with the browser's Japanese voice.
- */
-
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
-/** Times each sentence plays; 0 = loop it until told otherwise. */
-const REPEATS = [1, 2, 3, 5, 0];
 /** Act this long before a sentence's end — one animation frame plus seek latency. */
 const EARLY_MS = 40;
 /** Pause between two synthesised sentences, so there is room to say it back. */
 const TTS_GAP_MS = 700;
 const SAVE_EVERY_MS = 10_000;
-const PREFS_KEY = "shadowing-listen-prefs";
-
-type Prefs = {
-  speed: number;
-  repeats: number;
-  autoPause: boolean;
-  furigana: boolean;
-  romaji: boolean;
-  translation: boolean;
-};
-const DEFAULT_PREFS: Prefs = { speed: 1, repeats: 1, autoPause: false, furigana: true, romaji: false, translation: true };
-
-function loadPrefs(): Prefs {
-  try {
-    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<Prefs>;
-    return {
-      speed: SPEEDS.includes(raw.speed ?? -1) ? raw.speed! : DEFAULT_PREFS.speed,
-      repeats: REPEATS.includes(raw.repeats ?? -1) ? raw.repeats! : DEFAULT_PREFS.repeats,
-      autoPause: typeof raw.autoPause === "boolean" ? raw.autoPause : DEFAULT_PREFS.autoPause,
-      furigana: typeof raw.furigana === "boolean" ? raw.furigana : DEFAULT_PREFS.furigana,
-      romaji: typeof raw.romaji === "boolean" ? raw.romaji : DEFAULT_PREFS.romaji,
-      translation: typeof raw.translation === "boolean" ? raw.translation : DEFAULT_PREFS.translation,
-    };
-  } catch {
-    return DEFAULT_PREFS;
-  }
-}
 
 type Engine = {
   /** Sentence being played. */
@@ -74,14 +37,27 @@ type AB = { a: number | null; b: number | null };
 const KANJI = /[㐀-鿿々]/;
 
 const chip = (on: boolean) =>
-  `rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-    on
-      ? "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]"
-      : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)]"
+  `rounded-full border px-3 py-1 text-xs font-medium transition ${
+    on ? "border-cyan-400 bg-cyan-400/15 text-cyan-300" : "border-white/20 text-slate-300 hover:bg-white/10"
   }`;
-const iconButton =
-  "flex size-11 items-center justify-center rounded-full border border-[var(--border)] text-[var(--foreground)] transition hover:bg-[var(--layer-hover)] disabled:opacity-40";
+const roundButton = "flex size-10 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 disabled:opacity-30";
+const sideTab = (on: boolean) =>
+  `flex-1 border-b-2 py-2.5 text-sm font-semibold transition ${
+    on ? "border-[var(--primary)] text-[var(--primary)]" : "border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+  }`;
 
+/**
+ * Listen mode of a shadowing lesson (NP-703, plan-shadowing §4.3): one screen
+ * with the subtitle (every word opens the dictionary), the video, the app's own
+ * controls and settings, and a side panel with the dialogue and the words of the
+ * current sentence. Repeat each sentence N times, A–B loop, auto-pause, speed
+ * and "continue where you stopped".
+ *
+ * Timed lessons (an audio file or a YouTube embed) jump between `startMs` /
+ * `endMs`; a requestAnimationFrame watch stops / loops a sentence just before
+ * its end so a loop never bleeds into the next one (T-P7-11: ≤ ~150 ms). `tts`
+ * lessons read each sentence with the browser's Japanese voice.
+ */
 export function ShadowingPlayer({
   lesson,
   saveProgress = true,
@@ -95,7 +71,7 @@ export function ShadowingPlayer({
 }) {
   const segs = lesson.segments;
   const last = segs.length - 1;
-  const isAudio = lesson.source.kind === "audio" && !!lesson.source.assetId;
+  const timed = isTimedSource(lesson.source);
 
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [current, setCurrent] = useState(0);
@@ -107,7 +83,14 @@ export function ShadowingPlayer({
     lesson.progress && lesson.progress.lastSegmentIdx > 0 && lesson.progress.lastSegmentIdx <= last ? lesson.progress.lastSegmentIdx : null;
   const [askResume, setAskResume] = useState(resumeIdx !== null);
 
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const chunks = useLessonChunks(lesson._id === "cards" ? null : lesson._id);
+  const [picked, setPicked] = useState<SubtitleChunk | null>(null);
+  const closeCard = useCallback(() => setPicked(null), []);
+  const [settings, setSettings] = useState(false);
+  const [side, setSide] = useState<"lines" | "words" | "grammar">("lines");
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  const audioRef = useRef<MediaLike | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const engine = useRef<Engine>({ idx: 0, plays: 1, advanceOnPlay: false, ended: false, ownSeek: false });
   // The rAF watch and speech callbacks read the latest settings from here.
@@ -128,11 +111,7 @@ export function ShadowingPlayer({
   const updatePrefs = (patch: Partial<Prefs>) =>
     setPrefs((p) => {
       const next = { ...p, ...patch };
-      try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
-      } catch {
-        /* storage unavailable */
-      }
+      storePrefs(next);
       return next;
     });
 
@@ -146,7 +125,7 @@ export function ShadowingPlayer({
       const now = Date.now();
       if (!force && now - lastSave.current < SAVE_EVERY_MS) return;
       lastSave.current = now;
-      const pos = isAudio ? Math.round((audioRef.current?.currentTime ?? 0) * 1000) : 0;
+      const pos = timed ? Math.round((audioRef.current?.currentTime ?? 0) * 1000) : 0;
       void fetch(`/api/shadowing/lessons/${lesson._id}/progress`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -154,7 +133,7 @@ export function ShadowingPlayer({
         keepalive: true,
       }).catch(() => undefined);
     },
-    [saveProgress, isAudio, lesson._id],
+    [saveProgress, timed, lesson._id],
   );
 
   useEffect(() => {
@@ -214,10 +193,10 @@ export function ShadowingPlayer({
   );
 
   const pause = useCallback(() => {
-    if (isAudio) audioRef.current?.pause();
+    if (timed) audioRef.current?.pause();
     else stopTts();
     setPlaying(false);
-  }, [isAudio, stopTts]);
+  }, [timed, stopTts]);
 
   /** Jump to sentence `i` (and play it when `play`). */
   const goTo = useCallback(
@@ -231,7 +210,7 @@ export function ShadowingPlayer({
       e.ended = false;
       setCurrent(idx);
       setAskResume(false);
-      if (isAudio) {
+      if (timed) {
         seekAudio(startOf(idx));
         if (play) void audioRef.current?.play().catch(() => setPlaying(false));
       } else if (play) {
@@ -241,7 +220,7 @@ export function ShadowingPlayer({
         setPlaying(false);
       }
     },
-    [last, isAudio, seekAudio, startOf, speak, stopTts],
+    [last, timed, seekAudio, startOf, speak, stopTts],
   );
 
   useEffect(() => {
@@ -252,7 +231,7 @@ export function ShadowingPlayer({
       // 1. Repeat this sentence.
       if (p.repeats === 0 || e.plays < p.repeats) {
         e.plays++;
-        if (isAudio) seekAudio(startOf(i));
+        if (timed) seekAudio(startOf(i));
         else speak(i, TTS_GAP_MS);
         return;
       }
@@ -261,7 +240,7 @@ export function ShadowingPlayer({
         e.idx = loop.a;
         e.plays = 1;
         setCurrent(loop.a);
-        if (isAudio) seekAudio(startOf(loop.a));
+        if (timed) seekAudio(startOf(loop.a));
         else speak(loop.a, TTS_GAP_MS);
         return;
       }
@@ -283,13 +262,13 @@ export function ShadowingPlayer({
       e.idx = i + 1;
       e.plays = 1;
       setCurrent(i + 1);
-      if (!isAudio) speak(i + 1, TTS_GAP_MS);
+      if (!timed) speak(i + 1, TTS_GAP_MS);
     };
-  }, [isAudio, last, pause, save, seekAudio, speak, startOf]);
+  }, [timed, last, pause, save, seekAudio, speak, startOf]);
 
   // Watch the audio clock while playing: catch each sentence's end on time.
   useEffect(() => {
-    if (!isAudio || !playing) return;
+    if (!timed || !playing) return;
     let raf = 0;
     const tick = () => {
       const audio = audioRef.current;
@@ -301,7 +280,7 @@ export function ShadowingPlayer({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isAudio, playing, segs]);
+  }, [timed, playing, segs]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -332,7 +311,7 @@ export function ShadowingPlayer({
     if (e.advanceOnPlay) return goTo(Math.min(e.idx + 1, last), true);
     touched.current = true;
     setAskResume(false);
-    if (isAudio) {
+    if (timed) {
       const audio = audioRef.current;
       if (!audio) return;
       const t = audio.currentTime * 1000;
@@ -342,7 +321,7 @@ export function ShadowingPlayer({
     } else {
       speak(e.idx);
     }
-  }, [playing, pause, save, goTo, last, isAudio, segs, seekAudio, startOf, speak]);
+  }, [playing, pause, save, goTo, last, timed, segs, seekAudio, startOf, speak]);
 
   // Keyboard: Space play/pause · Shift+←/→ previous/next · R replay the sentence.
   useEffect(() => {
@@ -377,7 +356,20 @@ export function ShadowingPlayer({
     if (top < list.scrollTop || top + item.offsetHeight > list.scrollTop + list.clientHeight) {
       list.scrollTo({ top: Math.max(0, top - list.clientHeight / 3), behavior: "smooth" });
     }
-  }, [current]);
+  }, [current, side]);
+
+  const lookUp = (c: SubtitleChunk) => {
+    if (prefs.pauseOnLookup && playing) {
+      pause();
+      save(true);
+    }
+    setPicked(c);
+  };
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void stageRef.current?.requestFullscreen?.();
+  };
 
   const setPoint = (which: "a" | "b") => {
     // Read the sentence now — the updater below may run after the player has moved on.
@@ -400,217 +392,267 @@ export function ShadowingPlayer({
   }
   const kanaReading = seg.reading || (KANJI.test(seg.text) ? "" : seg.text);
   const abOn = ab.a !== null && ab.b !== null;
+  const lineChunks = chunks?.[current];
+  const showJa = prefs.show === "ja" || prefs.show === "both";
+  const showVi = prefs.show === "vi" || prefs.show === "both";
+  const words = (lineChunks ?? []).filter((c) => c.kind === "word");
+
+  const subtitle = (
+    <div className="flex min-h-36 flex-col items-center justify-center px-4 py-3 text-center" style={{ backgroundColor: `rgb(2 6 23 / ${prefs.backdrop}%)` }}>
+      {showJa && (
+        <p lang="ja" className="font-semibold leading-[2]" style={{ fontSize: prefs.jaSize, color: prefs.jaColor }}>
+          <SubtitleLine text={seg.text} reading={seg.reading} chunks={lineChunks} furigana={prefs.furigana} onPick={lookUp} />
+        </p>
+      )}
+      {prefs.romaji && showJa && kanaReading && <p className="mt-1 text-sm italic text-slate-400">{toRomaji(kanaReading)}</p>}
+      {showVi && seg.translation && (
+        <p className="mt-1 leading-snug" style={{ fontSize: prefs.viSize, color: prefs.viColor }}>
+          {seg.translation}
+        </p>
+      )}
+      {prefs.show === "off" && <p className="text-xs text-slate-500">Phụ đề đang tắt</p>}
+    </div>
+  );
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8" onPointerUp={dropFocus}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link href={backHref} className="text-sm text-[var(--muted-foreground)] hover:text-[var(--primary)]">← Danh sách bài</Link>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-[var(--primary)]">声 · Shadowing · Nghe theo</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">{lesson.title}</h1>
-          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-            {lesson.level} · {segs.length} câu{isAudio && durationMs > 0 ? ` · ${formatClock(durationMs)}` : ""}
-            {isAudio ? "" : " · giọng đọc của trình duyệt"}
-            {lesson.source.attribution ? ` · Nguồn: ${lesson.source.attribution}` : ""}
-          </p>
-        </div>
-      </div>
-      {intro}
+    <main className="mx-auto w-full max-w-[1500px] px-3 py-4 sm:px-6" onPointerUp={dropFocus}>
+      <ShadowingHeader lesson={{ ...lesson, durationMs: timed ? durationMs : 0 }} tabs={intro} backHref={backHref} />
 
       {askResume && resumeIdx !== null && (
-        <div role="status" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] p-4 text-sm">
+        <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-4 py-2.5 text-sm">
           <span>
             Lần trước bạn dừng ở câu {resumeIdx + 1}/{segs.length}
-            {isAudio ? ` (${formatClock(startOf(resumeIdx))})` : ""}. Tiếp tục từ đó?
+            {timed ? ` (${formatClock(startOf(resumeIdx))})` : ""}. Tiếp tục từ đó?
           </span>
           <span className="flex gap-2">
             <button type="button" className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-foreground)]" onClick={() => goTo(resumeIdx, true)}>
               Tiếp tục
             </button>
-            <button type="button" className={chip(false)} onClick={() => goTo(0, false)}>
+            <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs" onClick={() => goTo(0, false)}>
               Học từ đầu
             </button>
           </span>
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="min-w-0">
-          <article className="rounded-3xl border border-[var(--border)] bg-[var(--background-1)] p-5 shadow-sm sm:p-8">
-            <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-              <span>Câu {current + 1} / {segs.length}</span>
-              {isAudio && <span className="tabular-nums">{formatClock(seg.startMs ?? 0)} – {formatClock(seg.endMs ?? 0)}</span>}
-            </div>
-            <div className="mt-6 min-h-32 text-center">
-              <p lang="ja" className="text-2xl font-semibold leading-[2.2] text-[var(--foreground)] sm:text-3xl">
-                {prefs.furigana ? <SentenceFurigana key={seg.text} text={seg.text} reading={seg.reading} /> : seg.text}
-              </p>
-              {prefs.romaji && kanaReading && <p className="mt-2 text-sm italic text-[var(--muted-foreground)]">{toRomaji(kanaReading)}</p>}
-              {prefs.translation && seg.translation && <p className="mt-4 text-sm text-[var(--muted-foreground)]">{seg.translation}</p>}
-            </div>
-
-            {isAudio && (
-              <div className="mt-6 flex items-center gap-3 text-xs tabular-nums text-[var(--muted-foreground)]">
-                <span>{formatClock(timeMs)}</span>
-                <input
-                  type="range"
-                  aria-label="Vị trí trong bài"
-                  min={0}
-                  max={Math.max(1, durationMs)}
-                  step={100}
-                  value={Math.min(timeMs, durationMs)}
-                  onChange={(ev) => {
-                    const ms = Number(ev.target.value);
-                    touched.current = true;
-                    seekAudio(ms);
-                    setTimeMs(ms);
-                    const i = indexAt(ms);
-                    Object.assign(engine.current, { idx: i, plays: 1, advanceOnPlay: false, ended: false });
-                    setCurrent(i);
-                  }}
-                  className="h-1.5 flex-1 accent-[var(--primary)]"
-                />
-                <span>{formatClock(durationMs)}</span>
-              </div>
-            )}
-
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <button type="button" className={iconButton} aria-label="Câu trước (Shift+←)" disabled={current === 0} onClick={() => goTo(current - 1, playing)}>
-                ⏮
-              </button>
-              <button type="button" className={iconButton} aria-label="Nghe lại câu này (R)" onClick={() => goTo(current, true)}>
-                ↺
-              </button>
-              <button
-                type="button"
-                aria-label={playing ? "Tạm dừng (Space)" : "Phát (Space)"}
-                onClick={togglePlay}
-                className="flex size-14 items-center justify-center rounded-full bg-[var(--primary)] text-xl text-[var(--primary-foreground)] shadow-sm transition hover:opacity-90"
-              >
-                {playing ? "❚❚" : "▶"}
-              </button>
-              <button type="button" className={iconButton} aria-label="Câu sau (Shift+→)" disabled={current === last} onClick={() => goTo(current + 1, playing)}>
-                ⏭
-              </button>
-            </div>
-            <p className="mt-3 text-center text-[11px] text-[var(--muted-foreground)]">Space phát/dừng · Shift+←/→ câu trước/sau · R nghe lại câu</p>
-          </article>
-
-          <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] p-4 text-xs">
-            <Row label="Tốc độ">
-              {SPEEDS.map((s) => (
-                <button key={s} type="button" className={chip(prefs.speed === s)} onClick={() => updatePrefs({ speed: s })}>
-                  {s}×
-                </button>
-              ))}
-            </Row>
-            <Row label="Mỗi câu phát">
-              {REPEATS.map((n) => (
-                <button key={n} type="button" className={chip(prefs.repeats === n)} onClick={() => updatePrefs({ repeats: n })}>
-                  {n === 0 ? "Lặp mãi" : `${n} lần`}
-                </button>
-              ))}
-            </Row>
-            <Row label="Lặp A–B">
-              <button type="button" className={chip(ab.a !== null)} onClick={() => setPoint("a")}>
-                A = câu {ab.a !== null ? ab.a + 1 : "…"}
-              </button>
-              <button type="button" className={chip(ab.b !== null)} onClick={() => setPoint("b")}>
-                B = câu {ab.b !== null ? ab.b + 1 : "…"}
-              </button>
-              {(ab.a !== null || ab.b !== null) && (
-                <button type="button" className={chip(false)} onClick={() => setAb({ a: null, b: null })}>
-                  Bỏ A–B
-                </button>
-              )}
-              <span className="text-[var(--muted-foreground)]">{abOn ? `Đang lặp câu ${ab.a! + 1}–${ab.b! + 1}` : "Đặt A, B bằng câu đang phát"}</span>
-            </Row>
-            <Row label="Hiển thị">
-              <button type="button" className={chip(prefs.furigana)} aria-pressed={prefs.furigana} onClick={() => updatePrefs({ furigana: !prefs.furigana })}>
-                Furigana
-              </button>
-              <button type="button" className={chip(prefs.romaji)} aria-pressed={prefs.romaji} onClick={() => updatePrefs({ romaji: !prefs.romaji })}>
-                Romaji
-              </button>
-              <button type="button" className={chip(prefs.translation)} aria-pressed={prefs.translation} onClick={() => updatePrefs({ translation: !prefs.translation })}>
-                Bản dịch
-              </button>
-              <button type="button" className={chip(prefs.autoPause)} aria-pressed={prefs.autoPause} onClick={() => updatePrefs({ autoPause: !prefs.autoPause })}>
-                Tự dừng sau mỗi câu
-              </button>
-            </Row>
+      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div ref={stageRef} className="flex min-w-0 flex-col self-start overflow-visible rounded-3xl bg-slate-950 text-white shadow-xl ring-1 ring-white/10 [&:fullscreen]:justify-center [&:fullscreen]:rounded-none">
+          <div className={`overflow-hidden rounded-t-3xl ${prefs.position === "top" ? "order-1" : "order-2"}`}>{subtitle}</div>
+          <div className={`bg-black ${prefs.position === "top" ? "order-2" : "order-1"}`}>
+            <LessonMedia
+              source={lesson.source}
+              mediaRef={audioRef}
+              controls={false}
+              className="mx-auto w-full max-w-[calc((100vh-27rem)*16/9)] min-w-0 [:fullscreen_&]:max-w-[calc(65vh*16/9)]"
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onEnded={() => {
+                setPlaying(false);
+                engine.current.ended = true;
+              }}
+              onLoadedMetadata={(a) => {
+                a.playbackRate = live.current.prefs.speed;
+                if (Number.isFinite(a.duration)) setDurationMs(Math.round(a.duration * 1000));
+              }}
+              onTimeUpdate={(a) => setTimeMs(Math.round(a.currentTime * 1000))}
+              onSeeked={(a) => {
+                const e = engine.current;
+                if (e.ownSeek) {
+                  e.ownSeek = false;
+                  return;
+                }
+                // Moved by the system (media keys): follow it.
+                const i = indexAt(a.currentTime * 1000);
+                Object.assign(e, { idx: i, plays: 1, advanceOnPlay: false, ended: false });
+                setCurrent(i);
+              }}
+            />
           </div>
-        </section>
 
-        <aside className="min-w-0">
-          <h2 className="mb-2 text-sm font-semibold text-[var(--foreground)]">Danh sách câu</h2>
-          <ol ref={listRef} className="relative max-h-[50vh] space-y-1 overflow-y-auto rounded-2xl border border-[var(--border)] p-2 lg:max-h-[calc(100vh-12rem)]">
-            {segs.map((s, i) => {
-              const active = i === current;
-              const inAb = abOn && i >= ab.a! && i <= ab.b!;
-              return (
-                <li key={i}>
-                  <button
-                    type="button"
-                    onClick={() => goTo(i, true)}
-                    aria-current={active ? "true" : undefined}
-                    className={`flex w-full gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
-                      active ? "bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--foreground)]" : "text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)]"
-                    } ${inAb ? "border-l-2 border-[var(--primary)]" : ""}`}
-                  >
-                    <span className="w-6 shrink-0 text-xs tabular-nums opacity-70">{i + 1}</span>
-                    <span className="min-w-0 flex-1">
-                      <span lang="ja" className="block">{s.text}</span>
-                      {isAudio && <span className="text-[11px] tabular-nums opacity-70">{formatClock(s.startMs ?? 0)}</span>}
-                    </span>
-                    {(ab.a === i || ab.b === i) && <span className="text-[11px] font-semibold text-[var(--primary)]">{ab.a === i ? "A" : "B"}</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="order-3 px-4 pb-3 pt-2">
+            <div className="flex items-center gap-3 text-xs tabular-nums text-slate-400">
+              <span className="w-10">{timed ? formatClock(timeMs) : current + 1}</span>
+              <input
+                type="range"
+                aria-label="Vị trí trong bài"
+                min={0}
+                max={timed ? Math.max(1, durationMs) : Math.max(1, last)}
+                step={timed ? 100 : 1}
+                value={timed ? Math.min(timeMs, durationMs) : current}
+                onChange={(ev) => {
+                  const v = Number(ev.target.value);
+                  if (!timed) return goTo(v, playing);
+                  touched.current = true;
+                  seekAudio(v);
+                  setTimeMs(v);
+                  const i = indexAt(v);
+                  Object.assign(engine.current, { idx: i, plays: 1, advanceOnPlay: false, ended: false });
+                  setCurrent(i);
+                }}
+                className="h-1.5 flex-1 cursor-pointer accent-[var(--primary)]"
+              />
+              <span className="w-10 text-right">{timed ? formatClock(durationMs) : segs.length}</span>
+            </div>
+            <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className={chip(prefs.speed !== 1)}
+                  title="Đổi tốc độ"
+                  onClick={() => updatePrefs({ speed: SPEEDS[(SPEEDS.indexOf(prefs.speed) + 1) % SPEEDS.length] })}
+                >
+                  {prefs.speed}×
+                </button>
+                <button
+                  type="button"
+                  className={chip(prefs.repeats === 0)}
+                  aria-pressed={prefs.repeats === 0}
+                  title="Lặp câu đang phát"
+                  onClick={() => updatePrefs({ repeats: prefs.repeats === 0 ? 1 : 0 })}
+                >
+                  <ShadowIcon name="loop" className="mr-1 inline size-3.5 align-[-2px]" />
+                  Câu
+                </button>
+                <span className="hidden text-xs tabular-nums text-slate-500 sm:inline">
+                  {current + 1}/{segs.length}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button type="button" className={roundButton} aria-label="Câu trước (Shift+←)" disabled={current === 0} onClick={() => goTo(current - 1, playing)}>
+                  <ShadowIcon name="prev" />
+                </button>
+                <button type="button" className={roundButton} aria-label="Nghe lại câu này (R)" onClick={() => goTo(current, true)}>
+                  <ShadowIcon name="replay" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={playing ? "Tạm dừng (Space)" : "Phát (Space)"}
+                  onClick={togglePlay}
+                  className="flex size-14 items-center justify-center rounded-full bg-[var(--primary)] text-xl text-[var(--primary-foreground)] shadow-lg transition hover:scale-105"
+                >
+                  <ShadowIcon name={playing ? "pause" : "play"} className="size-6" />
+                </button>
+                <button type="button" className={roundButton} aria-label="Câu sau (Shift+→)" disabled={current === last} onClick={() => goTo(current + 1, playing)}>
+                  <ShadowIcon name="next" />
+                </button>
+              </div>
+              <div className="relative flex items-center justify-end gap-1">
+                <button type="button" className={roundButton} aria-label="Cài đặt" title="Cài đặt · phím tắt: Space phát/dừng, Shift+←/→ câu trước/sau, R nghe lại" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
+                  <ShadowIcon name="settings" />
+                </button>
+                <button type="button" className={roundButton} aria-label="Toàn màn hình" onClick={toggleFullscreen}>
+                  <ShadowIcon name="fullscreen" />
+                </button>
+                {settings && (
+                  <>
+                    <div className="fixed inset-0 z-30" aria-hidden="true" onClick={() => setSettings(false)} />
+                    <div className="absolute bottom-12 right-0 z-40 text-left">
+                      <SettingsPanel prefs={prefs} onChange={updatePrefs}>
+                        <Group title="Lặp A–B">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button type="button" className={chip(ab.a !== null)} onClick={() => setPoint("a")}>
+                              A = câu {ab.a !== null ? ab.a + 1 : "…"}
+                            </button>
+                            <button type="button" className={chip(ab.b !== null)} onClick={() => setPoint("b")}>
+                              B = câu {ab.b !== null ? ab.b + 1 : "…"}
+                            </button>
+                            {(ab.a !== null || ab.b !== null) && (
+                              <button type="button" className={chip(false)} onClick={() => setAb({ a: null, b: null })}>
+                                Bỏ A–B
+                              </button>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-400">{abOn ? `Đang lặp câu ${ab.a! + 1}–${ab.b! + 1}` : "Đặt A, B bằng câu đang phát"}</p>
+                        </Group>
+                      </SettingsPanel>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+          {/* Inside the stage so it also shows in full screen. */}
+          {picked && <WordCard chunk={picked} onClose={closeCard} />}
+        </div>
+
+        <aside className="flex min-w-0 flex-col self-start overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--background-1)]">
+          <div role="tablist" className="flex border-b border-[var(--border)]">
+            <button type="button" role="tab" aria-selected={side === "lines"} className={sideTab(side === "lines")} onClick={() => setSide("lines")}>
+              Hội thoại
+            </button>
+            <button type="button" role="tab" aria-selected={side === "words"} className={sideTab(side === "words")} onClick={() => setSide("words")}>
+              Từ trong câu{words.length ? ` (${words.length})` : ""}
+            </button>
+            {lesson._id !== "cards" && (
+              <button type="button" role="tab" aria-selected={side === "grammar"} className={sideTab(side === "grammar")} onClick={() => setSide("grammar")}>
+                Ngữ pháp
+              </button>
+            )}
+          </div>
+          {side === "lines" ? (
+            <ol ref={listRef} className="relative max-h-[60vh] space-y-1.5 overflow-y-auto p-2 lg:h-[calc(100vh-13rem)] lg:max-h-none">
+              {segs.map((s, i) => {
+                const active = i === current;
+                const inAb = abOn && i >= ab.a! && i <= ab.b!;
+                return (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      onClick={() => goTo(i, true)}
+                      aria-current={active ? "true" : undefined}
+                      className={`flex w-full gap-3 rounded-2xl border px-3 py-2.5 text-left transition ${
+                        active ? "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_12%,transparent)]" : "border-transparent hover:bg-[var(--layer-hover)]"
+                      } ${inAb ? "border-l-4 border-l-[var(--primary)]" : ""}`}
+                    >
+                      <span
+                        className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] tabular-nums ${
+                          active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--layer-hover)] text-[var(--muted-foreground)]"
+                        }`}
+                      >
+                        {active ? <ShadowIcon name="play" className="size-3.5" /> : i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span lang="ja" className="block text-sm font-semibold leading-relaxed text-[var(--foreground)]">{s.text}</span>
+                        {showVi && s.translation && <span className="mt-0.5 block text-xs leading-relaxed text-[var(--muted-foreground)]">{s.translation}</span>}
+                        {timed && <span className="mt-1 block text-[10px] tabular-nums text-[var(--muted-foreground)] opacity-70">{formatClock(s.startMs ?? 0)}</span>}
+                      </span>
+                      {(ab.a === i || ab.b === i) && <span className="text-[11px] font-semibold text-[var(--primary)]">{ab.a === i ? "A" : "B"}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : side === "grammar" ? (
+            <SentenceGrammarPanel
+              lessonId={lesson._id}
+              idx={current}
+              sentence={seg.text}
+              onAnalyse={() => {
+                // Stay on this sentence while reading its breakdown.
+                // Unconditionally: the embed may be playing before it has told us so.
+                pause();
+                save(true);
+              }}
+            />
+          ) : (
+            <div className="max-h-[60vh] space-y-2 overflow-y-auto p-3 lg:h-[calc(100vh-13rem)] lg:max-h-none">
+              <p lang="ja" className="text-sm font-semibold leading-relaxed text-[var(--foreground)]">{seg.text}</p>
+              {words.length === 0 && <p className="text-sm text-[var(--muted-foreground)]">{chunks ? "Câu này không có từ để tra." : "Chưa tách được từ cho bài này."}</p>}
+              {words.map((w, i) => (
+                <button
+                  key={`${current}-${i}`}
+                  type="button"
+                  onClick={() => lookUp(w)}
+                  className="flex w-full items-baseline justify-between gap-3 rounded-2xl border border-[var(--border)] border-l-4 border-l-emerald-500 px-4 py-3 text-left transition hover:bg-[var(--layer-hover)]"
+                >
+                  <span lang="ja" className="text-lg font-bold text-[var(--foreground)]">{w.lemma ?? w.text}</span>
+                  <span lang="ja" className="text-xs text-[var(--muted-foreground)]">{w.text !== (w.lemma ?? w.text) ? `trong câu: ${w.text}` : (w.reading ?? "")}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </aside>
       </div>
-
-      {isAudio && (
-        <audio
-          ref={audioRef}
-          src={`/api/exam-audio/${lesson.source.assetId}`}
-          preload="metadata"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => {
-            setPlaying(false);
-            engine.current.ended = true;
-          }}
-          onLoadedMetadata={(ev) => {
-            const a = ev.currentTarget;
-            a.playbackRate = live.current.prefs.speed;
-            if (Number.isFinite(a.duration)) setDurationMs(Math.round(a.duration * 1000));
-          }}
-          onTimeUpdate={(ev) => setTimeMs(Math.round(ev.currentTarget.currentTime * 1000))}
-          onSeeked={(ev) => {
-            const e = engine.current;
-            if (e.ownSeek) {
-              e.ownSeek = false;
-              return;
-            }
-            // Moved by the system (media keys): follow it.
-            const i = indexAt(ev.currentTarget.currentTime * 1000);
-            Object.assign(e, { idx: i, plays: 1, advanceOnPlay: false, ended: false });
-            setCurrent(i);
-          }}
-        />
-      )}
     </main>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="w-24 shrink-0 font-medium text-[var(--foreground)]">{label}</span>
-      {children}
-    </div>
   );
 }

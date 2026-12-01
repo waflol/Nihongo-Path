@@ -1,6 +1,7 @@
 import { RecheckTracker } from "@/components/learn/recheck-tracker";
 import { ImportJobTracker } from "@/components/admin/import-job-tracker";
 import { ExamImportTracker } from "@/components/admin/exam-import-tracker";
+import { TranscriptTracker } from "@/components/transcript-tracker";
 import { MaziiSyncTracker } from "@/components/admin/mazii-sync-tracker";
 import { ExampleJobTracker } from "@/components/learn/example-job-tracker";
 import type { Metadata } from "next";
@@ -83,6 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <MaziiSyncTracker />
           <RecheckTracker />
           <ExampleJobTracker />
+          <TranscriptTracker />
         </div>
         <SiteFooter />
       </body>

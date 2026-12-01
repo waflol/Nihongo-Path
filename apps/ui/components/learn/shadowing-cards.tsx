@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { deckPillar } from "@/components/learn/pillar-nav";
-import { ShadowingModeTabs } from "@/components/learn/shadowing-mode-tabs";
+import { ShadowingDictation } from "@/components/learn/shadowing-dictation";
+import { ShadowingModeTabs, type ShadowingMode } from "@/components/learn/shadowing-mode-tabs";
 import { ShadowingPlayer } from "@/components/learn/shadowing-player";
 import { ShadowingPracticeMode } from "@/components/learn/shadowing-practice";
 import type { ShadowingSegment } from "@/components/learn/shadowing-types";
@@ -19,7 +20,7 @@ const MAX_LINES = 200;
  * sentences of the learner's vocabulary decks as a generated `tts` lesson in
  * the same listen / practice players. Built in the browser; nothing is saved.
  */
-export function ShadowingCardsLesson({ mode }: { mode: "listen" | "practice" }) {
+export function ShadowingCardsLesson({ mode }: { mode: ShadowingMode }) {
   const [segments, setSegments] = useState<ShadowingSegment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,6 +84,7 @@ export function ShadowingCardsLesson({ mode }: { mode: "listen" | "practice" }) 
     progress: null,
   };
   const tabs = <ShadowingModeTabs base="/learn/shadowing/cards" mode={mode} />;
+  if (mode === "dictation") return <ShadowingDictation lesson={lesson} tabs={tabs} />;
   return mode === "practice" ? (
     <ShadowingPracticeMode saveProgress={false} lesson={lesson} tabs={tabs} />
   ) : (

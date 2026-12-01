@@ -12,6 +12,28 @@ import { Icon } from "@/components/learn/icons";
 import { MasteryLegend, masteryStyle } from "@/components/learn/kanji-mastery";
 import { LevelBadge, LevelSelect } from "@/components/learn/level-select";
 import { ProgressPopupDemo } from "./progress-popup-demo";
+import { SHADOWING_DEMOS } from "./shadowing-demos";
+import {
+  BadgeDemo,
+  ButtonDemo,
+  CardDemo,
+  DialogDemo,
+  EmptyStateDemo,
+  FieldDemo,
+  NoticeDemo,
+  ProgressDemo,
+  StatDemo,
+  TabsDemo,
+} from "./primitive-demos";
+import {
+  CardTileDemo,
+  FlashDemoShowcase,
+  FlashcardDemo,
+  GrammarFacesDemo,
+  KanjiFacesDemo,
+  PosChipsDemo,
+  StudyCompleteDemo,
+} from "./flashcard-demos";
 
 /*
  * Live demos for /admin/ui-kit/components, keyed by registry id. Rules: fixed
@@ -151,6 +173,23 @@ function MasteryDemo() {
 }
 
 export const DEMOS: Record<string, () => ReactNode> = {
+  "ui-button": () => <ButtonDemo />,
+  "ui-field": () => <FieldDemo />,
+  "ui-card": () => <CardDemo />,
+  "ui-badge": () => <BadgeDemo />,
+  "ui-tabs": () => <TabsDemo />,
+  "ui-dialog": () => <DialogDemo />,
+  "ui-notice": () => <NoticeDemo />,
+  "ui-stat": () => <StatDemo />,
+  "ui-progress": () => <ProgressDemo />,
+  "ui-empty-state": () => <EmptyStateDemo />,
+  "ui-flashcard": () => <FlashcardDemo />,
+  "grammar-card-faces": () => <GrammarFacesDemo />,
+  "kanji-card-faces": () => <KanjiFacesDemo />,
+  "card-tile": () => <CardTileDemo />,
+  "pos-chips": () => <PosChipsDemo />,
+  "flash-demo": () => <FlashDemoShowcase />,
+  "study-complete": () => <StudyCompleteDemo />,
   "theme-toggle": () => <ThemeToggle />,
   "accent-picker": () => <AccentPicker />,
   "mini-popup": () => <ProgressPopupDemo />,
@@ -211,4 +250,5 @@ export const DEMOS: Record<string, () => ReactNode> = {
       Rê chuột lên thẻ này.
     </SpotlightCard>
   ),
+  ...SHADOWING_DEMOS,
 };

@@ -15,6 +15,8 @@ const FILES: { path: string; what: string }[] = [
   { path: "apps/ui/app/layout.tsx", what: "Font Geist, `themeInitScript` trong <head>, SiteHeader / SiteFooter." },
   { path: "apps/ui/next.config.ts", what: "Tailwind v4 chạy qua loader `@tailwindcss/turbopack` (không có postcss.config)." },
   { path: "apps/ui/components/theme-toggle.tsx", what: "ThemeToggle, AccentPicker, themeInitScript." },
+  { path: "apps/ui/lib/cx.ts", what: "Hàm ghép class `cx(...)` không dependency." },
+  { path: "apps/ui/components/ui/", what: "Bộ primitive chuẩn hoá: Button, Field/Input/Select/Textarea, Card, Badge, Tabs, Dialog, Notice, Stat, Progress, EmptyState, Flashcard." },
   { path: "apps/ui/components/learn/icons.tsx", what: "Bộ icon nét 24px." },
   { path: "apps/ui/components/admin/ui-kit/registry.ts", what: "Danh mục component của trang tài liệu này." },
   { path: "apps/ui/scripts/ui-kit-audit.ts", what: "Script quét đồng bộ style → audit.generated.json." },
@@ -96,22 +98,21 @@ const NEW_TOKEN = `/* 1. Khai báo ở cả sáng và tối trong theme.css */
 
 /* 3. Thêm tên token vào trang Nền tảng (components/admin/ui-kit/foundations.tsx) */`;
 
-const NEW_PAGE = `// Khung một trang admin mới — theo đúng chuẩn của trang tài liệu này
+const NEW_PAGE = `// Khung một trang admin mới — dùng primitive trong @/components/ui
+import { Button, Card, Field, Input } from "@/components/ui";
+
 export default function Page() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">Tiêu đề</h1>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">Mô tả một dòng.</p>
 
-      <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5">
-        …
-        <button
-          type="button"
-          className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          Lưu
-        </button>
-      </section>
+      <Card className="mt-6 space-y-4">
+        <Field label="Tên mục" required>
+          <Input placeholder="Nhập nội dung…" />
+        </Field>
+        <Button>Lưu</Button>
+      </Card>
     </div>
   );
 }`;
@@ -119,7 +120,7 @@ export default function Page() {
 const REGISTRY_ENTRY = `// components/admin/ui-kit/registry.ts
 {
   id: "level-badge",                       // duy nhất
-  group: "learn",                          // shared | learn | admin | motion | charts
+  group: "learn",                          // primitives | flashcard | shared | learn | admin | motion | charts
   name: "LevelBadge",
   file: "components/learn/level-select.tsx",
   exports: ["LevelBadge"],                 // "default" cho export default
@@ -202,6 +203,7 @@ export default function UiKitSetupPage() {
           <li>Tạo app Next 16 + React 19, cài <code className="font-mono text-xs">tailwindcss@4</code> và <code className="font-mono text-xs">@tailwindcss/turbopack</code>.</li>
           <li>Copy <code className="font-mono text-xs">app/themes/theme.css</code> và phần đầu <code className="font-mono text-xs">globals.css</code> (bước 2), cấu hình loader trong next.config (bước 2).</li>
           <li>Copy <code className="font-mono text-xs">components/theme-toggle.tsx</code>, gắn <code className="font-mono text-xs">themeInitScript</code> vào layout (bước 3).</li>
+          <li>Copy <code className="font-mono text-xs">lib/cx.ts</code> và <code className="font-mono text-xs">components/ui/*</code> (hoặc các primitive cần dùng ở trang Component).</li>
           <li>Copy <code className="font-mono text-xs">components/learn/icons.tsx</code> và các component cần dùng ở trang Component (đường dẫn có nút sao chép).</li>
           <li>Đổi thang <code className="font-mono text-xs">--primary-50…950</code> sang màu thương hiệu mới (bước 4).</li>
         </ol>

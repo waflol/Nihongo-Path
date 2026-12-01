@@ -5,12 +5,16 @@ import Link from "next/link";
 import { SentenceFurigana } from "@/components/learn/furigana";
 import { formatClock, type LearnerLesson, type ShadowingSegment } from "@/components/learn/shadowing-types";
 import { speakJapaneseOnce } from "@/lib/japanese-speech";
+import { ShadowingHeader } from "@/components/learn/shadowing-header";
+import { isTimedSource, LessonMedia, type MediaLike } from "@/components/learn/shadowing-media";
 import { toRomaji } from "@/lib/romaji";
+import { PRACTICE_STEPS, PracticeCoach, SentenceNavigator } from "@/components/learn/shadowing-coach";
+import { ShadowIcon } from "@/components/learn/shadowing-ui";
 
 /**
  * Practice mode of a shadowing lesson (NP-704, plan-shadowing §4.4): one turn
  * = 1–5 sentences in a row. Replay · Record · Next, hide the text / show the
- * reading / the translation, the 5-step hint, keyboard shortcuts, and
+ * reading / the translation, the 5-step coach, keyboard shortcuts, and
  * "x / N sentences practised" kept on the server.
  *
  * Recording stays on this device: MediaRecorder → a blob URL played next to
@@ -46,15 +50,6 @@ function loadPrefs(): Prefs {
   }
 }
 
-/** The 5-step routine (as Corodomo's coach suggests) — a hint, never enforced. Picking a step sets the display for it. */
-const STEPS: { label: string; tip: string; show: Pick<Prefs, "hideText" | "reading" | "translation"> }[] = [
-  { label: "Nghe", tip: "Ẩn chữ, nghe 2–3 lần và đoán câu nói gì.", show: { hideText: true, reading: false, translation: false } },
-  { label: "Hiểu", tip: "Hiện chữ, cách đọc và bản dịch; để ý chỗ lúc nãy nghe chưa ra.", show: { hideText: false, reading: true, translation: true } },
-  { label: "Đọc đè", tip: "Nhìn chữ và đọc cùng lúc với câu mẫu, khớp nhịp và ngữ điệu.", show: { hideText: false, reading: false, translation: false } },
-  { label: "Shadowing", tip: "Ẩn chữ, nói theo trễ nửa nhịp sau người đọc.", show: { hideText: true, reading: false, translation: false } },
-  { label: "Ghi âm", tip: "Ghi giọng mình (Enter), rồi nghe so với câu mẫu.", show: { hideText: true, reading: false, translation: false } },
-];
-
 const SHORTCUTS: [string, string][] = [
   ["Enter", "Ghi âm / dừng ghi"],
   ["Space", "Phát / tạm dừng câu mẫu"],
@@ -82,11 +77,12 @@ export function dropFocus(ev: { pointerType: string }) {
 }
 
 const chip = (on: boolean) =>
-  `rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-    on
-      ? "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]"
-      : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)]"
+  `rounded-full px-3 py-1 text-xs font-medium transition ${
+    on ? "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm" : "text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--foreground)]"
   }`;
+const group = "flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--border)] p-0.5";
+const side =
+  "flex flex-1 items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background-1)] px-5 py-3 text-sm font-semibold text-[var(--foreground)] transition hover:border-[var(--primary)] disabled:opacity-40 sm:flex-none";
 
 export function ShadowingPracticeMode({
   lesson,
@@ -101,7 +97,7 @@ export function ShadowingPracticeMode({
 }) {
   const segs = lesson.segments;
   const last = segs.length - 1;
-  const isAudio = lesson.source.kind === "audio" && !!lesson.source.assetId;
+  const timed = isTimedSource(lesson.source);
 
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [practiced, setPracticed] = useState<Set<number>>(() => new Set((lesson.progress?.segments ?? []).map((s) => s.idx)));
@@ -122,9 +118,8 @@ export function ShadowingPracticeMode({
   const from = Math.min(start, last);
   const to = Math.min(from + prefs.turn - 1, last);
 
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioRef = useRef<MediaLike | null>(null);
   const takeRef = useRef<HTMLAudioElement>(null);
-  const barRef = useRef<HTMLOListElement>(null);
   const stopAtMs = useRef<number | null>(null);
   const thenTake = useRef(false);
   const played = useRef(false);
@@ -165,10 +160,10 @@ export function ShadowingPracticeMode({
   const stopSample = useCallback(() => {
     stopAtMs.current = null;
     thenTake.current = false;
-    if (isAudio) audioRef.current?.pause();
+    if (timed) audioRef.current?.pause();
     else stopTts();
     setPlaying(false);
-  }, [isAudio, stopTts]);
+  }, [timed, stopTts]);
 
   /** The sample finished on its own: play the learner's take next when asked to compare. */
   const sampleEnded = useCallback(() => {
@@ -185,7 +180,7 @@ export function ShadowingPracticeMode({
       takeRef.current?.pause();
       played.current = true;
       thenTake.current = compare;
-      if (isAudio) {
+      if (timed) {
         const audio = audioRef.current;
         if (!audio) return;
         stopAtMs.current = segs[to]?.endMs ?? null;
@@ -209,7 +204,7 @@ export function ShadowingPracticeMode({
       setPlaying(true);
       say(from);
     },
-    [isAudio, segs, from, to, stopTts, sampleEnded],
+    [timed, segs, from, to, stopTts, sampleEnded],
   );
 
   const togglePlay = useCallback(() => {
@@ -219,7 +214,7 @@ export function ShadowingPracticeMode({
 
   // Stop the sample at the end of the turn (one animation frame ≈ 16 ms of precision).
   useEffect(() => {
-    if (!isAudio || !playing) return;
+    if (!timed || !playing) return;
     let raf = 0;
     const tick = () => {
       const audio = audioRef.current;
@@ -234,7 +229,7 @@ export function ShadowingPracticeMode({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isAudio, playing, sampleEnded]);
+  }, [timed, playing, sampleEnded]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = prefs.speed;
@@ -390,16 +385,15 @@ export function ShadowingPracticeMode({
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleRecording, togglePlay, playTurn, next, prev, showKeys]);
 
-  // Keep the current turn in view in the sentence bar.
-  useEffect(() => {
-    const bar = barRef.current;
-    const item = bar?.children[from] as HTMLElement | undefined;
-    if (!bar || !item) return;
-    const left = item.offsetLeft - bar.offsetLeft;
-    if (left < bar.scrollLeft || left + item.offsetWidth > bar.scrollLeft + bar.clientWidth) {
-      bar.scrollTo({ left: Math.max(0, left - bar.clientWidth / 3), behavior: "smooth" });
-    }
-  }, [from]);
+  const pickStep = (i: number) => {
+    setStep(i);
+    updatePrefs(PRACTICE_STEPS[i].show);
+  };
+  /** From the coach's last step: on to the next sentence, back at step 1. */
+  const nextFromCoach = () => {
+    next();
+    if (to < last) pickStep(0);
+  };
 
   const turn = useMemo(() => segs.slice(from, to + 1), [segs, from, to]);
 
@@ -412,191 +406,169 @@ export function ShadowingPracticeMode({
     );
   }
 
-  const recLabel = rec === "recording" ? `■ Dừng ghi (${Math.floor(recMs / 1000)}s / 30s)` : rec === "asking" ? "Đang xin quyền micro…" : "● Ghi âm";
+  const recLabel = rec === "recording" ? `Dừng ghi · ${Math.floor(recMs / 1000)}s / 30s` : rec === "asking" ? "Đang xin quyền micro…" : "Ghi âm";
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-32 pt-6 sm:px-6 sm:pb-10 sm:pt-8" onPointerUp={dropFocus}>
-      <Link href={backHref} className="text-sm text-[var(--muted-foreground)] hover:text-[var(--primary)]">← Danh sách bài</Link>
-      <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-[var(--primary)]">声 · Shadowing · Luyện từng câu</p>
-      <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">{lesson.title}</h1>
-      <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-        {lesson.level} · Đã luyện <strong className="text-[var(--foreground)]">{practiced.size}/{segs.length}</strong> câu
-        {lesson.source.attribution ? ` · Nguồn: ${lesson.source.attribution}` : ""}
-      </p>
-      {tabs}
+    <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-4 sm:px-6 sm:pb-10" onPointerUp={dropFocus}>
+      <ShadowingHeader lesson={lesson} tabs={tabs} backHref={backHref} />
 
-      {/* 5-step hint */}
-      <ol className="mt-5 flex flex-wrap gap-1.5 text-xs" aria-label="Gợi ý 5 bước">
-        {STEPS.map((s, i) => (
-          <li key={s.label}>
-            <button
-              type="button"
-              className={chip(step === i)}
-              onClick={() => {
-                setStep(i);
-                updatePrefs(s.show);
-              }}
-            >
-              {i + 1}. {s.label}
-            </button>
-          </li>
-        ))}
-      </ol>
-      {step !== null && <p className="mt-2 text-xs text-[var(--muted-foreground)]">{STEPS[step].tip} (Chỉ là gợi ý — làm theo thứ tự nào cũng được.)</p>}
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <aside className="lg:sticky lg:top-20 lg:order-last">
+          <PracticeCoach step={step} onStep={pickStep} onNextSentence={nextFromCoach} />
+        </aside>
 
-      {/* sentence bar */}
-      <ol ref={barRef} aria-label="Các câu trong bài" className="mt-5 flex gap-1 overflow-x-auto pb-2">
-        {segs.map((_, i) => {
-          const inTurn = i >= from && i <= to;
-          const done = practiced.has(i);
-          return (
-            <li key={i} className="shrink-0">
+        <div className="min-w-0 space-y-4">
+          <SentenceNavigator total={segs.length} from={from} to={to} practiced={practiced} onGo={goTurn} />
+
+          <LessonMedia
+            source={lesson.source}
+            mediaRef={audioRef}
+            className="mx-auto w-full max-w-xl [&>button]:mx-auto [&>button]:flex"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onEnded={sampleEnded}
+          />
+
+          {/* the turn */}
+          <article className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--background-1)] shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-2.5">
+              <p className="text-xs tabular-nums text-[var(--muted-foreground)]">
+                <strong className="text-sm text-[var(--foreground)]">{from === to ? `Câu ${from + 1}` : `Câu ${from + 1}–${to + 1}`}</strong>
+                {timed && ` · ${formatClock(segs[from].startMs ?? 0)} – ${formatClock(segs[to].endMs ?? 0)}`}
+              </p>
+              <div role="group" aria-label="Hiển thị" className={group}>
+                <button type="button" className={chip(!prefs.hideText)} aria-pressed={!prefs.hideText} onClick={() => updatePrefs({ hideText: !prefs.hideText })}>
+                  Chữ Nhật
+                </button>
+                <button type="button" className={chip(prefs.reading)} aria-pressed={prefs.reading} onClick={() => updatePrefs({ reading: !prefs.reading })}>
+                  Cách đọc
+                </button>
+                <button type="button" className={chip(prefs.translation)} aria-pressed={prefs.translation} onClick={() => updatePrefs({ translation: !prefs.translation })}>
+                  Bản dịch
+                </button>
+              </div>
+            </div>
+
+            <div className="flex min-h-44 flex-col justify-center gap-5 px-5 py-7 text-center sm:px-8">
+              {turn.map((s, k) => {
+                const kana = s.reading || (KANJI.test(s.text) ? "" : s.text);
+                return (
+                  <div key={from + k}>
+                    {prefs.hideText ? (
+                      <button
+                        type="button"
+                        onClick={() => updatePrefs({ hideText: false })}
+                        className="group w-full select-none rounded-2xl border border-dashed border-[var(--border)] px-4 py-4 transition hover:border-[var(--primary)]"
+                      >
+                        <span aria-hidden="true" className="flex justify-center gap-1.5">
+                          {[14, 22, 10, 18].map((w, j) => (
+                            <span key={j} className="h-3 rounded-full bg-[var(--layer-hover)]" style={{ width: `${w}%` }} />
+                          ))}
+                        </span>
+                        <span className="mt-2 block text-xs text-[var(--muted-foreground)] group-hover:text-[var(--primary)]">Chữ đang giấu — bấm để xem</span>
+                      </button>
+                    ) : (
+                      <p lang="ja" className="text-2xl font-semibold leading-[2.2] text-[var(--foreground)] sm:text-3xl">
+                        <SentenceFurigana key={s.text} text={s.text} reading={s.reading} />
+                      </p>
+                    )}
+                    {prefs.reading && kana && (
+                      <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                        <span lang="ja">{kana}</span> · <i>{toRomaji(kana)}</i>
+                      </p>
+                    )}
+                    {prefs.translation && s.translation && <p className="mt-2 text-base text-[var(--primary)]">{s.translation}</p>}
+                  </div>
+                );
+              })}
+            </div>
+
+            {take && take.from === from && (
+              <div className="mx-4 mb-4 rounded-2xl border border-[var(--primary)] p-3 text-left">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-[var(--foreground)]">Bản ghi của bạn · {(take.ms / 1000).toFixed(1)}s</span>
+                  <button
+                    type="button"
+                    className="rounded-full bg-[var(--primary)] px-3 py-1.5 font-semibold text-[var(--primary-foreground)]"
+                    onClick={() => playTurn(true)}
+                  >
+                    Nghe mẫu rồi nghe bạn
+                  </button>
+                </div>
+                <audio ref={takeRef} controls src={take.url} className="mt-2 w-full" />
+              </div>
+            )}
+            {micError && <p role="alert" className="mx-4 mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">{micError}</p>}
+          </article>
+
+          {/* controls — a bar at the bottom of the screen on phones */}
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border)] bg-[var(--background)] px-4 py-3 sm:static sm:border-0 sm:bg-transparent sm:p-0">
+            <div className="flex items-center justify-center gap-2 sm:gap-3">
+              <button type="button" onClick={prev} disabled={from === 0} aria-label="Câu trước (Shift+←)" title="Câu trước (Shift+←)" className={`${side} !flex-none !px-3`}>
+                <ShadowIcon name="prev" className="size-4" />
+              </button>
+              <button type="button" onClick={togglePlay} title="Space" className={side}>
+                <ShadowIcon name={playing ? "pause" : "play"} className="size-4" />
+                {playing ? "Dừng" : "Nghe mẫu"}
+              </button>
               <button
                 type="button"
-                onClick={() => goTurn(i)}
-                aria-current={inTurn ? "true" : undefined}
-                aria-label={`Câu ${i + 1}${done ? " — đã luyện" : ""}`}
-                className={`size-8 rounded-lg border text-xs tabular-nums transition ${
-                  inTurn
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                    : done
-                      ? "border-emerald-500/60 text-emerald-600 hover:bg-[var(--layer-hover)]"
-                      : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)]"
+                onClick={toggleRecording}
+                disabled={rec === "asking"}
+                title="Enter"
+                className={`flex flex-[1.4] items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold shadow-lg transition hover:opacity-90 disabled:opacity-60 sm:flex-none ${
+                  rec === "recording" ? "animate-pulse bg-red-600 text-white" : "bg-[var(--primary)] text-[var(--primary-foreground)]"
                 }`}
               >
-                {i + 1}
+                {rec === "recording" ? <span aria-hidden="true" className="size-3 rounded-sm bg-white" /> : <ShadowIcon name="mic" />}
+                {recLabel}
               </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      {/* the turn */}
-      <article className="mt-3 rounded-3xl border border-[var(--border)] bg-[var(--background-1)] p-5 shadow-sm sm:p-8">
-        <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-          <span>{from === to ? `Câu ${from + 1}` : `Câu ${from + 1}–${to + 1}`} / {segs.length}</span>
-          {isAudio && <span className="tabular-nums">{formatClock(segs[from].startMs ?? 0)} – {formatClock(segs[to].endMs ?? 0)}</span>}
-        </div>
-        <div className="mt-5 space-y-5 text-center">
-          {turn.map((s, k) => {
-            const kana = s.reading || (KANJI.test(s.text) ? "" : s.text);
-            return (
-              <div key={from + k}>
-                {prefs.hideText ? (
-                  <p className="select-none rounded-xl bg-[var(--layer-hover)] py-3 text-sm text-[var(--muted-foreground)]">Chữ đang ẩn — nghe và nói theo</p>
-                ) : (
-                  <p lang="ja" className="text-2xl font-semibold leading-[2.2] text-[var(--foreground)] sm:text-3xl">
-                    <SentenceFurigana key={s.text} text={s.text} reading={s.reading} />
-                  </p>
-                )}
-                {prefs.reading && kana && (
-                  <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-                    <span lang="ja">{kana}</span> · <i>{toRomaji(kana)}</i>
-                  </p>
-                )}
-                {prefs.translation && s.translation && <p className="mt-2 text-sm text-[var(--muted-foreground)]">{s.translation}</p>}
-              </div>
-            );
-          })}
-        </div>
-
-        {take && take.from === from && (
-          <div className="mt-6 rounded-2xl border border-[var(--border)] p-3 text-left">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-[var(--foreground)]">Bản ghi của bạn · {(take.ms / 1000).toFixed(1)}s</span>
-              <button type="button" className={chip(false)} onClick={() => playTurn(true)}>
-                ▶ Nghe mẫu rồi nghe bản ghi
+              <button type="button" onClick={next} title="Shift+→" className={side}>
+                {to < last ? "Tiếp" : "Xong"}
+                <ShadowIcon name="next" className="size-4" />
               </button>
             </div>
-            <audio ref={takeRef} controls src={take.url} className="mt-2 w-full" />
           </div>
-        )}
-        <p className="mt-4 text-center text-[11px] text-[var(--muted-foreground)]">
-          Bản ghi chỉ nằm trên máy bạn, không gửi lên máy chủ, và mất khi rời trang.
-        </p>
-        {micError && <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">{micError}</p>}
-      </article>
+          <p className="text-center text-[11px] text-[var(--muted-foreground)]">Bản ghi chỉ nằm trên máy bạn, không gửi lên máy chủ, và mất khi rời trang.</p>
 
-      {/* controls — a bar at the bottom of the screen on phones */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border)] bg-[var(--background)] px-4 py-3 sm:static sm:mt-4 sm:border-0 sm:bg-transparent sm:p-0">
-        <div className="mx-auto flex max-w-4xl items-center justify-center gap-2">
-          <button type="button" onClick={prev} disabled={from === 0} aria-label="Lượt trước (Shift+←)" className="rounded-xl border border-[var(--border)] px-3 py-3 text-sm disabled:opacity-40">
-            ←
-          </button>
-          <button type="button" onClick={togglePlay} className="flex-1 rounded-xl border border-[var(--border)] px-4 py-3 text-sm font-semibold sm:flex-none">
-            {playing ? "❚❚ Dừng" : "▶ Phát lại"}
-          </button>
-          <button
-            type="button"
-            onClick={toggleRecording}
-            disabled={rec === "asking"}
-            className={`flex-[1.4] rounded-xl px-4 py-3 text-sm font-semibold sm:flex-none ${
-              rec === "recording" ? "bg-red-600 text-white" : "bg-[var(--primary)] text-[var(--primary-foreground)]"
-            } disabled:opacity-60`}
-          >
-            {recLabel}
-          </button>
-          <button type="button" onClick={next} className="flex-1 rounded-xl border border-[var(--border)] px-4 py-3 text-sm font-semibold sm:flex-none">
-            {to < last ? "Tiếp →" : "Xong"}
-          </button>
-        </div>
-      </div>
-
-      {/* settings */}
-      <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] p-4 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="w-24 shrink-0 font-medium">Mỗi lượt</span>
-          {TURN_SIZES.map((n) => (
-            <button key={n} type="button" className={chip(prefs.turn === n)} onClick={() => updatePrefs({ turn: n })}>
-              {n} câu
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="w-24 shrink-0 font-medium">Tốc độ</span>
-          {SPEEDS.map((s) => (
-            <button key={s} type="button" className={chip(prefs.speed === s)} onClick={() => updatePrefs({ speed: s })}>
-              {s}×
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="w-24 shrink-0 font-medium">Hiển thị</span>
-          <button type="button" className={chip(prefs.hideText)} aria-pressed={prefs.hideText} onClick={() => updatePrefs({ hideText: !prefs.hideText })}>
-            Ẩn chữ
-          </button>
-          <button type="button" className={chip(prefs.reading)} aria-pressed={prefs.reading} onClick={() => updatePrefs({ reading: !prefs.reading })}>
-            Cách đọc
-          </button>
-          <button type="button" className={chip(prefs.translation)} aria-pressed={prefs.translation} onClick={() => updatePrefs({ translation: !prefs.translation })}>
-            Bản dịch
-          </button>
-          <button type="button" className={`${chip(showKeys)} ml-auto`} aria-pressed={showKeys} onClick={() => setShowKeys((v) => !v)}>
-            Phím tắt (?)
-          </button>
-        </div>
-        {showKeys && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-[var(--layer-hover)] p-3">
-            {SHORTCUTS.map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt><kbd className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[11px]">{k}</kbd></dt>
-                <dd className="text-[var(--muted-foreground)]">{v}</dd>
+          {/* settings */}
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs text-[var(--muted-foreground)]">
+            <div className="flex items-center gap-2">
+              <span>Số câu mỗi lượt</span>
+              <div role="group" aria-label="Số câu mỗi lượt" className={group}>
+                {TURN_SIZES.map((n) => (
+                  <button key={n} type="button" className={chip(prefs.turn === n)} aria-pressed={prefs.turn === n} onClick={() => updatePrefs({ turn: n })}>
+                    {n}
+                  </button>
+                ))}
               </div>
-            ))}
-          </dl>
-        )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span>Tốc độ</span>
+              <div role="group" aria-label="Tốc độ" className={group}>
+                {SPEEDS.map((s) => (
+                  <button key={s} type="button" className={chip(prefs.speed === s)} aria-pressed={prefs.speed === s} onClick={() => updatePrefs({ speed: s })}>
+                    {s}×
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button type="button" className={chip(showKeys)} aria-pressed={showKeys} onClick={() => setShowKeys((v) => !v)}>
+              Phím tắt (?)
+            </button>
+          </div>
+          {showKeys && (
+            <dl className="mx-auto grid w-fit grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4 text-xs">
+              {SHORTCUTS.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt><kbd className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[11px]">{k}</kbd></dt>
+                  <dd className="text-[var(--muted-foreground)]">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
       </div>
-
-      {isAudio && (
-        <audio
-          ref={audioRef}
-          src={`/api/exam-audio/${lesson.source.assetId}`}
-          preload="metadata"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={sampleEnded}
-        />
-      )}
     </main>
   );
 }

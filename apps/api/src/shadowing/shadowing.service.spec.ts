@@ -44,11 +44,13 @@ describe("publishProblems", () => {
   it("accepts an own audio lesson with timed sentences", () => {
     expect(publishProblems({ source: { kind: "audio", rights: "own", assetId: "x" }, segments: timed })).toEqual([]);
   });
-  it("refuses reference rights, YouTube (Q-22), a missing file and an empty lesson", () => {
+  it("refuses reference rights, YouTube without an id or embed rights, a missing file and an empty lesson", () => {
     expect(publishProblems({ source: { kind: "tts", rights: "reference" }, segments: [{ text: "あ" }] })).toEqual([
       expect.stringContaining("reference"),
     ]);
-    expect(publishProblems({ source: { kind: "youtube", rights: "embed" }, segments: timed })).toEqual([expect.stringContaining("Q-22")]);
+    expect(publishProblems({ source: { kind: "youtube", rights: "embed", youtubeId: "dQw4w9WgXcQ" }, segments: timed })).toEqual([]);
+    expect(publishProblems({ source: { kind: "youtube", rights: "embed" }, segments: timed })).toEqual([expect.stringContaining("link YouTube")]);
+    expect(publishProblems({ source: { kind: "youtube", rights: "own", youtubeId: "dQw4w9WgXcQ" }, segments: timed })).toEqual([expect.stringContaining("embed")]);
     expect(publishProblems({ source: { kind: "audio", rights: "embed" }, segments: [] })).toEqual([
       "Bài chưa có câu nào",
       "Chưa chọn file âm thanh",
@@ -69,7 +71,7 @@ describe("ShadowingService — learner visibility", () => {
       findOne: vi.fn(() => chain(found)),
     };
     const progress = { find: vi.fn(() => chain([])), updateOne: vi.fn(() => ({ exec: async () => ({}) })) };
-    const svc = new ShadowingService(lessons as never, progress as never, {} as never, {} as never);
+    const svc = new ShadowingService(lessons as never, progress as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, { findById: () => ({ lean: () => ({ exec: async () => null }) }) } as never);
     return { svc, lessons, progress };
   }
   const user = new Types.ObjectId().toString();
@@ -79,7 +81,7 @@ describe("ShadowingService — learner visibility", () => {
     const { svc, lessons } = setup(null);
     await svc.list(user, { level: "N4", tag: " Daily " });
     expect(lessons.find).toHaveBeenCalledWith(
-      { status: "published", "source.rights": { $ne: "reference" }, level: "N4", tags: "daily" },
+      { status: "published", "source.rights": { $ne: "reference" }, visibility: { $ne: "private" }, level: "N4", tags: "daily" },
       expect.not.objectContaining({ segments: 1 }),
     );
   });
@@ -87,7 +89,18 @@ describe("ShadowingService — learner visibility", () => {
   it("404s a lesson that is a draft / reference (the filter finds nothing)", async () => {
     const { svc, lessons } = setup(null);
     await expect(svc.get(user, id)).rejects.toThrow(/Không tìm thấy/);
-    expect(lessons.findOne.mock.calls[0][0]).toMatchObject({ status: "published", "source.rights": { $ne: "reference" } });
+    // Either a published library lesson or the caller's own video.
+    expect(lessons.findOne.mock.calls[0][0]).toMatchObject({
+      $or: [{ status: "published", "source.rights": { $ne: "reference" } }, { visibility: "private", owner: new Types.ObjectId(user) }],
+    });
+  });
+
+  it("403s a library lesson above the caller's plan, and opens the caller's own video", async () => {
+    const paid = setup({ _id: new Types.ObjectId(), minPlan: "PRO", visibility: "public", segmentCount: 1 });
+    await expect(paid.svc.get(user, id)).rejects.toThrow(/gói PRO/);
+    await expect(paid.svc.chunks(user, id)).rejects.toThrow(/gói PRO/);
+    const own = setup({ _id: new Types.ObjectId(), minPlan: "PRO", visibility: "private", segmentCount: 1 });
+    await expect(own.svc.get(user, id)).resolves.toMatchObject({ visibility: "private" });
   });
 
   it("refuses to save progress in a lesson learners cannot see", async () => {

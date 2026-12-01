@@ -1,5 +1,7 @@
+import { PLANS } from "../../entitlements/schemas/feature-config.schema.js";
+import { SHADOWING_TOPICS, VISIBILITIES } from "../catalog.js";
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { HydratedDocument } from "mongoose";
+import { HydratedDocument, Types } from "mongoose";
 
 export const SHADOWING_LEVELS = ["N5", "N4", "N3", "N2", "N1"] as const;
 export const SOURCE_KINDS = ["tts", "audio", "youtube"] as const;
@@ -41,7 +43,7 @@ export class ShadowingSource {
   @Prop({ type: String })
   assetId?: string;
 
-  /** `youtube` (waits for Q-22): the embed id only — nothing is downloaded. */
+  /** `youtube` (NP-708, Q-S1): the embed id only — nothing is downloaded. */
   @Prop({ type: String })
   youtubeId?: string;
 
@@ -76,6 +78,24 @@ export class ShadowingLesson {
 
   @Prop({ type: [String], default: [] })
   tags: string[];
+
+  @Prop({ type: String, enum: SHADOWING_TOPICS, default: "other" })
+  topic: (typeof SHADOWING_TOPICS)[number];
+
+  /** Lowest plan that may open a public lesson. */
+  @Prop({ type: String, enum: PLANS, default: "FREE" })
+  minPlan: (typeof PLANS)[number];
+
+  /** `private` = a learner's own video, seen by its `owner` only. */
+  @Prop({ type: String, enum: VISIBILITIES, default: "public" })
+  visibility: (typeof VISIBILITIES)[number];
+
+  @Prop({ type: Types.ObjectId, ref: "User" })
+  owner?: Types.ObjectId;
+
+  /** The AI transcript job of a learner's video. */
+  @Prop({ type: Object })
+  ai?: { state: "processing" | "ready" | "failed"; error?: string; reservationId?: string; startedAt?: Date; done?: number; total?: number };
 
   @Prop({ type: ShadowingSourceSchema, required: true })
   source: ShadowingSource;
@@ -113,3 +133,4 @@ export type ShadowingLessonDocument = HydratedDocument<ShadowingLesson>;
 export const ShadowingLessonSchema = SchemaFactory.createForClass(ShadowingLesson);
 // Learner catalogue: published lessons of a level, newest first.
 ShadowingLessonSchema.index({ status: 1, level: 1, publishedAt: -1 });
+ShadowingLessonSchema.index({ visibility: 1, owner: 1 });

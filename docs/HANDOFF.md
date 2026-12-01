@@ -4,6 +4,16 @@
 
 ---
 
+## Ôn tập SRS tách theo phần (01/12/2026, đã commit)
+
+- Commit này gom cả Super Goi, Shadowing (kho video, playlist, luyện nói) và ui-kit — các ghi chú "chưa commit" của những mục đó bên dưới đã cũ. Plan P12 và NP-12xx **chưa** commit.
+
+- **Lỗi:** `/learn/vocab/review` gọi `queue/all` không lọc nên gộp cả thẻ Kanji và ngữ pháp.
+- **Sửa (chỉ UI):** `study-session.tsx` chế độ ôn gửi `pillar=vocab|grammar|kanji` (API đã hỗ trợ); tiêu đề, trạng thái trống và link học/ôn đi đúng phần; `exercises-console.tsx` lấy `exercise-priority?pillar=vocab`.
+- **Chưa kiểm:** chưa bấm thử trên trình duyệt.
+
+---
+
 ## Từ vựng Super Goi: giáo trình + chuyên ngành → bộ thẻ chung (30/11/2026)
 
 - **Đã làm:** `pnpm -C apps/api goi:import` (dry run; `--write`, `--only <tiền tố systemKey>`, `--publish`). Mỗi bài/Unit/ngành = 1 bộ thẻ chung `systemKey` `book:…` / `industry:…`; chạy lại chỉ thêm phần thiếu (khớp tag `goi:<id nguồn>`), không ghi đè sửa tay. Parser: `apps/api/src/content/goi-source.ts` (chỉ đọc JSON, không chạy JS tải về); cache `apps/api/data/goi/` (gitignore).
@@ -13,6 +23,29 @@
 - **Còn lại:** chưa xem UI trên trình duyệt (bộ DRAFT chưa hiện với người học). Chủ sản phẩm chốt **giữ nháp** (01/12/2026) — không publish khi chưa được yêu cầu. **Bản quyền:** nghĩa/ví dụ do Minh Dokkai biên soạn, chưa thấy giấy phép cho dùng lại — nên xin phép trước khi publish (`docs/legal-vietnam-and-terms.md` §2).
 
 ---
+
+## Plan tạo khác biệt P12: Hán Việt · bài thử công khai · video vừa sức (01/12/2026, chỉ tài liệu, **chưa commit**)
+
+- Chủ sản phẩm duyệt 3 ý tưởng → [plans/plan-differentiation.md](./plans/plan-differentiation.md), `NP-1201`…`NP-1208` (đã thêm vào TICKETS và issues/README). Chưa viết code, chưa đăng GitHub Issues.
+- Số đo từ `GET /kanji` (2.136 chữ): quy tắc Hán Việt → âm on đúng cao (bảng + mức nền ở plan §2). Từ ghép chỉ có 68/5.747 từ có nghĩa Việt nên cần bộ từ duyệt tay (NP-1203) trước bài thử công khai.
+- Chờ quyết định D-1…D-3 (plan §5). Bắt đầu được ngay: NP-1201.
+
+---
+
+## Shadowing video — chưa commit (30/11/2026)
+
+- Playlist: collection `shadowing_playlists` (private của người học ≤ 20, mỗi cái ≤ 100 video; public do content admin), API `shadowing/playlists…` (`shadowing-playlist.*`), xoá tài khoản xoá playlist riêng; UI `/learn/shadowing/playlists[/id]`, nút "Playlist" trên bài, `?list=` hiện thanh bài trước/sau. ui-kit 89 mục; test shadowing + users 71 qua. Đã thử trên Chrome: tạo từ bài, mở, học theo playlist, xoá. Admin tạo playlist cộng đồng bằng nút "+ Playlist cộng đồng" và bật/tắt công khai trên trang playlist (đã thử: tạo, ẩn, xoá). Chưa thử: tài khoản Free xem playlist cộng đồng, đổi thứ tự trên UI (cần ≥ 2 video), điện thoại. Chưa tự chuyển video khi hết bài.
+
+- Popup tiến độ "Tạo transcript bằng AI" (giống đọc PDF): `lib/transcript-jobs.ts` (lượt chép của admin sống ở trình duyệt, qua trang được, tải lại thì mất), `transcript-job-card.tsx`, `transcript-tracker.tsx` gắn ở layout gốc; video của người học báo `progress {done,total}` từ `ai.done/total`, không có nút dừng (tránh hoàn lượt khi AI đã chạy). ui-kit 83 mục, test shadowing 42 qua. Đã thử thật phía admin (4/5 đoạn, dừng, 156 câu vào bảng, không lưu); chưa thử popup phía "Video của tôi".
+
+- Màn "Luyện nói" làm lại (user không hiểu hàng nút 1–5): `shadowing-coach.tsx` có `PracticeCoach` (5 bước kèm giải thích, nút sang bước tiếp) và `SentenceNavigator` (thay dải 316 nút); 2 mục ui-kit mới (81 mục, ui-kit:check qua). Đã xem trên Chrome desktop; chưa thử khổ điện thoại, nền sáng, ghi âm thật.
+
+- **Kho video, phân loại, quyền theo gói, video riêng (30/11 chiều, NP-708/709):**
+  - Bài có `topic` (10 chủ đề cố định, `shadowing/catalog.ts`), `minPlan` (FREE/PRO/VIP), `visibility` (`public`/`private` + `owner`). Mọi route học kiểm gói và chủ sở hữu (`lessonFor`).
+  - AI chép lời: gửi link YouTube cho Gemini (`AiExampleService.transcribeYoutube`), mỗi lượt ≤ 5 phút, không tải media. Admin: nút "Tạo transcript bằng AI". Mốc lệch khoảng 1 giây.
+  - Video của tôi (`/learn/shadowing/mine`, `shadowing-mine.service.ts`): hạn mức `shadowing-transcript` (tạo sẵn 1 video/tháng cho cả FREE/PRO/VIP, sửa ở "Hạn mức & gói"), ≤ 10 phút (server chỉ chép trong 10 phút đầu), tối đa 20 video; lỗi thì hoàn lượt; admin không tính lượt, không thấy video riêng; xoá tài khoản xoá video riêng.
+  - Giao diện kho video làm mới; 22 mục shadowing trong `/admin/ui-kit` (`ui-kit:check` xanh; còn 111 component khác của app chưa có tài liệu).
+- **Chưa kiểm:** tài khoản FREE thật (hết lượt 429, khoá theo gói), khổ điện thoại, nền sáng.
 
 ## Shadowing: chốt Q-S1…Q-S5 (30/11/2026, chỉ tài liệu, **chưa commit**)
 
@@ -409,6 +442,7 @@ Slice dọc đã dựng (tsc API + UI sạch, 3 test parser xanh, lint không l�
 - **UI** mới: `/learn/grammar` (browser: tab cấp + tìm + chủ đề), `/learn/grammar/[id]` (chi tiết + nút `SaveGrammarButton`), gateway `/api/grammar/[[...route]]` (public), gạch "Ngữ pháp" vào `/learn`.
 - **NP-1004 được user cho phép crawl/lưu DB** (27/11/2026). Đã thêm `apps/api/scripts/import-grammar-superhonki.mjs` + script `grammar:import`; cache tại `apps/api/data/grammar/superhonki/` (gitignored). Dry-run đã crawl đủ **N5 99 + N4 94 + N3 143 + N2 149 + N1 145 = 630**. Lệnh ghi DB là `node apps/api/scripts/import-grammar-superhonki.mjs --write`; script upsert collection `grammarpoints`, DRAFT khi insert, giữ status cũ khi re-import. Đã sửa conflict `tags` (không còn ghi cả `$set` và `$setOnInsert`) và MongoDB parallel-array index (theme/context index tách riêng); cần build/restart API để Mongoose tạo index mới trước khi chạy lại import.
 - **Còn làm (theo ticket):** NP-1006 cần chạy `--write` được cấp quyền + admin preview/commit; NP-1009/1010 UI flashcard học theo queue FSRS (hiện mới là xem/lưu, chưa có màn lật thẻ riêng cho ngữ pháp); NP-1011 bài tập; NP-1012 console admin + audit. Chưa đụng issue GitHub.
+- **Bổ sung mẫu Minna còn thiếu (30/11):** đối chiếu DB với bản Super Honki trong cache (khớp 630/630 ở cấp, tên, nghĩa, bài, số ví dụ) và tên bài trên vnjpclub.com/minna-no-nihongo. `apps/api/scripts/seed-grammar-minna-gaps.mjs` (`--write`, chạy lại không ghi đè) đã thêm 8 mẫu DRAFT `sourceProvider: nihongopath` (bài 5, 24, 26, 33, 35, 42, 49) và gắn `n4-078` vào bài 26 (đặt `editedAt` nên importer bỏ qua bản ghi này; backup `apps/api/data/grammar/backup-minna-gaps-*.ejson`). Chờ chủ sản phẩm duyệt rồi publish; chưa xem trên trình duyệt. Đã sửa furigana thứ trong tuần `…曜日[…ようひ]` → `…ようび` ở 14 mẫu (7 PUBLISHED) và 2 flashcard ngữ pháp N5 (37 chỗ); 14 mẫu được đặt `editedAt` nên importer bỏ qua; backup `apps/api/data/grammar/backup-furigana-*.ejson`. File cache nguồn giữ nguyên. `出発日[しゅっぱつひ]` → `しゅっぱつび` ở `n3-095` (DRAFT) cũng đã sửa theo cùng cách.
 
 ---
 
