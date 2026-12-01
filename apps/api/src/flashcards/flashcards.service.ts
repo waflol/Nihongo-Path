@@ -132,6 +132,19 @@ export interface CardWriteInput {
 }
 
 /**
+ * Textbook-lesson and industry decks (`book:…`, `industry:…`) come after every
+ * other deck, oldest first (= lesson order), so they never become the default
+ * deck of a study screen just for being many and new.
+ */
+export function catalogDecksLast<T extends { systemKey?: string; _id: unknown }>(decks: T[]): T[] {
+  const isCatalog = (d: T) => /^(book|industry):/.test(d.systemKey ?? "");
+  return [
+    ...decks.filter((d) => !isCatalog(d)),
+    ...decks.filter(isCatalog).sort((a, b) => String(a._id).localeCompare(String(b._id))),
+  ];
+}
+
+/**
  * The deck shape the API returns to clients: the deck's own fields plus the
  * card count. A **plain object** (not a Mongoose document) — the UI only
  * reads these fields, and spreading a document would drop its prototype
@@ -317,7 +330,7 @@ export class FlashcardsService implements OnModuleInit {
         .sort({ _id: -1 })
         .exec(),
     ]);
-    const decks = [...personal, ...shared];
+    const decks = [...personal, ...catalogDecksLast(shared)];
 
     const counts = await this.card
       .aggregate([
@@ -890,7 +903,7 @@ export class FlashcardsService implements OnModuleInit {
       ])
       .exec();
     const byDeck = new Map(counts.map((c) => [String(c._id), c.cardCount]));
-    return shared.map((d) => this.toDeckView(d, byDeck.get(String(d._id)) ?? 0));
+    return catalogDecksLast(shared).map((d) => this.toDeckView(d, byDeck.get(String(d._id)) ?? 0));
   }
 
   /** Map a deck document to the plain `DeckView` the API returns. */

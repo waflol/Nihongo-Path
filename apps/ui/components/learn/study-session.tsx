@@ -1,6 +1,7 @@
 "use client";
 
 import { deckPillar } from "./pillar-nav";
+import { DeckOptions } from "./deck-options";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -102,6 +103,7 @@ interface DeckRef {
   title: string;
   shared: boolean;
   systemKey?: string;
+  category?: string;
 }
 
 /** "kanji:N5" → 0 … "kanji:N1" → 4; personal decks after them. */
@@ -778,12 +780,7 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
               >
                 {mode === "review" && <option value={ALL_DECKS._id}>{ALL_DECKS.title}</option>}
                 {kind === "KANJI" && <option value="families">{familyDeck(familyParam ?? "all").title}</option>}
-                {decks.map((d) => (
-                  <option key={d._id} value={d._id}>
-                    {d.title}
-                    {d.shared ? " (chung)" : ""}
-                  </option>
-                ))}
+                <DeckOptions decks={decks} label={(d) => `${d.title}${d.shared ? " (chung)" : ""}`} />
               </select>
               {mode === "learn" && kind !== "KANJI" && (
                 <label className="ml-2 flex items-center gap-1 whitespace-nowrap text-xs text-[var(--muted-foreground)]" title="Chỉ học các thẻ từ STT này trở đi">

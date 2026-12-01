@@ -4,6 +4,16 @@
 
 ---
 
+## Từ vựng Super Goi: giáo trình + chuyên ngành → bộ thẻ chung (30/11/2026)
+
+- **Đã làm:** `pnpm -C apps/api goi:import` (dry run; `--write`, `--only <tiền tố systemKey>`, `--publish`). Mỗi bài/Unit/ngành = 1 bộ thẻ chung `systemKey` `book:…` / `industry:…`; chạy lại chỉ thêm phần thiếu (khớp tag `goi:<id nguồn>`), không ghi đè sửa tay. Parser: `apps/api/src/content/goi-source.ts` (chỉ đọc JSON, không chạy JS tải về); cache `apps/api/data/goi/` (gitignore).
+- **UI:** `/learn/vocab` gom bộ danh mục thành 2 mục thu gọn "Theo giáo trình" / "Theo chuyên ngành" (`deck-catalog.tsx`, đếm mới/đến hạn khi mở nhóm); ô chọn bộ dùng `optgroup` (`deck-options.tsx`); Bài tập "Tất cả bộ thẻ" chỉ tải bộ danh mục có từ học hôm nay/đến hạn; API xếp bộ danh mục sau cùng (`catalogDecksLast`).
+- **Dữ liệu:** đã ghi vào Atlas **105 bộ, 7.149 thẻ, tất cả DRAFT** (Minna 50 bài, Mimikara N3/N2/N1 45 phần, 10 ngành). Chạy lần 2 thêm 0. Data+index sau nhập ≈ 447 MB (trong đó `requestlogs` ≈ 273 MB) — nếu cụm là gói 512 MB thì cần dọn log.
+- **Đã chạy:** 87 test (`src/flashcards`, `src/srs`, `goi-source`); watcher API 0 lỗi; tsc riêng file UI sửa sạch; eslint chỉ còn 2 lỗi + 1 cảnh báo ở dòng không đụng tới trong `study-session.tsx` / `exercises-console.tsx`.
+- **Còn lại:** chưa xem UI trên trình duyệt (bộ DRAFT chưa hiện với người học). Chủ sản phẩm chốt **giữ nháp** (01/12/2026) — không publish khi chưa được yêu cầu. **Bản quyền:** nghĩa/ví dụ do Minh Dokkai biên soạn, chưa thấy giấy phép cho dùng lại — nên xin phép trước khi publish (`docs/legal-vietnam-and-terms.md` §2).
+
+---
+
 ## Shadowing: chốt Q-S1…Q-S5 (30/11/2026, chỉ tài liệu, **chưa commit**)
 
 - Chủ sản phẩm chốt 5 câu hỏi Shadowing (`Q-S1`…`Q-S5`):

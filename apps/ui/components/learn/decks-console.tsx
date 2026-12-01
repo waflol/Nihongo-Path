@@ -1,6 +1,8 @@
 "use client";
 
 import { deckPillar } from "./pillar-nav";
+import { DeckCatalog } from "./deck-catalog";
+import { isCatalogDeck } from "@/lib/deck-catalog";
 
 import { fetchShared } from "@/lib/inflight-fetch";
 import Link from "next/link";
@@ -33,6 +35,7 @@ interface Deck {
   shared: boolean;
   level?: string;
   category?: string;
+  systemKey?: string;
   status: string;
   cardCount: number;
   examples?: DeckExamples | null;
@@ -104,7 +107,8 @@ export function DecksConsole() {
       // Progress is a second call scoped to the caller's OWN decks (P3-UI-03
       // "hiển thị số thẻ mới/đến hạn"). A failure here must not blank the
       // deck list — progress cells simply show "—".
-      const ids = list.map((d) => d._id);
+      // Textbook / industry decks load their own counts when opened.
+      const ids = list.filter((d) => !isCatalogDeck(d)).map((d) => d._id);
       if (ids.length > 0) {
         const progRes = await fetch(
           `/api/srs/decks-progress?deckIds=${encodeURIComponent(ids.join(","))}`,
@@ -198,6 +202,8 @@ export function DecksConsole() {
 
 
 
+  const ownList = decks.filter((d) => !isCatalogDeck(d));
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <ConfirmDialog
@@ -260,7 +266,7 @@ export function DecksConsole() {
               placeholder="Từ vựng, Kanji…"
             />
             <datalist id="deck-category-list">
-              {deckCategories(decks).map(([c]) => (
+              {deckCategories(ownList).map(([c]) => (
                 <option key={c} value={c} />
               ))}
             </datalist>
@@ -275,7 +281,7 @@ export function DecksConsole() {
         </div>
       </form>
 
-      <CategoryFilter decks={decks} value={catFilter} onChange={setCatFilter} />
+      <CategoryFilter decks={ownList} value={catFilter} onChange={setCatFilter} />
 
       {/* Deck list */}
       <div className="mt-6 space-y-3">
@@ -284,7 +290,7 @@ export function DecksConsole() {
             Đang tải…
           </p>
         )}
-        {!loading && decks.length === 0 && (
+        {!loading && ownList.length === 0 && (
           <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
             Chưa có bộ thẻ nào. Tạo bộ đầu tiên phía trên hoặc nhập hàng
             loạt{" "}
@@ -297,7 +303,7 @@ export function DecksConsole() {
             .
           </p>
         )}
-        {decks
+        {ownList
           .filter((d) => !catFilter || d.category === catFilter)
           .map((deck) => {
           const mine = !deck.shared;
@@ -437,6 +443,8 @@ export function DecksConsole() {
           );
         })}
       </div>
+
+      <DeckCatalog decks={decks.filter(isCatalogDeck)} />
     </div>
   );
 }

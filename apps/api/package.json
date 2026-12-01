@@ -19,6 +19,7 @@
     "tatoeba:import": "node scripts/import-tatoeba.mjs",
     "kanji:import": "node scripts/import-kanji.mjs",
     "grammar:import": "node scripts/import-grammar-superhonki.mjs",
+    "goi:import": "node scripts/import-goi-superhonki.mjs",
     "grammar:catalog": "node scripts/seed-grammar-catalog.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",

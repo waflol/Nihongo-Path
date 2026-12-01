@@ -2,6 +2,8 @@
 
 import { JaMarkup } from "@/components/learn/furigana";
 import { deckPillar } from "./pillar-nav";
+import { DeckOptions } from "./deck-options";
+import { isCatalogDeck } from "@/lib/deck-catalog";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -44,6 +46,8 @@ interface DeckRef {
   _id: string;
   title: string;
   shared: boolean;
+  systemKey?: string;
+  category?: string;
 }
 
 type DeckCard = ExerciseCard;
@@ -230,7 +234,12 @@ export function ExercisesConsole({ variant = "exercises" }: { variant?: "exercis
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const sources = deck._id === ALL_DECKS._id ? decks : [deck];
+      // "All decks" skips textbook / industry decks the learner has no word to drill in:
+      // there are about a hundred, each one a request.
+      const sources =
+        deck._id === ALL_DECKS._id
+          ? decks.filter((d) => !isCatalogDeck(d) || priority[d._id])
+          : [deck];
       const responses = await Promise.all(
         sources.map((d) =>
           fetch(`/api/flashcards/decks/${d._id}/cards?limit=5000`, { cache: "no-store" }).catch(() => null),
@@ -264,7 +273,7 @@ export function ExercisesConsole({ variant = "exercises" }: { variant?: "exercis
     return () => {
       cancelled = true;
     };
-  }, [deck, decks]);
+  }, [deck, decks, priority]);
 
   // "Gõ đáp án": reading mode only drills kanji cards (with a hiragana reading to type);
   // meaning mode drills every card. Shuffled, then re-ordered by priority.
@@ -552,11 +561,7 @@ export function ExercisesConsole({ variant = "exercises" }: { variant?: "exercis
                 className="ml-1 min-w-0 max-w-full flex-1 truncate rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-sm text-[var(--foreground)]"
               >
                 {decks.length > 1 && <option value={ALL_DECKS._id}>{ALL_DECKS.title}</option>}
-                {decks.map((d) => (
-                  <option key={d._id} value={d._id}>
-                    {d.title}
-                  </option>
-                ))}
+                <DeckOptions decks={decks} />
               </select>
             </label>
           )}
