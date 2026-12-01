@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useExamLevel } from "@/components/learn/use-exam-level";
 import { FeaturedLesson, LessonCard } from "@/components/learn/shadowing-lesson-card";
-import { LibraryTabs } from "@/components/learn/shadowing-library-tabs";
-import { SHADOWING_LEVELS, SHADOWING_TOPICS, type LearnerLesson } from "@/components/learn/shadowing-types";
+import { PlaylistCard } from "@/components/learn/shadowing-playlist-card";
+import { SHADOWING_LEVELS, SHADOWING_TOPICS, type LearnerLesson, type Playlist } from "@/components/learn/shadowing-types";
 import { CardSkeletons, FilterChips, ShadowIcon } from "@/components/learn/shadowing-ui";
 
 const ALL = "";
@@ -13,10 +13,9 @@ const ALL = "";
 const fold = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 
 /**
- * `/learn/shadowing` (NP-703, plan-shadowing §4.3): the video library — where
- * to carry on, then every published video filtered by level (default: the
- * learner's target), topic and a title search, plus the generated lesson from
- * the learner's own card examples.
+ * `/community` (NP-703, plan-shadowing §4.3): everything shared with learners —
+ * the admins' playlists, then every published video filtered by level (default:
+ * the learner's target), topic and a title search.
  */
 export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null }) {
   const [examLevel] = useExamLevel(accountLevel);
@@ -24,7 +23,7 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
   const [topic, setTopic] = useState(ALL);
   const [search, setSearch] = useState("");
   const [lessons, setLessons] = useState<LearnerLesson[] | null>(null);
-  const [recent, setRecent] = useState<LearnerLesson[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // The learner's target level, unless nothing is published at it yet.
@@ -48,9 +47,9 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
   }, [attempt]);
 
   useEffect(() => {
-    fetch("/api/shadowing/recent", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((list: LearnerLesson[]) => setRecent(Array.isArray(list) ? list : []))
+    fetch("/api/shadowing/playlists", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { public?: Playlist[] } | null) => setPlaylists((data?.public ?? []).filter((p) => p.count > 0)))
       .catch(() => undefined);
   }, []);
 
@@ -69,7 +68,8 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
     ? (lessons ?? []).filter((l) => fold(`${l.title} ${l.description ?? ""} ${l.tags.join(" ")}`).includes(query))
     : ofLevel.filter((l) => !topic || (l.topic ?? "other") === topic);
 
-  const featured = recent[0] ?? lessons?.find((l) => !l.locked);
+  // The newest video this learner can open.
+  const featured = lessons?.find((l) => !l.locked);
 
   const pickLevel = (value: string) => {
     setPicked(value);
@@ -80,10 +80,7 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/learn" className="inline-flex items-center gap-1.5 text-sm text-[var(--muted-foreground)] hover:text-[var(--primary)]">
-            <ShadowIcon name="back" className="size-4" />
-            Khu học tập
-          </Link>
+          <p className="text-xs font-bold uppercase tracking-widest text-[var(--primary)]">Cộng đồng</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-4xl">
             Nghe và nói theo <span className="text-[var(--primary)]">シャドーイング</span>
           </h1>
@@ -91,20 +88,22 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
             Học từ video thật: nghe từng câu, bấm từ để tra, xem sơ đồ ngữ pháp, chép chính tả rồi nói theo.
           </p>
         </div>
-        <LibraryTabs current="library" />
+        <Link href="/learn/shadowing" className="rounded-full border border-[var(--border)] bg-[var(--background-1)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--primary)]">
+          Video tôi đang học →
+        </Link>
       </div>
 
       {featured && !query && (
-        <section aria-label="Học tiếp" className="mt-8">
-          <FeaturedLesson lesson={featured} eyebrow={recent[0] ? "Tiếp tục học" : "Gợi ý cho bạn"} />
+        <section aria-label="Mới nhất" className="mt-8">
+          <FeaturedLesson lesson={featured} eyebrow="Mới trong cộng đồng" />
         </section>
       )}
-      {recent.length > 1 && !query && (
-        <section className="mt-8">
-          <h2 className="mb-3 text-lg font-bold text-[var(--foreground)]">Đang học dở</h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {recent.slice(1, 4).map((l) => (
-              <LessonCard key={l._id} lesson={l} />
+      {playlists.length > 0 && !query && (
+        <section className="mt-10">
+          <h2 className="text-lg font-bold text-[var(--foreground)]">Playlist chọn sẵn</h2>
+          <div className="mt-3 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {playlists.map((p) => (
+              <PlaylistCard key={p._id} playlist={p} />
             ))}
           </div>
         </section>
@@ -112,7 +111,7 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
 
       <section className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-[var(--foreground)]">Kho video</h2>
+          <h2 className="text-lg font-bold text-[var(--foreground)]">Tất cả video</h2>
           <label className="flex w-full items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background-1)] px-4 py-2 text-[var(--muted-foreground)] focus-within:border-[var(--primary)] sm:w-72">
             <ShadowIcon name="search" className="size-4" />
             <input
@@ -174,19 +173,6 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
         </div>
       </section>
 
-      <Link
-        href="/learn/shadowing/cards"
-        className="mt-8 flex flex-wrap items-center gap-4 rounded-3xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] p-5 transition hover:border-[var(--primary)]"
-      >
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)]">
-          <ShadowIcon name="mic" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-[var(--foreground)]">Câu ví dụ từ thẻ của tôi</span>
-          <span className="block text-sm text-[var(--muted-foreground)]">Luyện nói theo các câu ví dụ trong bộ thẻ từ vựng, bằng giọng đọc của trình duyệt.</span>
-        </span>
-        <span className="text-sm font-semibold text-[var(--primary)]">Luyện ngay →</span>
-      </Link>
     </main>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type MouseEvent, type ReactNode } from "react";
+import { ShadowingAdminTabs } from "@/components/admin/shadowing-admin-tabs";
 import { PracticeCoach, SentenceNavigator } from "@/components/learn/shadowing-coach";
 import { ShadowingHeader } from "@/components/learn/shadowing-header";
 import { FeaturedLesson, LessonCard, LessonFace } from "@/components/learn/shadowing-lesson-card";
@@ -13,6 +14,7 @@ import { TranscriptJobCard } from "@/components/transcript-job-card";
 import { PlaylistBar } from "@/components/learn/shadowing-playlist-bar";
 import { PlaylistCard } from "@/components/learn/shadowing-playlist-card";
 import { PlaylistRow } from "@/components/learn/shadowing-playlist-row";
+import { PracticeStats } from "@/components/learn/shadowing-stats";
 import { CardSkeletons, FilterChips, ProgressLine, SHADOW_ICON_NAMES, ShadowIcon } from "@/components/learn/shadowing-ui";
 
 /* Demos of the shadowing components: fixed sample data, no fetch, links do not navigate. */
@@ -118,6 +120,7 @@ export const SHADOWING_DEMOS: Record<string, () => ReactNode> = {
       <PlaylistBar playlist={{ ...PLAYLIST, lessons: [{ ...SAMPLE, _id: "a" }, SAMPLE, { ...SAMPLE, _id: "b" }] }} lessonId="demo" mode="listen" />
     </Still>
   ),
+  "shadow-stats": () => <PracticeStats videos={12} sentences={340} finished={4} />,
   "shadow-practice-coach": () => <CoachDemo />,
   "shadow-sentence-navigator": () => <NavigatorDemo />,
   "shadow-progress": () => <ProgressLine done={12} total={40} label="Đã luyện 12/40 câu" />,
@@ -140,6 +143,7 @@ export const SHADOWING_DEMOS: Record<string, () => ReactNode> = {
       <LessonFace kind="tts" level="N5" topic="conversation" segmentCount={12} />
     </div>
   ),
+  "shadow-admin-tabs": () => <ShadowingAdminTabs current="lessons" />,
   "shadow-library-tabs": () => (
     <Still>
       <LibraryTabs current="library" />

@@ -16,9 +16,7 @@ export function AddToPlaylist({ lessonId }: { lessonId: string }) {
   const load = async () => {
     const res = await fetch(`/api/shadowing/playlists?lessonId=${lessonId}`, { cache: "no-store" }).catch(() => null);
     if (!res?.ok) return setError("Không tải được playlist.");
-    const data = (await res.json()) as { mine: Playlist[]; public: Playlist[] };
-    // Admins may also fill the public ones.
-    setLists([...data.mine, ...data.public.filter((p) => p.editable)]);
+    setLists(((await res.json()) as { mine: Playlist[] }).mine);
   };
 
   useEffect(() => {
@@ -80,7 +78,7 @@ export function AddToPlaylist({ lessonId }: { lessonId: string }) {
                     onChange={() => void send(`/api/shadowing/playlists/${p._id}/lessons/${lessonId}`, p.has ? "DELETE" : "POST")}
                   />
                   <span className="min-w-0 flex-1 truncate">{p.title}</span>
-                  <span className="text-[11px] text-[var(--muted-foreground)]">{p.visibility === "public" ? "Công khai" : `${p.count}`}</span>
+                  <span className="text-[11px] text-[var(--muted-foreground)]">{p.count}</span>
                 </label>
               </li>
             ))}

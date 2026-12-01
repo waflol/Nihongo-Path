@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-/** Shadowing lessons (NP-703): filter by level / topic, continue where you stopped. */
+/** My shadowing: continue where I stopped, recent videos and practice totals. */
 export default function ShadowingPage() {
   return (
     <Suspense fallback={<p className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-[var(--muted-foreground)]">Đang tải…</p>}>

@@ -10,6 +10,7 @@ import { AccentPicker, ThemeToggle } from "@/components/theme-toggle";
 const navLinks = [
   { href: "/", label: "Trang chủ" },
   { href: "/learn", label: "Khu học tập" },
+  { href: "/community", label: "Cộng đồng" },
 ];
 
 /**

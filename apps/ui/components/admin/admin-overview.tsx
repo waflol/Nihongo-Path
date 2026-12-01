@@ -39,6 +39,16 @@ export function AdminOverview() {
 
   const actions = [
     {
+      href: "/admin/shadowing/playlists",
+      title: "Playlist cộng đồng",
+      desc: "Chọn và sắp xếp video shadowing hiện ở trang Cộng đồng.",
+    },
+    {
+      href: "/admin/shadowing",
+      title: "Soạn bài shadowing",
+      desc: "Thêm video, tạo transcript, phân loại và xuất bản.",
+    },
+    {
       href: "/admin/decks",
       title: "Tạo bộ thẻ chung",
       desc: "Tạo bộ mới, thêm thẻ bằng tay (hiragana, từ loại, ví dụ, ảnh).",

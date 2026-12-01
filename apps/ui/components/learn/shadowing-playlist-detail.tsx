@@ -11,7 +11,7 @@ import { errorLines, type PlaylistDetail } from "@/components/learn/shadowing-ty
 const field = "w-full rounded-xl border border-[var(--border)] bg-[var(--layer-hover)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)]";
 const pill = "rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:border-[var(--primary)]";
 
-/** `/learn/shadowing/playlists/[id]`: the videos in order; the owner (or an admin) renames, reorders and removes. */
+/** `/learn/shadowing/playlists/[id]`: the videos in order; the owner renames, reorders and removes. */
 export function ShadowingPlaylistDetail({ id }: { id: string }) {
   const router = useRouter();
   const [data, setData] = useState<PlaylistDetail | null>(null);
@@ -44,17 +44,6 @@ export function ShadowingPlaylistDetail({ id }: { id: string }) {
     return !!res?.ok;
   };
 
-  const togglePublic = async () => {
-    if (!data) return;
-    const publish = data.visibility !== "public";
-    const ok = await confirm(
-      publish
-        ? { title: "Hiện cho cộng đồng?", message: `Mọi người dùng sẽ thấy "${data.title}" trong mục “Chọn sẵn cho bạn”.`, confirmLabel: "Công khai", cancelLabel: "Thôi", tone: "primary" }
-        : { title: "Ngừng công khai?", message: `Người khác sẽ không còn thấy "${data.title}". Playlist chuyển thành của riêng bạn.`, confirmLabel: "Ẩn khỏi cộng đồng", cancelLabel: "Giữ công khai", tone: "danger" },
-    );
-    if (ok) await change("", "PATCH", { public: publish });
-  };
-
   const remove = async () => {
     const ok = await confirm({ title: "Xoá playlist?", message: `Xoá "${data?.title}". Các video vẫn còn trong kho.`, confirmLabel: "Xoá playlist", cancelLabel: "Giữ lại", tone: "danger" });
     if (!ok) return;
@@ -62,6 +51,9 @@ export function ShadowingPlaylistDetail({ id }: { id: string }) {
     if (res?.ok) router.push("/learn/shadowing/playlists");
     else setError("Chưa xoá được playlist.");
   };
+
+  // Shared playlists are managed on the admin page.
+  const mayEdit = !!data?.editable && data.visibility === "private";
 
   const done = data?.lessons.filter((l) => l.progress && (l.progress.completedCount || l.progress.lastSegmentIdx + 1) >= l.segmentCount).length ?? 0;
   // Carry on at the first video not finished.
@@ -72,7 +64,9 @@ export function ShadowingPlaylistDetail({ id }: { id: string }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       {dialog}
-      <Link href="/learn/shadowing/playlists" className="text-sm text-[var(--muted-foreground)] hover:text-[var(--primary)]">← Playlist</Link>
+      <Link href={data?.visibility === "public" ? "/community" : "/learn/shadowing/playlists"} className="text-sm text-[var(--muted-foreground)] hover:text-[var(--primary)]">
+        ← {data?.visibility === "public" ? "Cộng đồng" : "Playlist"}
+      </Link>
       {error && <p role="alert" className="mt-4 rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
       {!data && !error && <p className="py-12 text-center text-sm text-[var(--muted-foreground)]">Đang tải…</p>}
       {data && (
@@ -99,7 +93,6 @@ export function ShadowingPlaylistDetail({ id }: { id: string }) {
                 <h1 className="mt-1 text-2xl font-bold text-[var(--foreground)]">{data.title}</h1>
                 {data.description && <p className="mt-1 text-sm text-[var(--muted-foreground)]">{data.description}</p>}
                 <p className="mt-2 text-xs text-[var(--muted-foreground)]">{data.count} video · đã học xong {done}</p>
-                {data.visibility === "public" && data.count === 0 && <p className="mt-2 text-xs text-amber-500">Người khác chỉ thấy playlist này khi đã có video.</p>}
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   {start && (
                     <Link href={`/learn/shadowing/${start._id}?list=${data._id}`} className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] shadow">
@@ -107,12 +100,10 @@ export function ShadowingPlaylistDetail({ id }: { id: string }) {
                       {done > 0 ? "Học tiếp" : "Bắt đầu học"}
                     </Link>
                   )}
-                  {data.canPublish && (
-                    <button type="button" className={pill} disabled={busy} onClick={() => void togglePublic()}>
-                      {data.visibility === "public" ? "Ẩn khỏi cộng đồng" : "Công khai cho cộng đồng"}
-                    </button>
+                  {data.visibility === "public" && data.canPublish && (
+                    <Link href="/admin/shadowing/playlists" className={pill}>Quản lý ở trang admin</Link>
                   )}
-                  {data.editable && (
+                  {mayEdit && (
                     <>
                       <button type="button" className={pill} onClick={() => setEdit({ title: data.title, description: data.description })}>Đổi tên</button>
                       <button type="button" className={`${pill} hover:!border-red-500 hover:text-red-500`} onClick={() => void remove()}>Xoá playlist</button>
@@ -124,7 +115,7 @@ export function ShadowingPlaylistDetail({ id }: { id: string }) {
           </header>
           {data.lessons.length === 0 ? (
             <p className="mt-4 rounded-3xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
-              Chưa có video. Mở một video trong <Link href="/learn/shadowing" className="text-[var(--primary)] hover:underline">kho</Link> rồi bấm nút “Playlist”.
+              Chưa có video. Mở một video trong <Link href="/community" className="text-[var(--primary)] hover:underline">Cộng đồng</Link> rồi bấm nút “Playlist”.
             </p>
           ) : (
             <ol className="mt-4 space-y-2">
@@ -135,7 +126,7 @@ export function ShadowingPlaylistDetail({ id }: { id: string }) {
                   index={i}
                   playlistId={data._id}
                   edit={
-                    data.editable
+                    mayEdit
                       ? {
                           busy,
                           first: i === 0,

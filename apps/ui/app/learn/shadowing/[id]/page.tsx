@@ -46,7 +46,7 @@ async function Lesson({ params, searchParams }: Params) {
           <p className="text-4xl" aria-hidden="true">🔒</p>
           <h1 className="mt-3 text-lg font-bold text-[var(--foreground)]">{err.message}</h1>
           <p className="mt-2 text-sm text-[var(--muted-foreground)]">Gói hiện tại của bạn chưa mở được video này.</p>
-          <Link href="/learn/shadowing" className="mt-5 inline-block rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--primary-foreground)]">
+          <Link href="/community" className="mt-5 inline-block rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--primary-foreground)]">
             Xem video khác
           </Link>
         </main>

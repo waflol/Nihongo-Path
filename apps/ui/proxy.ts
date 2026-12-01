@@ -37,5 +37,5 @@ export function proxy(request: NextRequest) {
 
 /** Only run on the private routes — keep it off static files and public pages. */
 export const config = {
-  matcher: ["/learn/:path*", "/admin/:path*"],
+  matcher: ["/learn/:path*", "/admin/:path*", "/community/:path*"],
 };

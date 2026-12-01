@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { ShadowingAdminTabs } from "@/components/admin/shadowing-admin-tabs";
 import { LessonMedia, type MediaLike } from "@/components/learn/shadowing-media";
 import { youtubeIdOf } from "@/lib/youtube";
 import { markTranscriptApplied, noTranscriptJobs, startTranscript, subscribeTranscripts, transcriptJobs } from "@/lib/transcript-jobs";
@@ -87,6 +88,7 @@ function LessonList({ onOpen }: { onOpen: (id: string | null) => void }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+      <ShadowingAdminTabs current="lessons" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)]">Bài shadowing</h1>

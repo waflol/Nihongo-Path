@@ -72,6 +72,12 @@ export class ShadowingController {
     return this.shadowing.recent(user.sub);
   }
 
+  @Get("shadowing/history")
+  @ApiOperation({ summary: "My recently studied videos and practice totals" })
+  history(@CurrentUser() user: AuthUser) {
+    return this.shadowing.history(user.sub);
+  }
+
   @Get("shadowing/lessons/:id")
   @ApiOperation({ summary: "One published lesson with its sentences and my progress" })
   get(@CurrentUser() user: AuthUser, @Param("id") id: string) {

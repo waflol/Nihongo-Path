@@ -347,6 +347,24 @@ export class ShadowingService {
     return lessons.map((l) => ({ ...l, locked: !viewer.opens(l.minPlan), progress: mine.get(String(l._id)) ?? null }));
   }
 
+  /** My videos, latest first, with totals of what I practised (the "Đang học" page). */
+  async history(userId: string): Promise<{ items: LearnerLessonView[]; totals: { videos: number; sentences: number; finished: number } }> {
+    const rows = isValidObjectId(userId)
+      ? await this.progress.find({ user: new Types.ObjectId(userId) }, PROGRESS_FIELDS).sort({ updatedAt: -1 }).limit(500).lean().exec()
+      : [];
+    const byId = new Map((rows.length ? await this.byIds(userId, rows.map((r) => r.lesson)) : []).map((l) => [String(l._id), l]));
+    const items = rows.map((r) => byId.get(String(r.lesson))).filter((l) => !!l);
+    return {
+      items: items.slice(0, 30),
+      totals: {
+        videos: items.length,
+        sentences: items.reduce((sum, l) => sum + (l.progress?.completedCount ?? 0), 0),
+        // Practised every sentence, or listened up to the last one.
+        finished: items.filter((l) => l.segmentCount > 0 && Math.max(l.progress?.completedCount ?? 0, (l.progress?.lastSegmentIdx ?? 0) + 1) >= l.segmentCount).length,
+      },
+    };
+  }
+
   /** These lessons, as far as this learner can see them (published, or their own), with their place in each. */
   async byIds(userId: string, ids: Types.ObjectId[]): Promise<LearnerLessonView[]> {
     const lessons = (await this.lessons

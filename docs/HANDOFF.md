@@ -32,7 +32,9 @@
 
 ---
 
-## Shadowing video — chưa commit (30/11/2026)
+## Shadowing video: trang Cộng đồng và playlist — commit 01/12/2026 (nhánh feat/shadowing-community)
+
+- (Mới nhất, thay phần UI playlist cộng đồng bên dưới) `/community` (menu cạnh "Khu học tập") = video đã xuất bản + playlist công khai; `/learn/shadowing` = "Đang học" (`shadowing-home.tsx`, API `GET shadowing/history`: 30 video gần nhất + tổng); playlist công khai chỉ quản lý ở tab "Playlist cộng đồng" của `/admin/shadowing` (`/admin/shadowing/playlists`, `shadowing-admin-tabs.tsx`); trang playlist của người học chỉ còn playlist riêng. `proxy.ts` matcher thêm `/community`. ui-kit 93 mục, test shadowing 47 qua. Đã thử Chrome desktop: 3 trang, tạo/thêm video/xoá playlist cộng đồng. Chưa thử tài khoản Free, điện thoại.
 
 - Playlist: collection `shadowing_playlists` (private của người học ≤ 20, mỗi cái ≤ 100 video; public do content admin), API `shadowing/playlists…` (`shadowing-playlist.*`), xoá tài khoản xoá playlist riêng; UI `/learn/shadowing/playlists[/id]`, nút "Playlist" trên bài, `?list=` hiện thanh bài trước/sau. ui-kit 89 mục; test shadowing + users 71 qua. Đã thử trên Chrome: tạo từ bài, mở, học theo playlist, xoá. Admin tạo playlist cộng đồng bằng nút "+ Playlist cộng đồng" và bật/tắt công khai trên trang playlist (đã thử: tạo, ẩn, xoá). Chưa thử: tài khoản Free xem playlist cộng đồng, đổi thứ tự trên UI (cần ≥ 2 video), điện thoại. Chưa tự chuyển video khi hết bài.
 
