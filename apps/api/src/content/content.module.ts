@@ -1,6 +1,7 @@
 import { Module, type DynamicModule } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { buildAiModule } from "../ai/ai.module.js";
+import { buildFlashcardsModule } from "../flashcards/flashcards.module.js";
 import { buildDatabaseModule } from "../database/database.module.js";
 import { ContentController } from "./content.controller.js";
 import { ContentService } from "./content.service.js";
@@ -40,6 +41,7 @@ export function buildContentModule(): DynamicModule {
     imports: [
       buildDatabaseModule(),
       buildAiModule(),
+      buildFlashcardsModule(),
       MongooseModule.forFeature([
         { name: Textbook.name, schema: TextbookSchema },
         { name: Unit.name, schema: UnitSchema },

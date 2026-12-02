@@ -1,6 +1,6 @@
 /** Shared decks that follow a textbook lesson or an industry — many of them, so lists group them by category. */
 export function isCatalogDeck(d: { systemKey?: string }): boolean {
-  return /^(book|industry):/.test(d.systemKey ?? "");
+  return /^(book|industry|theme|group):/.test(d.systemKey ?? "");
 }
 
 /** Decks by category, keeping the order the API sent them in. */

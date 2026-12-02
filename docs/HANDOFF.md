@@ -737,3 +737,5 @@ Giai đoạn **đã xong trước** (đừng làm lại):
 
 - UI học tập: bỏ banner `PillarHero` ở trang Từ vựng; `NewPerDay` (số thẻ mới/ngày) của Kanji nằm cùng dòng tiêu đề "Tra cứu chữ Hán" trong `kanji-browser.tsx`. Thêm trang `/learn/stats`, `admin/icon-button.tsx`. Chưa xem trình duyệt, chưa chạy tsc.
 - UI học tập (tiếp): lưới Kanji cột cố định (5/6/10/12, chia hết 60); `NewPerDay` của Từ vựng nằm cạnh "Tạo bộ thẻ", của Ngữ pháp qua prop `toolbar` của `GrammarExplorer`; bộ thẻ mỗi bộ 1 hàng. Chưa xem trình duyệt, chưa chạy tsc.
+
+- Bộ thẻ ngữ pháp (admin): `shared-decks-console` có 3 cách xem "Theo JLPT / Theo sách / Theo chủ đề". Bộ chủ đề = 1 bộ/chủ đề quản lý được (`theme:gp:<slug>`, mọi cấp độ) do `SystemDecksService.syncGrammarThemeDecks`; `ContentService` gọi lại khi thêm/đổi tên/xoá chủ đề (ContentModule import FlashcardsModule). Bộ `group:gp:*` cũ còn trong DB, UI ẩn qua `isCatalogDeck`. Tiến độ học mồ côi chưa dọn. Chưa xem trình duyệt.

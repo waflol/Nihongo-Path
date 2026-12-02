@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { FilterQuery, Model, Types } from "mongoose";
 import {
@@ -9,6 +9,7 @@ import type { TextbookDocument } from "./schemas/textbook.schema.js";
 import type { UnitDocument } from "./schemas/unit.schema.js";
 import type { VocabularyDocument } from "./schemas/vocabulary.schema.js";
 import type { GrammarCategoryDocument, GrammarCategoryKind } from "./schemas/grammar-category.schema.js";
+import { SystemDecksService } from "../flashcards/system-decks.service.js";
 import type { GrammarGroupDocument } from "./schemas/grammar-group.schema.js";
 import { DEFAULT_GRAMMAR_CATEGORIES } from "./grammar-categories.data.js";
 import { mapSuperHonkiSource } from "./grammar-source.js";
@@ -152,7 +153,15 @@ export class ContentService {
     private readonly category: Model<GrammarCategoryDocument>,
     @InjectModel("GrammarGroup")
     private readonly group: Model<GrammarGroupDocument>,
+    @Optional() private readonly systemDecks?: SystemDecksService,
   ) {}
+
+  /** Theme decks follow the managed themes; a failed refresh never fails the edit. */
+  private async refreshThemeDecks(): Promise<void> {
+    await this.systemDecks?.syncGrammarThemeDecks().catch((err) => {
+      new Logger(ContentService.name).warn(`Theme deck sync failed: ${String(err)}`);
+    });
+  }
 
   private normalize(query: Partial<ContentQuery>): {
     skip: number;
@@ -536,7 +545,9 @@ export class ContentService {
     let slug = base;
     for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
     const last = await this.category.findOne({ kind: input.kind }).sort({ order: -1 }).exec();
-    return this.category.create({ kind: input.kind, slug, vi: input.vi, ja: input.ja ?? "", order: (last?.order ?? -1) + 1 });
+    const created = await this.category.create({ kind: input.kind, slug, vi: input.vi, ja: input.ja ?? "", order: (last?.order ?? -1) + 1 });
+    if (input.kind === "theme") await this.refreshThemeDecks();
+    return created;
   }
 
   async updateGrammarCategory(id: string, input: { vi?: string; ja?: string }): Promise<GrammarCategoryDocument> {
@@ -544,6 +555,7 @@ export class ContentService {
       .findByIdAndUpdate(objectId(id), omitUndefined(input), { new: true, runValidators: true })
       .exec();
     if (!doc) throw new NotFoundException("Category not found");
+    if (doc.kind === "theme") await this.refreshThemeDecks();
     return doc;
   }
 
@@ -553,6 +565,7 @@ export class ContentService {
     if (!doc) throw new NotFoundException("Category not found");
     const field = doc.kind === "theme" ? "themeIds" : "contextIds";
     await this.grammar.updateMany({ [field]: doc.slug }, { $pull: { [field]: doc.slug } }).exec();
+    if (doc.kind === "theme") await this.refreshThemeDecks();
   }
 }
 
