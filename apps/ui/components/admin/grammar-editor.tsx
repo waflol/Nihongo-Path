@@ -254,7 +254,7 @@ export function GrammarEditor({ id, onClose, onSaved }: { id?: string; onClose: 
             <Field label="Nghĩa">{text("meaning")}</Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Cấp độ">
-                <select value={form.level} onChange={(e) => set({ level: e.target.value })} className={input}>
+                <select value={form.level} onChange={(e) => set({ level: e.target.value, groupNo: "", groupVi: "", groupJa: "" })} className={input}>
                   <option value="">—</option>
                   {LEVELS.map((l) => <option key={l.id}>{l.id}</option>)}
                 </select>
@@ -328,6 +328,7 @@ export function GrammarEditor({ id, onClose, onSaved }: { id?: string; onClose: 
             <Field label="Nhóm" hint={form.level ? `trong ${form.level}` : "chọn cấp độ trước"}>
               <select
                 value={form.groupNo}
+                disabled={!form.level}
                 onChange={(e) => {
                   const g = groups.find((x) => x.level === form.level && String(x.no) === e.target.value);
                   set({ groupNo: e.target.value, groupVi: g?.vi ?? "", groupJa: g?.ja ?? "" });
