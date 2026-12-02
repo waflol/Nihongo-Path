@@ -77,11 +77,11 @@ export const BOOKS: Category[] = [
 export type GrammarView = "level" | "theme" | "context" | "book" | "search";
 
 export const VIEWS: { id: GrammarView; label: string; list: Category[] }[] = [
+  { id: "search", label: "Tất cả", list: [] },
   { id: "level", label: "Cấp độ", list: LEVELS },
   { id: "theme", label: "Chủ đề", list: THEMES },
   { id: "context", label: "Bối cảnh", list: CONTEXTS },
   { id: "book", label: "Giáo trình", list: BOOKS },
-  { id: "search", label: "Tìm kiếm", list: [] },
 ];
 
 export const categoryName = (list: Category[], id: string) => list.find((c) => c.id === id)?.vi ?? id;
@@ -97,8 +97,8 @@ export interface BrowseState {
   q: string;
 }
 
-export function parseBrowseState(params: { get(name: string): string | null }): BrowseState {
-  const view = VIEWS.find((v) => v.id === params.get("view"))?.id ?? "level";
+export function parseBrowseState(params: { get(name: string): string | null }, fallback: GrammarView = "level"): BrowseState {
+  const view = VIEWS.find((v) => v.id === params.get("view"))?.id ?? fallback;
   const id = params.get("id") ?? "";
   return {
     view,
@@ -109,9 +109,9 @@ export function parseBrowseState(params: { get(name: string): string | null }): 
   };
 }
 
-export function browseQuery(state: BrowseState): string {
+export function browseQuery(state: BrowseState, fallback: GrammarView = "level"): string {
   const query = new URLSearchParams();
-  if (state.view !== "level") query.set("view", state.view);
+  if (state.view !== fallback) query.set("view", state.view);
   for (const key of ["id", "unit", "level", "q"] as const) if (state[key]) query.set(key, state[key]);
   const text = query.toString();
   return text ? `?${text}` : "";

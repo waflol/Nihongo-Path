@@ -541,7 +541,7 @@ export function ProgressPanel({
 
       </div>
 
-      {(compact || dense) && (
+      {dense && (
       <div className={"mt-4 shrink-0 border-t border-[var(--border)] pt-3 lg:mt-auto lg:pt-4 " + (compact ? "max-lg:hidden" : "lg:hidden")}>
         <label htmlFor="new-per-day" className="text-sm font-medium text-[var(--foreground)]">
           Số {noun} mới mỗi ngày

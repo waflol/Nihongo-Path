@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminContentConsole } from "@/components/admin/content-console";
+import { AdminContentConsole, type ContentKind } from "@/components/admin/content-console";
 
 export const metadata: Metadata = {
   title: "Quản trị nội dung",
@@ -7,7 +7,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const KINDS: ContentKind[] = ["textbooks", "units", "vocabulary", "grammar"];
+
 /** Admin content console (P2-UI-04). The role gate lives in the panel layout. */
-export default function AdminContentPage() {
-  return <AdminContentConsole />;
+export default async function AdminContentPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab } = await searchParams;
+  const initialKind = KINDS.find((k) => k === tab);
+  return <AdminContentConsole initialKind={initialKind} />;
 }

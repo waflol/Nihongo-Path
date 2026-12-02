@@ -717,3 +717,5 @@ Giai đoạn **đã xong trước** (đừng làm lại):
 - Ô chọn file ở `/admin/exams/import` (PDF + file nghe): nút "Choose File" ẩn sau khi đã chọn (`file:hidden`). ESLint file sạch; chưa xem trình duyệt, chưa chạy tsc.
 
 - Định dạng chữ: bản nháp lưu `<b>` `<i>` `<u>` trong chuỗi (editor `admin/rich-input.tsx`, hiển thị `components/rich-text.tsx` — không chèn HTML); sửa được cả yêu cầu đề (`instruction`). `contentHashOf` bỏ qua thẻ.
+
+- UI học tập: bỏ banner `PillarHero` ở trang Từ vựng; `NewPerDay` (số thẻ mới/ngày) của Kanji nằm cùng dòng tiêu đề "Tra cứu chữ Hán" trong `kanji-browser.tsx`. Thêm trang `/learn/stats`, `admin/icon-button.tsx`. Chưa xem trình duyệt, chưa chạy tsc.

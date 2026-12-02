@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { levelStyle } from "./level-select";
 import { KanjiDrawer } from "./kanji-drawer";
 import { KanjiGroups } from "./kanji-groups";
+import { NewPerDay } from "./new-per-day";
 import { MasteryLegend, masteryLabel, masteryStyle, useKanjiMastery } from "./kanji-mastery";
 import { KANJI_LEVELS, splitHanViet, type KanjiPage } from "./kanji-types";
 
@@ -111,7 +112,10 @@ export function KanjiBrowser({
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      <h2 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">Tra cứu chữ Hán</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">Tra cứu chữ Hán</h2>
+        <NewPerDay pillar="kanji" className="!m-0 !w-auto !max-w-none !p-0" />
+      </div>
       <div data-frame="bar" className="mt-4 flex flex-wrap items-center gap-2">
         {KANJI_LEVELS.map((l) => tab(l, l))}
         {tab("ALL", "Tất cả")}

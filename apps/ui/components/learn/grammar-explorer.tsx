@@ -137,14 +137,28 @@ export function GrammarExplorer({ items, state, onChange, renderRow, sectionActi
                 ))}
               </div>
             )}
-            {state.view === "book" && (
-              <div role="group" aria-label={`Bài trong ${BOOKS.find((b) => b.id === state.id)?.vi ?? ""}`} className="flex gap-2 overflow-x-auto pb-1">
-                <button type="button" onClick={() => set({ unit: "" })} className={chip(!state.unit)}>Mọi bài</button>
-                {bookUnits(items, state.id).map((u) => (
-                  <button key={u} type="button" onClick={() => set({ unit: u })} className={chip(state.unit === u)}>{u}</button>
-                ))}
-              </div>
-            )}
+            {state.view === "book" && (() => {
+              const units = bookUnits(items, state.id);
+              const cell = (active: boolean) =>
+                `rounded-lg border px-2 py-2 text-sm font-bold transition ${
+                  active
+                    ? "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] text-[var(--primary)]"
+                    : "border-[var(--border)] bg-[var(--background-1)] text-[var(--foreground)] hover:border-[var(--primary)]"
+                }`;
+              return (
+                <div role="group" aria-label={`Bài trong ${BOOKS.find((b) => b.id === state.id)?.vi ?? ""}`}>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-bold text-[var(--foreground)]">{units.length} bài {BOOKS.find((b) => b.id === state.id)?.vi}</h3>
+                    <button type="button" onClick={() => set({ unit: "" })} className={`${chip(!state.unit)} !py-1 !text-xs`}>Mọi bài</button>
+                  </div>
+                  <div className="grid grid-cols-5 gap-2 sm:grid-cols-10 lg:grid-cols-[repeat(15,minmax(0,1fr))]">
+                    {units.map((u) => (
+                      <button key={u} type="button" aria-pressed={state.unit === u} onClick={() => set({ unit: u })} className={cell(state.unit === u)}>{u}</button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
             {state.view !== "level" && state.view !== "book" && (
               <div className="flex gap-2 overflow-x-auto">
                 {[{ id: "" }, ...LEVELS].map((l) => (
@@ -180,7 +194,7 @@ export function GrammarExplorer({ items, state, onChange, renderRow, sectionActi
                   {sectionAction?.(section.items)}
                 </div>
               )}
-              <ul className="grid gap-2 xl:grid-cols-2 min-[1900px]:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-2">
                 {section.items.map((item) => (
                   <li key={item._id} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background-1)] transition hover:border-[var(--primary)] [&>*]:h-full">
                     {renderRow(item)}

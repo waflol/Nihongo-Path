@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IconButton } from "@/components/admin/icon-button";
 import { GrammarEditor } from "@/components/admin/grammar-editor";
 import { GrammarDetail, JaText, type GrammarDetailData } from "@/components/learn/grammar-detail";
 import { GrammarExplorer } from "@/components/learn/grammar-explorer";
@@ -71,6 +72,18 @@ export function GrammarImportConsole() {
     const r = await fetch(`/api/admin/content/grammar/${id}`, { cache: "no-store" }).catch(() => null);
     if (r?.ok) setDetail((await r.json()) as GrammarDetailData);
     else setMessage("Không tải được chi tiết.");
+  }
+
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  /** Flip one point DRAFT ⇄ PUBLISHED in place. */
+  async function toggleOne(id: string, current?: string) {
+    const next = current === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
+    setTogglingId(id);
+    const r = await fetch(`/api/admin/content/grammar/${id}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: next }) }).catch(() => null);
+    setTogglingId(null);
+    if (!r?.ok) return setMessage("Đổi trạng thái thất bại.");
+    setItems((all) => all && all.map((i) => (i._id === id ? { ...i, status: next } : i)));
   }
 
   async function setPublication(next: "PUBLISHED" | "DRAFT") {
@@ -164,6 +177,29 @@ export function GrammarImportConsole() {
                     <span className={`block rounded-full px-2 py-0.5 font-semibold ${item.status === "PUBLISHED" ? "bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] text-[var(--primary)]" : "border border-[var(--border)]"}`}>{item.status === "PUBLISHED" ? "Publish" : "Nháp"}</span>
                     <span className="mt-1 block font-mono">{item.sourceKey}</span>
                   </span>
+                  <div className="mt-0.5 flex shrink-0 gap-1.5">
+                    <IconButton
+                      label={item.status === "PUBLISHED" ? "Gỡ (về DRAFT)" : "Duyệt (PUBLISHED)"}
+                      tone={item.status === "PUBLISHED" ? "muted" : "primary"}
+                      disabled={togglingId === item._id}
+                      onClick={() => void toggleOne(item._id, item.status)}
+                    >
+                      {item.status === "PUBLISHED" ? (
+                        <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A10 10 0 0112 5c5 0 8.5 4 10 7a17 17 0 01-3.2 4M6.1 6.1A17 17 0 002 12c1.5 3 5 7 10 7a10 10 0 004-.8" />
+                      ) : (
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      )}
+                    </IconButton>
+                    <IconButton
+                      label="Sửa"
+                      onClick={() => {
+                        if (openId !== item._id) void open(item._id);
+                        setEditId(item._id);
+                      }}
+                    >
+                      <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                    </IconButton>
+                  </div>
                 </div>
                 {openId === item._id && (
                   <div className="border-t border-[var(--border)] bg-[var(--background)] p-4">
@@ -180,7 +216,10 @@ export function GrammarImportConsole() {
                       />
                     ) : detail?._id === item._id ? (
                       <>
-                        <button type="button" onClick={() => setEditId(item._id)} className={`${button} mb-4 bg-[var(--primary)] text-[var(--primary-foreground)]`}>Chỉnh sửa</button>
+                        <div className="mb-4 flex flex-wrap gap-2">
+                          <button type="button" disabled={togglingId === item._id} onClick={() => void toggleOne(item._id, item.status)} className={`${button} bg-[var(--primary)] text-[var(--primary-foreground)]`}>{item.status === "PUBLISHED" ? "Gỡ về DRAFT" : "Duyệt → PUBLISHED"}</button>
+                          <button type="button" onClick={() => setEditId(item._id)} className={`${button} border border-[var(--border)]`}>Chỉnh sửa</button>
+                        </div>
                         <GrammarDetail item={detail} />
                       </>
                     ) : (

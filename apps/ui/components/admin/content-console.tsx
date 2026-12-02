@@ -3,7 +3,9 @@
 import { useConfirm } from "@/components/learn/use-confirm";
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { IconButton } from "@/components/admin/icon-button";
 import { GrammarEditor } from "@/components/admin/grammar-editor";
+import { GrammarDetail, type GrammarDetailData } from "@/components/learn/grammar-detail";
 import { TextbookSelect, textbookLabel, type TextbookOption } from "@/components/admin/textbook-select";
 import { JaMarkup } from "@/components/learn/furigana";
 
@@ -17,7 +19,7 @@ import { JaMarkup } from "@/components/learn/furigana";
  * API (non-admin caller) surfaces as an error banner (T-P2-04).
  */
 
-type ContentKind = "textbooks" | "units" | "vocabulary" | "grammar";
+export type ContentKind = "textbooks" | "units" | "vocabulary" | "grammar";
 
 interface Item {
   _id: string;
@@ -26,11 +28,14 @@ interface Item {
   [key: string]: unknown;
 }
 
+const PAGE_SIZE = 25;
+const LEVELS = ["N5", "N4", "N3", "N2", "N1"];
+
 const KINDS: { key: ContentKind; label: string; fields: string[] }[] = [
   { key: "textbooks", label: "Giáo trình", fields: ["title", "level", "status"] },
   { key: "units", label: "Đơn vị", fields: ["title", "textbook", "status"] },
   { key: "vocabulary", label: "Từ vựng", fields: ["term", "meaning", "status"] },
-  { key: "grammar", label: "Ngữ pháp", fields: ["label", "meaning", "status"] },
+  { key: "grammar", label: "Ngữ pháp", fields: ["label", "meaning", "level", "status"] },
 ];
 
 const inputClass =
@@ -65,14 +70,21 @@ function subscribeFurigana(listener: () => void) {
   return () => void furiganaListeners.delete(listener);
 }
 
-export function AdminContentConsole() {
+export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind?: ContentKind }) {
   const showFurigana = useSyncExternalStore(subscribeFurigana, readFurigana, () => true);
   const { confirm, dialog } = useConfirm();
-  const [kind, setKind] = useState<ContentKind>("textbooks");
+  const [kind, setKind] = useState<ContentKind>(initialKind);
   const [items, setItems] = useState<Item[]>([]);
   // A load has completed for this kind. "Loading" is DERIVED
   // (`loadedFor !== kind`), not a state flag toggled in the effect.
-  const [loadedFor, setLoadedFor] = useState<ContentKind | null>(null);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  // List browsing: paging + filters (search/level only apply to grammar).
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [level, setLevel] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -101,14 +113,33 @@ export function AdminContentConsole() {
   }, [kind]);
 
   const spec = KINDS.find((k) => k.key === kind)!;
-  const loading = loadedFor !== kind;
+  const isGrammar = kind === "grammar";
+  const listQuery = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(page) });
+  if (statusFilter) listQuery.set("status", statusFilter);
+  if (isGrammar && level) listQuery.set("level", level);
+  if (isGrammar && search) listQuery.set("search", search);
+  const listKey = `${kind}?${listQuery.toString()}`;
+  const loading = loadedFor !== listKey;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  // Debounce the search box so we don't query on every keystroke.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch((prev) => {
+        const next = searchInput.trim();
+        if (next !== prev) setPage(1);
+        return next;
+      });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
       const res = await fetch(
-        `/api/admin/content/${kind}?limit=50`,
+        `/api/admin/content/${listKey}`,
         { cache: "no-store" },
       ).catch(() => null);
       if (cancelled) return;
@@ -125,18 +156,19 @@ export function AdminContentConsole() {
         return;
       }
       const data = (await res.json().catch(() => null)) as
-        | { items?: Item[] }
+        | { items?: Item[]; total?: number }
         | null;
       if (cancelled) return;
       setItems(data?.items ?? []);
-      setLoadedFor(kind);
+      setTotal(data?.total ?? data?.items?.length ?? 0);
+      setLoadedFor(listKey);
       setError(null);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [kind, version]);
+  }, [listKey, version]);
 
   /** Refetch the list (after create/delete). */
   function refetch() {
@@ -147,6 +179,11 @@ export function AdminContentConsole() {
     // Event handler — synchronous setState is fine here; just don't show the
     // previous tab's rows while the new one loads.
     setKind(k);
+    setPage(1);
+    setSearchInput("");
+    setSearch("");
+    setLevel("");
+    setStatusFilter("");
     setItems([]);
     setForm({});
     setError(null);
@@ -205,6 +242,61 @@ export function AdminContentConsole() {
     }
   }
 
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  // Grammar review panel: the row being read in full.
+  const [reviewing, setReviewing] = useState<Item | null>(null);
+  const [reviewDoc, setReviewDoc] = useState<GrammarDetailData | null>(null);
+  const [reviewError, setReviewError] = useState(false);
+
+  useEffect(() => {
+    if (!reviewing) return;
+    let alive = true;
+    void fetch(`/api/admin/content/grammar/${reviewing._id}`, { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<GrammarDetailData>) : Promise.reject(new Error())))
+      .then((d) => alive && setReviewDoc(d))
+      .catch(() => alive && setReviewError(true));
+    return () => {
+      alive = false;
+    };
+  }, [reviewing]);
+
+  useEffect(() => {
+    if (!reviewing) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeReview();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [reviewing]);
+
+  function openReview(item: Item) {
+    setReviewDoc(null);
+    setReviewError(false);
+    setReviewing(item);
+  }
+  function closeReview() {
+    setReviewing(null);
+    setReviewDoc(null);
+  }
+
+  /** Flip a grammar point DRAFT ⇄ PUBLISHED straight from the list. */
+  async function toggleStatus(item: Item) {
+    const next = item.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
+    setTogglingId(item._id);
+    setError(null);
+    const res = await fetch(`/api/admin/content/grammar/${item._id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: next }),
+    }).catch(() => null);
+    setTogglingId(null);
+    if (!res?.ok) {
+      setError(res?.status === 403 ? "Không có quyền (403)" : "Đổi trạng thái thất bại");
+      return;
+    }
+    setReviewing((r) => (r && r._id === item._id ? { ...r, status: next } : r));
+    if (statusFilter) refetch();
+    else setItems((all) => all.map((i) => (i._id === item._id ? { ...i, status: next } : i)));
+  }
+
   function startEdit(item: Item) {
     setForm({
       ...pickEditable(item, spec),
@@ -217,6 +309,71 @@ export function AdminContentConsole() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       {dialog}
+      {reviewing && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/50"
+          onClick={closeReview}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Duyệt ngữ pháp"
+        >
+          <div
+            className="flex h-full w-full max-w-3xl flex-col bg-[var(--background)] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3">
+              <span
+                className={
+                  "rounded-full px-2 py-0.5 text-xs font-medium " +
+                  (reviewing.status === "PUBLISHED"
+                    ? "bg-[#dcfce7] text-[#166534]"
+                    : "bg-[var(--layer-hover)] text-[var(--muted-foreground)]")
+                }
+              >
+                {String(reviewing.status)}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={togglingId === reviewing._id}
+                  onClick={() => toggleStatus(reviewing)}
+                  className="rounded-lg bg-[var(--primary)] px-4 py-1.5 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:opacity-60"
+                >
+                  {reviewing.status === "PUBLISHED" ? "Gỡ về DRAFT" : "Duyệt → PUBLISHED"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const it = reviewing;
+                    closeReview();
+                    startEdit(it);
+                  }}
+                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+                >
+                  Sửa
+                </button>
+                <button
+                  type="button"
+                  onClick={closeReview}
+                  aria-label="Đóng"
+                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              {reviewDoc ? (
+                <GrammarDetail item={reviewDoc} />
+              ) : (
+                <p className="text-sm text-[var(--muted-foreground)]">
+                  {reviewError ? "Không tải được nội dung." : "Đang tải…"}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
           Quản trị nội dung
@@ -283,7 +440,7 @@ export function AdminContentConsole() {
         </h2>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {spec.fields
-            .filter((f) => f !== "status")
+            .filter((f) => f !== "status" && !(isGrammar && f === "level"))
             .map((field) => field === "textbook" ? (
               <div key={field} className="block text-sm">
                 <label htmlFor="unit-textbook" className="text-[var(--muted-foreground)]">
@@ -351,8 +508,48 @@ export function AdminContentConsole() {
       </form>
       )}
 
+      {/* Browse toolbar: search / level / status filters + result count */}
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        {isGrammar && (
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Tìm theo nhãn, nghĩa, mẫu câu…"
+            aria-label="Tìm ngữ pháp"
+            className={`min-w-[14rem] flex-1 ${inputClass}`}
+          />
+        )}
+        {isGrammar && (
+          <select
+            value={level}
+            onChange={(e) => { setLevel(e.target.value); setPage(1); }}
+            aria-label="Lọc theo cấp độ"
+            style={{ width: "auto" }}
+            className={inputClass}
+          >
+            <option value="">Mọi cấp độ</option>
+            {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+          </select>
+        )}
+        <select
+          value={statusFilter}
+          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+          aria-label="Lọc theo trạng thái"
+          style={{ width: "auto" }}
+            className={inputClass}
+        >
+          <option value="">Mọi trạng thái</option>
+          <option value="DRAFT">DRAFT</option>
+          <option value="PUBLISHED">PUBLISHED</option>
+        </select>
+        <span className="ml-auto text-xs text-[var(--muted-foreground)]">
+          {loading ? "Đang tải…" : `${total} mục`}
+        </span>
+      </div>
+
       {(kind === "grammar" || kind === "vocabulary") && (
-        <div className="mt-6 flex justify-end">
+        <div className="mt-3 flex justify-end">
           <button
             type="button"
             aria-pressed={showFurigana}
@@ -400,8 +597,9 @@ export function AdminContentConsole() {
                     colSpan={spec.fields.length + 1}
                     className="px-4 py-8 text-center text-[var(--muted-foreground)]"
                   >
-                    Chưa có {spec.label.toLowerCase()} nào. Tạo bản đầu tiên
-                    phía trên.
+                    {search || level || statusFilter
+                      ? "Không có kết quả khớp bộ lọc."
+                      : `Chưa có ${spec.label.toLowerCase()} nào. Tạo bản đầu tiên phía trên.`}
                   </td>
                 </tr>
               )}
@@ -409,30 +607,56 @@ export function AdminContentConsole() {
                 <tr key={item._id} className="hover:bg-[var(--layer-hover)]">
                   {spec.fields.map((f) => (
                     <td key={f} className="px-4 py-3 text-[var(--foreground)]">
-                      {cellValue(f, item, showFurigana, textbooks)}
+                      {f === "label" && isGrammar ? (
+                        <button
+                          type="button"
+                          onClick={() => openReview(item)}
+                          title="Xem toàn bộ nội dung"
+                          className="text-left hover:text-[var(--primary)]"
+                        >
+                          {cellValue(f, item, showFurigana, textbooks)}
+                        </button>
+                      ) : f === "status" && isGrammar ? (
+                        <span
+                          className={
+                            "rounded-full px-2 py-0.5 text-xs font-medium " +
+                            (item.status === "PUBLISHED"
+                              ? "bg-[#dcfce7] text-[#166534]"
+                              : "bg-[var(--layer-hover)] text-[var(--muted-foreground)]")
+                          }
+                        >
+                          {String(item.status)}
+                        </span>
+                      ) : (
+                        cellValue(f, item, showFurigana, textbooks)
+                      )}
                     </td>
                   ))}
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(item)}
-                        className="rounded-lg border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
-                      >
-                        Sửa
-                      </button>
-                      {deletingId === item._id ? (
-                        <span className="text-xs text-[var(--muted-foreground)]">
-                          Đang xoá…
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => remove(item._id)}
-                          className="rounded-lg border border-[var(--destructive)] px-3 py-1 text-xs font-medium text-[var(--destructive)] hover:bg-[#fef2f2]"
+                      {isGrammar && (
+                        <IconButton
+                          label={item.status === "PUBLISHED" ? "Gỡ (về DRAFT)" : "Duyệt (PUBLISHED)"}
+                          disabled={togglingId === item._id}
+                          onClick={() => toggleStatus(item)}
+                          tone={item.status === "PUBLISHED" ? "muted" : "primary"}
                         >
-                          Xoá
-                        </button>
+                          {item.status === "PUBLISHED" ? (
+                            <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A10 10 0 0112 5c5 0 8.5 4 10 7a17 17 0 01-3.2 4M6.1 6.1A17 17 0 002 12c1.5 3 5 7 10 7a10 10 0 004-.8" />
+                          ) : (
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          )}
+                        </IconButton>
+                      )}
+                      <IconButton label="Sửa" onClick={() => startEdit(item)}>
+                        <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                      </IconButton>
+                      {deletingId === item._id ? (
+                        <span className="text-xs text-[var(--muted-foreground)]">…</span>
+                      ) : (
+                        <IconButton label="Xoá" tone="danger" onClick={() => remove(item._id)}>
+                          <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                        </IconButton>
                       )}
                     </div>
                   </td>
@@ -442,6 +666,31 @@ export function AdminContentConsole() {
           </table>
         </div>
       </div>
+
+      {pageCount > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <button
+            type="button"
+            disabled={page <= 1 || loading}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-50"
+          >
+            ← Trước
+          </button>
+          <span className="text-[var(--muted-foreground)]">
+            Trang {page} / {pageCount}
+          </span>
+          <button
+            type="button"
+            disabled={page >= pageCount || loading}
+            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+            className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-50"
+          >
+            Sau →
+          </button>
+        </div>
+      )}
+
     </div>
   );
 }

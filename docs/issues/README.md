@@ -135,3 +135,11 @@ Các issue đã đăng lên `waflol/Nihongo-Path` (18/11/2026). Dùng `/ticket-s
 | #22 | Tài liệu giao diện: primitive `components/ui` | [NP-119](./NP-119.md) | — |
 | #23 | Tài liệu giao diện: theo dõi đồng bộ style | [NP-120](./NP-120.md) | — |
 | #24 | Tài liệu giao diện: đổi dần về chuẩn | [NP-121](./NP-121.md) | — |
+| #25 | Cầu Hán Việt: bộ quy tắc + API thống kê | [NP-1201](./NP-1201.md) | — ([plan](../plans/plan-differentiation.md)) |
+| #26 | Cầu Hán Việt: trang quy tắc + bài luyện | [NP-1202](./NP-1202.md) | — ([plan](../plans/plan-differentiation.md)) |
+| #27 | Cầu Hán Việt: bộ từ ghép đã duyệt | [NP-1203](./NP-1203.md) | — ([plan](../plans/plan-differentiation.md)) |
+| #28 | Bài thử công khai | [NP-1204](./NP-1204.md) | — ([plan](../plans/plan-differentiation.md)) |
+| #29 | Bài thử công khai: thẻ chia sẻ, SEO | [NP-1205](./NP-1205.md) | — ([plan](../plans/plan-differentiation.md)) |
+| #30 | Video: lưu từ kèm câu | [NP-1206](./NP-1206.md) | — ([plan](../plans/plan-differentiation.md)) |
+| #31 | Video: tỷ lệ từ đã biết | [NP-1207](./NP-1207.md) | — ([plan](../plans/plan-differentiation.md)) |
+| #32 | Video: gợi ý bài vừa sức | [NP-1208](./NP-1208.md) | — ([plan](../plans/plan-differentiation.md)) |

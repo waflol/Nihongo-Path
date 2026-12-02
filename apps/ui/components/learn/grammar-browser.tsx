@@ -2,17 +2,38 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { JaText } from "@/components/learn/grammar-detail";
+import { useEffect, useState, type ReactNode } from "react";
+import { GrammarDetail, JaText, type GrammarDetailData } from "@/components/learn/grammar-detail";
+import { SaveGrammarButton } from "@/components/learn/save-grammar-button";
 import { GrammarExplorer } from "@/components/learn/grammar-explorer";
 import { browseQuery, parseBrowseState, type BrowseState, type GrammarIndexItem } from "@/lib/grammar-catalog";
 
 /** Learner catalogue; the URL holds the position so back and sharing work. */
-export function GrammarBrowser() {
+export function GrammarBrowser({ progress }: { progress?: ReactNode }) {
   const router = useRouter();
-  const state = parseBrowseState(useSearchParams());
+  const state = parseBrowseState(useSearchParams(), "search");
   const [items, setItems] = useState<GrammarIndexItem[] | null>(null);
   const [error, setError] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<GrammarDetailData | null>(null);
+  const [detailError, setDetailError] = useState(false);
+
+  useEffect(() => {
+    if (!openId) return;
+    const controller = new AbortController();
+    fetch(`/api/grammar/${encodeURIComponent(openId)}`, { signal: controller.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<GrammarDetailData>) : Promise.reject(new Error("request"))))
+      .then(setDetail)
+      .catch((err: Error) => {
+        if (err.name !== "AbortError") setDetailError(true);
+      });
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenId(null);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      controller.abort();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [openId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,40 +47,15 @@ export function GrammarBrowser() {
   }, []);
 
   function change(next: BrowseState) {
-    const url = `/learn/grammar${browseQuery(next)}`;
+    const url = `/learn/grammar${browseQuery(next, "search")}`;
     // Typing must not add a history entry per keystroke.
     if (next.q !== state.q) router.replace(url, { scroll: false });
     else router.push(url, { scroll: false });
   }
 
-  const study = new URLSearchParams();
-  if (state.view === "level" && state.id) study.set("level", state.id);
-  if (state.view === "theme" && state.id) study.set("themeId", state.id);
-  if (state.view === "context" && state.id) study.set("contextId", state.id);
-  if (state.view === "book" && state.id) study.set("textbookId", state.id);
-  if (state.view === "book" && state.unit) study.set("unitId", state.unit);
-  if (state.level && state.view !== "level") study.set("level", state.level);
-
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <header data-frame="hero" className="relative isolate mb-5 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-[2rem] border border-[color-mix(in_srgb,#10b981_30%,var(--border))] bg-[var(--background-1)] bg-[linear-gradient(120deg,color-mix(in_srgb,#10b981_20%,transparent),transparent_60%)] p-5 sm:p-7">
-        <span
-          aria-hidden="true"
-          lang="ja"
-          className="pointer-events-none absolute right-1/4 top-1/2 -z-10 -translate-y-1/2 select-none font-serif text-[10rem] font-bold leading-none text-[#10b981] opacity-10"
-        >
-          文
-        </span>
-        <div>
-          <p className="text-sm font-medium text-[var(--primary)]">文法 · BUNPOU</p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-4xl">Ngữ pháp tiếng Nhật</h1>
-          {items && <p className="mt-1 text-sm text-[var(--muted-foreground)]">{items.length} mẫu đang mở</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/learn/grammar/practice" className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] shadow-lg">Luyện tập →</Link>
-          <Link href={`/learn/grammar/study${study.size ? `?${study}` : ""}`} className="rounded-full border border-[var(--border)] bg-[color-mix(in_srgb,var(--background-1)_70%,transparent)] px-5 py-2.5 text-sm font-semibold text-[var(--foreground)] backdrop-blur hover:border-[var(--primary)] hover:text-[var(--primary)]">Học thẻ đã lưu →</Link>
-        </div>
-      </header>
+      {progress && <div className="mb-4">{progress}</div>}
 
       {error && <p className="rounded-xl border border-red-300 p-4 text-sm text-red-600">Không tải được dữ liệu ngữ pháp.</p>}
       {!error && !items && <p className="py-12 text-center text-sm text-[var(--muted-foreground)]">Đang tải…</p>}
@@ -69,15 +65,35 @@ export function GrammarBrowser() {
           state={state}
           onChange={change}
           renderRow={(item) => (
-            <Link href={`/learn/grammar/${item._id}`} className="flex flex-col gap-1 px-4 py-3 transition hover:bg-[var(--background)] sm:flex-row sm:items-baseline sm:gap-4">
+            <button type="button" onClick={() => { setDetail(null); setDetailError(false); setOpenId(item._id); }} className="flex w-full flex-col text-left gap-1 px-4 py-3 transition hover:bg-[var(--background)] sm:flex-row sm:items-baseline sm:gap-4">
               <span className="flex min-w-0 items-baseline gap-2 sm:w-1/2">
                 <span className="shrink-0 rounded bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--primary)]">{item.level}</span>
                 <span className="text-lg font-semibold leading-loose text-[var(--foreground)]"><JaText text={item.label} /></span>
               </span>
               <span className="text-sm text-[var(--muted-foreground)] sm:flex-1">{item.meaning}</span>
-            </Link>
+            </button>
           )}
         />
+      )}
+      {openId && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={() => setOpenId(null)} role="dialog" aria-modal="true" aria-label="Chi tiết ngữ pháp">
+          <div className="flex h-full w-full max-w-3xl flex-col bg-[var(--background)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3">
+              <Link href={`/learn/grammar/${openId}`} className="text-sm text-[var(--primary)]">Mở trang riêng ↗</Link>
+              <button type="button" onClick={() => setOpenId(null)} aria-label="Đóng" className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--foreground)] hover:bg-[var(--layer-hover)]">✕</button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              {detail ? (
+                <>
+                  <GrammarDetail item={detail} />
+                  <SaveGrammarButton grammarId={detail._id} />
+                </>
+              ) : (
+                <p className="text-sm text-[var(--muted-foreground)]">{detailError ? "Không tải được nội dung." : "Đang tải…"}</p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );
