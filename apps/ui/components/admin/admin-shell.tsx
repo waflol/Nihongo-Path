@@ -258,8 +258,6 @@ function subscribeCollapsed(notify: () => void) {
  */
 export function AdminShell({
   children,
-  userLabel,
-  role,
 }: {
   children: ReactNode;
   userLabel: string;
@@ -290,20 +288,6 @@ export function AdminShell({
               <path d={collapsed ? "M9 4v16M14 9l3 3-3 3" : "M9 4v16M17 9l-3 3 3 3"} />
             </svg>
           </button>
-
-          <div
-            className={`mb-3 shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4 ${collapsed ? "hidden" : ""}`}
-          >
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--primary)]">
-              Khu quản trị
-            </p>
-            <p className="mt-1 truncate text-sm font-semibold text-[var(--foreground)]" title={userLabel}>
-              {userLabel}
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-              {role === "SUPER_ADMIN" ? "Super admin" : "Admin"}
-            </p>
-          </div>
 
           <nav aria-label="Điều hướng quản trị" className="-mr-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-2">
             {NAV.map((item) => {
