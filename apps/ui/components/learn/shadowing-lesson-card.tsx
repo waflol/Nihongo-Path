@@ -101,8 +101,7 @@ export function FeaturedLesson({ lesson, eyebrow }: { lesson: LearnerLesson; eye
   const progress = progressOf(lesson);
   const { youtubeId } = lesson.source;
   return (
-    <Link
-      href={`/learn/shadowing/${lesson._id}`}
+    <div
       // The progress line reads these two, so it stays legible on the dark backdrop.
       style={{ "--muted-foreground": "rgb(255 255 255 / 0.75)", "--border": "rgb(255 255 255 / 0.18)" } as CSSProperties}
       className="group relative isolate grid items-center gap-5 overflow-hidden rounded-3xl bg-slate-950 p-4 text-white shadow-2xl ring-1 ring-white/10 transition hover:ring-[var(--primary)] sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-8 lg:p-6"
@@ -112,7 +111,7 @@ export function FeaturedLesson({ lesson, eyebrow }: { lesson: LearnerLesson; eye
         <img src={`https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-125 object-cover opacity-60 blur-3xl" />
       )}
       <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/70 to-black/40 lg:bg-gradient-to-r" />
-      <span className="block lg:order-last [&>span]:shadow-2xl">
+      <Link href={`/learn/shadowing/${lesson._id}`} className="block lg:order-last [&>span]:shadow-2xl">
         <LessonFace
           youtubeId={youtubeId}
           kind={lesson.source.kind}
@@ -123,23 +122,37 @@ export function FeaturedLesson({ lesson, eyebrow }: { lesson: LearnerLesson; eye
           badge={planBadge(lesson.minPlan)}
           locked={lesson.locked}
         />
-      </span>
-      <span className="flex min-w-0 flex-col gap-3">
+      </Link>
+      <div className="flex min-w-0 flex-col gap-3">
         <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-white backdrop-blur">{eyebrow}</span>
-        <span className="line-clamp-3 text-2xl font-extrabold leading-tight sm:text-2xl lg:text-3xl">{lesson.title}</span>
-        {lesson.description && <span className="line-clamp-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">{lesson.description}</span>}
-        <span className="block max-w-md">
+        <Link href={`/learn/shadowing/${lesson._id}`} className="line-clamp-3 text-2xl font-extrabold leading-tight transition hover:text-[var(--primary)] sm:text-2xl lg:text-3xl">
+          {lesson.title}
+        </Link>
+        {lesson.description && <p className="line-clamp-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">{lesson.description}</p>}
+        <div className="block max-w-md">
           {progress ? (
             <ProgressLine done={progress.done} total={lesson.segmentCount} label={progress.label} />
           ) : (
             <span className="text-sm text-white/75">{lesson.segmentCount} câu để luyện</span>
           )}
-        </span>
-        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-900 shadow-lg transition group-hover:gap-3">
-          <ShadowIcon name="play" className="size-4" />
-          {progress ? "Học tiếp" : "Bắt đầu học"}
-        </span>
-      </span>
-    </Link>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <Link
+            href={`/learn/shadowing/${lesson._id}`}
+            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-900 shadow-lg transition hover:bg-white/90"
+          >
+            <ShadowIcon name="play" className="size-4" />
+            {progress ? "Nghe tiếp" : "Nghe theo"}
+          </Link>
+          <Link
+            href={`/learn/shadowing/${lesson._id}?mode=practice`}
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur transition hover:border-[var(--primary)] hover:bg-[var(--primary)]/20"
+          >
+            <ShadowIcon name="mic" className="size-4" />
+            Shadowing ngay
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

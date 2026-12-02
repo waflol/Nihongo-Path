@@ -34,6 +34,35 @@ export interface ShadowingSegment {
   translation?: string;
 }
 
+export type WordEvalStatus = "ok" | "pitch" | "error";
+
+export interface WordEvaluation {
+  text: string;
+  reading: string;
+  status: WordEvalStatus;
+  pitchPattern: string;
+  feedback: string;
+}
+
+export interface PitchPoint {
+  label: string;
+  native: number;
+  user: number;
+}
+
+export interface ShadowingEvaluation {
+  overallScore: number;
+  metrics: {
+    pronunciation: number;
+    pitch: number;
+    fluency: number;
+    completeness: number;
+  };
+  summary: string;
+  words: WordEvaluation[];
+  pitchCurve: PitchPoint[];
+}
+
 export interface LessonProgress {
   lastPositionMs: number;
   lastSegmentIdx: number;

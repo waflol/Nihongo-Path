@@ -13,12 +13,13 @@ import { GrammarPoint, type GrammarPointDocument } from "../content/schemas/gram
 import { Flashcard, type FlashcardDocument } from "../flashcards/schemas/card.schema.js";
 import { UserCardProgress, type UserCardProgressDocument } from "../srs/schemas/progress.schema.js";
 import { analysisPrompt, matchGrammar, readAnalysis, type GrammarEntry, type GrammarMatch, type SentenceAnalysis } from "./grammar.js";
+import { evaluatePrompt, readEvaluation, type ShadowingEvaluation } from "./evaluate.js";
 import { AiExampleService } from "../ai/ai-example.service.js";
 import { readTranslations, translatePrompt } from "./translate.js";
 import { fetchMaziiWord, type MaziiWord } from "../import/mazii-word.js";
 import { chunkTokens, type SubtitleChunk } from "./chunks.js";
 import { ReadingService } from "../flashcards/reading.service.js";
-import type { LessonDto, LessonUpdateDto } from "./shadowing.dto.js";
+import type { EvaluatePracticeDto, LessonDto, LessonUpdateDto } from "./shadowing.dto.js";
 import {
   ShadowingLesson,
   type ShadowingLessonDocument,
@@ -463,6 +464,22 @@ export class ShadowingService {
     if (!res.value) throw new ServiceUnavailableException("Chưa có dịch vụ AI nào phân tích được, thử lại sau");
     // `ja` + `vi` are the cache's fields; `vi` holds the breakdown as JSON.
     await this.aiCache.set(key, { ja: sentence, vi: JSON.stringify(res.value), matches: true }, "", { term: sentence.slice(0, 40), kind: "grammar" as never });
+    return res.value;
+  }
+
+  async evaluatePractice(userId: string, id: string, dto: EvaluatePracticeDto): Promise<ShadowingEvaluation> {
+    const lesson = await this.get(userId, id);
+    const segs = lesson.segments ?? [];
+    if (dto.fromIdx > dto.toIdx || dto.toIdx >= segs.length || dto.toIdx - dto.fromIdx >= 5) {
+      throw new BadRequestException("Phạm vi câu không hợp lệ");
+    }
+    const turn = segs.slice(dto.fromIdx, dto.toIdx + 1);
+    const expectedText = turn.map((s) => s.text).join(" ");
+    const reading = turn.map((s) => s.reading ?? "").filter(Boolean).join(" ") || undefined;
+    const translation = turn.map((s) => s.translation ?? "").filter(Boolean).join(" ") || undefined;
+    const cleanMime = dto.mimeType.split(";")[0]?.trim() || "audio/webm";
+    const res = await this.ai.evaluateAudio(dto.audioBase64, cleanMime, evaluatePrompt(expectedText, reading, translation), readEvaluation);
+    if (!res.value) throw new ServiceUnavailableException(res.error ?? "Chưa chấm điểm được, thử lại sau");
     return res.value;
   }
 

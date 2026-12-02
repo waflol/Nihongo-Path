@@ -565,7 +565,7 @@ export class AiExampleService {
     prompt: string,
     read: (text: string) => T | null,
   ): Promise<{ value?: T; error?: string }> {
-    const services = (await this.services.available()).filter((s) => s.provider.kind === "gemini");
+    const services = (await this.services.available("shadowing-eval")).filter((s) => s.provider.kind === "gemini");
     if (!services.length) return { error: "Chưa có dịch vụ Gemini nào đang bật để chép lời video" };
     const video = `https://www.youtube.com/watch?v=${youtubeId}`;
     let error: string | undefined;
@@ -614,6 +614,63 @@ export class AiExampleService {
       }
     }
     return { error };
+  }
+
+  /**
+   * Evaluate a learner's short shadowing audio clip against a prompt using Gemini.
+   */
+  async evaluateAudio<T>(
+    audioBase64: string,
+    mimeType: string,
+    prompt: string,
+    read: (text: string) => T | null,
+  ): Promise<{ value?: T; error?: string }> {
+    const services = (await this.services.available()).filter((s) => s.provider.kind === "gemini");
+    if (!services.length) return { error: "Chưa có dịch vụ Gemini nào đang bật để chấm điểm phát âm" };
+    let error: string | undefined;
+    for (const svc of services) {
+      await this.pace(svc);
+      const t0 = Date.now();
+      const url = `${svc.provider.baseUrl}/models/${encodeURIComponent(svc.model)}:generateContent`;
+      const words = ["shadowing-eval"];
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": svc.key },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { inline_data: { mime_type: mimeType, data: audioBase64 } },
+                  { text: prompt },
+                ],
+              },
+            ],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+          }),
+          signal: AbortSignal.timeout(60_000),
+        }).catch((err: Error) => {
+          throw new AiFailure("transient", `network: ${err.message}`);
+        });
+        await this.failIfError(res, svc);
+        const data = (await res.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null;
+        const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+        this.logCall(svc, "shadowing-eval", url, words, prompt, t0, { ok: true, response: text });
+        const value = read(text);
+        if (value !== null) {
+          await this.services.reportOk(svc.id);
+          return { value };
+        }
+        error = "AI trả lời không đọc được";
+      } catch (err) {
+        const message = (err as Error).message;
+        error = `Gemini chưa chấm điểm được: ${message.slice(0, 200)}`;
+        this.logCall(svc, "shadowing-eval", url, words, prompt, t0, { ok: false, error: message });
+        if (err instanceof AiFailure && !/HTTP 400/.test(message)) await this.services.reportFailure(svc.id, err.kind, message, err.retryAfterMs);
+      }
+    }
+    return { error: error ?? "Gemini chưa chấm điểm được" };
   }
 
   private async callRawFull(

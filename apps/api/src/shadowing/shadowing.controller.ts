@@ -7,6 +7,7 @@ import { CONTENT_ADMIN } from "../common/roles.js";
 import { attachAuditNote } from "../logs/audit-note.js";
 import {
   AdminLessonQuery,
+  EvaluatePracticeDto,
   LessonDto,
   LessonQuery,
   LessonUpdateDto,
@@ -122,6 +123,13 @@ export class ShadowingController {
   @ApiOperation({ summary: "Record one practice turn over 1–5 sentences (NP-704; no audio is sent)" })
   practice(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: PracticeDto) {
     return this.shadowing.markPracticed(user.sub, id, body);
+  }
+
+  @Post("shadowing/lessons/:id/practice/evaluate")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "AI evaluation of a learner's shadowing recording (pronunciation, pitch accent, mistakes)" })
+  evaluatePractice(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: EvaluatePracticeDto) {
+    return this.shadowing.evaluatePractice(user.sub, id, body);
   }
 
   // -------------------------------------------------------------- admin

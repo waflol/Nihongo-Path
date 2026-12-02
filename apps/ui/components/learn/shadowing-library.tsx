@@ -21,6 +21,7 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
   const [examLevel] = useExamLevel(accountLevel);
   const [picked, setPicked] = useState<string | null>(null);
   const [topic, setTopic] = useState(ALL);
+  const [duration, setDuration] = useState(ALL);
   const [search, setSearch] = useState("");
   const [lessons, setLessons] = useState<LearnerLesson[] | null>(null);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
@@ -66,7 +67,15 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
   // A search looks through every level, so a video is never "missing" because of a filter.
   const shown = query
     ? (lessons ?? []).filter((l) => fold(`${l.title} ${l.description ?? ""} ${l.tags.join(" ")}`).includes(query))
-    : ofLevel.filter((l) => !topic || (l.topic ?? "other") === topic);
+    : ofLevel.filter((l) => {
+        if (topic && (l.topic ?? "other") !== topic) return false;
+        if (!duration) return true;
+        const ms = l.durationMs ?? 0;
+        if (duration === "short") return ms > 0 && ms < 60_000;
+        if (duration === "medium") return ms >= 60_000 && ms <= 180_000;
+        if (duration === "long") return ms > 180_000;
+        return true;
+      });
 
   // The newest video this learner can open.
   const featured = lessons?.find((l) => !l.locked);
@@ -125,6 +134,17 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
           {!query && (
             <div className="mt-4 flex flex-col gap-2 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
               <FilterChips label="Cấp độ" value={level} onChange={pickLevel} options={[{ value: ALL, label: "Mọi cấp" }, ...SHADOWING_LEVELS.map((l) => ({ value: l, label: l }))]} />
+              <FilterChips
+                label="Thời lượng"
+                value={duration}
+                onChange={setDuration}
+                options={[
+                  { value: ALL, label: "Tất cả" },
+                  { value: "short", label: "< 1 phút" },
+                  { value: "medium", label: "1–3 phút" },
+                  { value: "long", label: "> 3 phút" },
+                ]}
+              />
               {topics.length > 1 && <FilterChips label="Chủ đề" value={topic} onChange={setTopic} options={[{ value: ALL, label: "Mọi chủ đề" }, ...topics]} />}
             </div>
           )}

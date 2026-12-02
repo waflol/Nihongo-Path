@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { PartialType } from "@nestjs/mapped-types";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested, IsNumber } from "class-validator";
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested, IsNumber } from "class-validator";
 import { PLANS } from "../entitlements/schemas/feature-config.schema.js";
 import { SHADOWING_TOPICS } from "./catalog.js";
 import { TRANSLATE_BATCH } from "./translate.js";
@@ -157,6 +157,27 @@ export class PracticeDto {
   @Min(0)
   @Max(MAX_SEGMENTS - 1)
   toIdx: number;
+}
+
+export class EvaluatePracticeDto {
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SEGMENTS - 1)
+  fromIdx: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SEGMENTS - 1)
+  toIdx: number;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(6_000_000)
+  audioBase64: string;
+
+  @IsString()
+  @Matches(/^audio\/[a-z0-9.+-]+(;.*)?$/i)
+  mimeType: string;
 }
 
 export class ParseSubtitlesDto {

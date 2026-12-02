@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { SentenceFurigana } from "@/components/learn/furigana";
-import { formatClock, type LearnerLesson, type ShadowingSegment } from "@/components/learn/shadowing-types";
+import { formatClock, type LearnerLesson, type ShadowingEvaluation, type ShadowingSegment } from "@/components/learn/shadowing-types";
 import { speakJapaneseOnce } from "@/lib/japanese-speech";
 import { ShadowingHeader } from "@/components/learn/shadowing-header";
 import { isTimedSource, LessonMedia, type MediaLike } from "@/components/learn/shadowing-media";
 import { toRomaji } from "@/lib/romaji";
-import { PRACTICE_STEPS, PracticeCoach, SentenceNavigator } from "@/components/learn/shadowing-coach";
+import { PRACTICE_STEPS, SentenceNavigator } from "@/components/learn/shadowing-coach";
+import { ShadowingPitchChart } from "@/components/learn/shadowing-pitch-chart";
+import { ShadowingScorePanel } from "@/components/learn/shadowing-score-panel";
 import { ShadowIcon } from "@/components/learn/shadowing-ui";
 
 /**
@@ -31,8 +33,25 @@ const TTS_GAP_MS = 400;
 const PREFS_KEY = "shadowing-practice-prefs";
 const KANJI = /[㐀-鿿々]/;
 
-type Prefs = { speed: number; turn: number; hideText: boolean; reading: boolean; translation: boolean };
-const DEFAULT_PREFS: Prefs = { speed: 1, turn: 1, hideText: false, reading: false, translation: true };
+type PracticeSubMode = "shadowing" | "repeating";
+type Prefs = {
+  speed: number;
+  turn: number;
+  hideText: boolean;
+  reading: boolean;
+  translation: boolean;
+  practiceMode: PracticeSubMode;
+  autoEvaluate: boolean;
+};
+const DEFAULT_PREFS: Prefs = {
+  speed: 1,
+  turn: 1,
+  hideText: false,
+  reading: false,
+  translation: true,
+  practiceMode: "shadowing",
+  autoEvaluate: true,
+};
 
 function loadPrefs(): Prefs {
   try {
@@ -44,6 +63,8 @@ function loadPrefs(): Prefs {
       hideText: bool(raw.hideText, DEFAULT_PREFS.hideText),
       reading: bool(raw.reading, DEFAULT_PREFS.reading),
       translation: bool(raw.translation, DEFAULT_PREFS.translation),
+      practiceMode: raw.practiceMode === "repeating" ? "repeating" : "shadowing",
+      autoEvaluate: bool(raw.autoEvaluate, DEFAULT_PREFS.autoEvaluate),
     };
   } catch {
     return DEFAULT_PREFS;
@@ -65,8 +86,22 @@ function pickMime(): string | undefined {
   return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m));
 }
 
-type Take = { url: string; ms: number; from: number };
+type Take = { url: string; ms: number; from: number; blob: Blob; mimeType: string };
 type RecState = "idle" | "asking" | "recording";
+type PracticePhase = "idle" | "listening" | "shadowing" | "tail" | "recording";
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = typeof reader.result === "string" ? reader.result : "";
+      const comma = res.indexOf(",");
+      resolve(comma >= 0 ? res.slice(comma + 1) : res);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("Không đọc được file ghi âm"));
+    reader.readAsDataURL(blob);
+  });
+}
 
 /** After a mouse / touch click, give focus back to the page so Space / Enter reach the shortcuts. */
 export function dropFocus(ev: { pointerType: string }) {
@@ -109,11 +144,16 @@ export function ShadowingPracticeMode({
   });
   const [playing, setPlaying] = useState(false);
   const [rec, setRec] = useState<RecState>("idle");
+  const [phase, setPhase] = useState<PracticePhase>("idle");
   const [recMs, setRecMs] = useState(0);
   const [take, setTake] = useState<Take | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
-  const [step, setStep] = useState<number | null>(null);
   const [showKeys, setShowKeys] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const [evaluation, setEvaluation] = useState<ShadowingEvaluation | null>(null);
+  const [evaluating, setEvaluating] = useState(false);
+  const [evalError, setEvalError] = useState<string | null>(null);
+  const [selectedWordIdx, setSelectedWordIdx] = useState<number | null>(null);
 
   const from = Math.min(start, last);
   const to = Math.min(from + prefs.turn - 1, last);
@@ -126,7 +166,13 @@ export function ShadowingPracticeMode({
   const ttsToken = useRef(0);
   const ttsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
-  const recTimers = useRef<{ tick?: ReturnType<typeof setInterval>; cap?: ReturnType<typeof setTimeout> }>({});
+  const recTimers = useRef<{ tick?: ReturnType<typeof setInterval>; cap?: ReturnType<typeof setTimeout>; tail?: ReturnType<typeof setTimeout> }>({});
+  const shadowingActive = useRef(false);
+  const recordAfterSample = useRef(false);
+  const autoEvalRef = useRef(prefs.autoEvaluate);
+  useEffect(() => {
+    autoEvalRef.current = prefs.autoEvaluate;
+  }, [prefs.autoEvaluate]);
   const speedRef = useRef(prefs.speed);
   useEffect(() => {
     speedRef.current = prefs.speed;
@@ -165,14 +211,30 @@ export function ShadowingPracticeMode({
     setPlaying(false);
   }, [timed, stopTts]);
 
-  /** The sample finished on its own: play the learner's take next when asked to compare. */
+  const startRecRef = useRef<((opts?: { simultaneous?: boolean; maxMs?: number }) => Promise<void>) | null>(null);
+
+  /** The sample finished on its own: handle shadowing tail, repeating auto-record, or A/B compare. */
   const sampleEnded = useCallback(() => {
     setPlaying(false);
+    if (shadowingActive.current) {
+      setPhase("tail");
+      recTimers.current.tail = setTimeout(() => {
+        if (recorder.current?.state === "recording") recorder.current.stop();
+      }, 1000);
+      return;
+    }
+    if (recordAfterSample.current) {
+      recordAfterSample.current = false;
+      const turnMs = Math.max(0, (segs[to]?.endMs ?? 0) - (segs[from]?.startMs ?? 0));
+      const maxMs = turnMs > 0 ? Math.min(MAX_RECORD_MS, Math.max(4000, Math.round(turnMs * 1.35))) : MAX_RECORD_MS;
+      void startRecRef.current?.({ simultaneous: false, maxMs });
+      return;
+    }
     if (thenTake.current) {
       thenTake.current = false;
       void takeRef.current?.play().catch(() => undefined);
     }
-  }, []);
+  }, [segs, from, to]);
 
   /** Play the whole turn: from the first sentence's start to the last one's end. */
   const playTurn = useCallback(
@@ -260,30 +322,75 @@ export function ShadowingPracticeMode({
   const clearRecTimers = () => {
     if (recTimers.current.tick) clearInterval(recTimers.current.tick);
     if (recTimers.current.cap) clearTimeout(recTimers.current.cap);
+    if (recTimers.current.tail) clearTimeout(recTimers.current.tail);
     recTimers.current = {};
   };
 
   const stopRecording = useCallback(() => {
+    shadowingActive.current = false;
+    recordAfterSample.current = false;
+    if (recTimers.current.tail) {
+      clearTimeout(recTimers.current.tail);
+      recTimers.current.tail = undefined;
+    }
     if (recorder.current?.state === "recording") recorder.current.stop();
+    setPhase("idle");
   }, []);
 
-  const startRecording = useCallback(async () => {
-    stopSample();
+  const evaluateTake = useCallback(async (target?: Take) => {
+    const t = target ?? take;
+    if (!t || t.from !== from || lesson._id === "cards" || evaluating) return;
+    setEvaluating(true);
+    setEvalError(null);
+    try {
+      const audioBase64 = await blobToBase64(t.blob);
+      const res = await fetch(`/api/shadowing/lessons/${lesson._id}/practice/evaluate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fromIdx: from, toIdx: to, audioBase64, mimeType: t.mimeType }),
+      });
+      const data = (await res.json().catch(() => null)) as (ShadowingEvaluation & { message?: string; error?: string }) | null;
+      if (!res.ok || !data || typeof data.overallScore !== "number") {
+        throw new Error(data?.message || data?.error || "Chưa chấm điểm được, thử lại sau");
+      }
+      setEvaluation(data);
+      const firstIssue = data.words.findIndex((w) => w.status !== "ok");
+      setSelectedWordIdx(firstIssue >= 0 ? firstIssue : 0);
+    } catch (err) {
+      setEvalError((err as Error).message || "Chưa chấm điểm được, thử lại sau");
+    } finally {
+      setEvaluating(false);
+    }
+  }, [take, from, to, lesson._id, evaluating]);
+
+  const evalRef = useRef(evaluateTake);
+  useEffect(() => {
+    evalRef.current = evaluateTake;
+  }, [evaluateTake]);
+
+  const startRecording = useCallback(async (opts?: { simultaneous?: boolean; maxMs?: number }) => {
+    if (!opts?.simultaneous) stopSample();
     setMicError(null);
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setMicError("Ghi âm cần trang mở qua HTTPS. Bạn vẫn nghe và nói theo được bình thường.");
+      setPhase("idle");
       return;
     }
     if (typeof MediaRecorder === "undefined") {
       setMicError("Trình duyệt này chưa hỗ trợ ghi âm. Bạn vẫn nghe và nói theo được bình thường.");
+      setPhase("idle");
       return;
     }
     setRec("asking");
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
     } catch (err) {
       setRec("idle");
+      setPhase("idle");
+      shadowingActive.current = false;
       const name = err instanceof DOMException ? err.name : "";
       setMicError(
         name === "NotAllowedError" || name === "SecurityError"
@@ -307,28 +414,63 @@ export function ShadowingPracticeMode({
       stream.getTracks().forEach((t) => t.stop()); // release the mic right away
       clearRecTimers();
       recorder.current = null;
+      shadowingActive.current = false;
       setRec("idle");
+      setPhase("idle");
       if (!chunks.length) return;
       const blob = new Blob(chunks, { type: mr.mimeType || mime || "audio/webm" });
-      const url = URL.createObjectURL(blob); // stays in this tab; never uploaded
+      const url = URL.createObjectURL(blob); // stays in this tab; only sent if the learner evaluates
+      const nextTake: Take = { url, ms: Date.now() - startedAt, from: turnFrom, blob, mimeType: blob.type || "audio/webm" };
+      setEvaluation(null);
+      setEvalError(null);
+      setSelectedWordIdx(null);
       setTake((prev) => {
         if (prev) URL.revokeObjectURL(prev.url);
-        return { url, ms: Date.now() - startedAt, from: turnFrom };
+        return nextTake;
       });
       markPracticed(turnFrom, turnTo);
+      if (autoEvalRef.current && lesson._id !== "cards") {
+        void evalRef.current(nextTake);
+      }
     };
     recorder.current = mr;
     mr.start();
     setRecMs(0);
     setRec("recording");
+    setPhase(opts?.simultaneous ? "shadowing" : "recording");
+    if (opts?.simultaneous) {
+      shadowingActive.current = true;
+      playTurn(false);
+    }
+    const capMs = opts?.maxMs ?? MAX_RECORD_MS;
     recTimers.current.tick = setInterval(() => setRecMs(Date.now() - startedAt), 200);
-    recTimers.current.cap = setTimeout(() => mr.state === "recording" && mr.stop(), MAX_RECORD_MS);
-  }, [stopSample, from, to, markPracticed]);
+    recTimers.current.cap = setTimeout(() => mr.state === "recording" && mr.stop(), capMs);
+  }, [stopSample, from, to, markPracticed, lesson._id, playTurn]);
+
+  useEffect(() => {
+    startRecRef.current = startRecording;
+  }, [startRecording]);
 
   const toggleRecording = useCallback(() => {
-    if (rec === "recording") stopRecording();
-    else if (rec === "idle") void startRecording();
-  }, [rec, stopRecording, startRecording]);
+    if (rec === "recording") {
+      stopRecording();
+      return;
+    }
+    if (phase === "listening") {
+      recordAfterSample.current = false;
+      stopSample();
+      setPhase("idle");
+      return;
+    }
+    if (rec !== "idle") return;
+    if (prefs.practiceMode === "shadowing") {
+      void startRecording({ simultaneous: true });
+    } else {
+      recordAfterSample.current = true;
+      setPhase("listening");
+      playTurn(false);
+    }
+  }, [rec, phase, prefs.practiceMode, stopRecording, stopSample, startRecording, playTurn]);
 
   // Release the mic and the take when leaving the page.
   useEffect(
@@ -350,6 +492,9 @@ export function ShadowingPracticeMode({
       stopSample();
       played.current = false;
       setTake(null);
+      setEvaluation(null);
+      setEvalError(null);
+      setSelectedWordIdx(null);
       setStart(Math.max(0, Math.min(last, nextStart)));
     },
     [rec, stopRecording, stopSample, last],
@@ -377,23 +522,16 @@ export function ShadowingPracticeMode({
       else if (ev.shiftKey && ev.key === "ArrowRight") next();
       else if (ev.shiftKey && ev.key === "ArrowLeft") prev();
       else if (ev.key === "?") setShowKeys((v) => !v);
-      else if (ev.key === "Escape" && showKeys) setShowKeys(false);
+      else if (ev.key === "Escape" && (showKeys || showGuide)) {
+        setShowKeys(false);
+        setShowGuide(false);
+      }
       else handled = false;
       if (handled) ev.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleRecording, togglePlay, playTurn, next, prev, showKeys]);
-
-  const pickStep = (i: number) => {
-    setStep(i);
-    updatePrefs(PRACTICE_STEPS[i].show);
-  };
-  /** From the coach's last step: on to the next sentence, back at step 1. */
-  const nextFromCoach = () => {
-    next();
-    if (to < last) pickStep(0);
-  };
+  }, [toggleRecording, togglePlay, playTurn, next, prev, showKeys, showGuide]);
 
   const turn = useMemo(() => segs.slice(from, to + 1), [segs, from, to]);
 
@@ -406,36 +544,84 @@ export function ShadowingPracticeMode({
     );
   }
 
-  const recLabel = rec === "recording" ? `Dừng ghi · ${Math.floor(recMs / 1000)}s / 30s` : rec === "asking" ? "Đang xin quyền micro…" : "Ghi âm";
+  const recLabel =
+    phase === "tail"
+      ? "Thu đuôi câu (+1s)…"
+      : rec === "recording"
+        ? `Dừng · ${Math.floor(recMs / 1000)}s`
+        : rec === "asking"
+          ? "Đang xin quyền micro…"
+          : phase === "listening"
+            ? "Đang nghe mẫu… (Bấm hủy)"
+            : prefs.practiceMode === "shadowing"
+              ? "Bắt đầu Shadowing"
+              : "Nghe & Lặp lại";
+
+  const phaseBanner =
+    phase === "shadowing"
+      ? "● Đang Shadowing — hãy nói đuổi theo video!"
+      : phase === "tail"
+        ? "● Đang thu nốt đuôi câu (+1s)…"
+        : phase === "listening"
+          ? "▶ Đang phát câu mẫu — chuẩn bị lặp lại…"
+          : phase === "recording"
+            ? "● Đang ghi âm lượt lặp lại của bạn…"
+            : null;
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-4 sm:px-6 sm:pb-10" onPointerUp={dropFocus}>
+    <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-3 sm:px-6 lg:flex lg:h-[calc(100dvh-4.5rem)] lg:flex-col lg:overflow-hidden lg:pb-3 lg:pt-2" onPointerUp={dropFocus}>
       <ShadowingHeader lesson={lesson} tabs={tabs} backHref={backHref} />
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <aside className="lg:sticky lg:top-20 lg:order-last">
-          <PracticeCoach step={step} onStep={pickStep} onNextSentence={nextFromCoach} />
+      <div className="mt-2.5 grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <aside className="flex min-h-0 flex-col gap-2 lg:order-last lg:h-full lg:overflow-y-auto">
+          <ShadowingScorePanel
+            evaluation={evaluation}
+            evaluating={evaluating}
+            error={evalError}
+            selectedIdx={selectedWordIdx}
+            onSelectWord={setSelectedWordIdx}
+          />
         </aside>
 
-        <div className="min-w-0 space-y-4">
+        <div className="flex min-h-0 min-w-0 flex-col gap-2.5 lg:h-full">
           <SentenceNavigator total={segs.length} from={from} to={to} practiced={practiced} onGo={goTurn} />
 
           <LessonMedia
             source={lesson.source}
             mediaRef={audioRef}
-            className="mx-auto w-full max-w-xl [&>button]:mx-auto [&>button]:flex"
+            className="mx-auto w-full max-w-md shrink-0 [&>button]:mx-auto [&>button]:flex"
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onEnded={sampleEnded}
           />
 
           {/* the turn */}
-          <article className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--background-1)] shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-2.5">
-              <p className="text-xs tabular-nums text-[var(--muted-foreground)]">
-                <strong className="text-sm text-[var(--foreground)]">{from === to ? `Câu ${from + 1}` : `Câu ${from + 1}–${to + 1}`}</strong>
-                {timed && ` · ${formatClock(segs[from].startMs ?? 0)} – ${formatClock(segs[to].endMs ?? 0)}`}
-              </p>
+          <article className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--background-1)] shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-3.5 py-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs tabular-nums text-[var(--muted-foreground)]">
+                  <strong className="text-sm text-[var(--foreground)]">{from === to ? `Câu ${from + 1}` : `Câu ${from + 1}–${to + 1}`}</strong>
+                  {timed && ` · ${formatClock(segs[from].startMs ?? 0)} – ${formatClock(segs[to].endMs ?? 0)}`}
+                </p>
+                <div role="group" aria-label="Kiểu luyện nói" className={group}>
+                  <button
+                    type="button"
+                    className={chip(prefs.practiceMode === "shadowing")}
+                    aria-pressed={prefs.practiceMode === "shadowing"}
+                    onClick={() => updatePrefs({ practiceMode: "shadowing" })}
+                  >
+                    Nói đuổi
+                  </button>
+                  <button
+                    type="button"
+                    className={chip(prefs.practiceMode === "repeating")}
+                    aria-pressed={prefs.practiceMode === "repeating"}
+                    onClick={() => updatePrefs({ practiceMode: "repeating" })}
+                  >
+                    Nghe rồi lặp
+                  </button>
+                </div>
+              </div>
               <div role="group" aria-label="Hiển thị" className={group}>
                 <button type="button" className={chip(!prefs.hideText)} aria-pressed={!prefs.hideText} onClick={() => updatePrefs({ hideText: !prefs.hideText })}>
                   Chữ Nhật
@@ -449,7 +635,13 @@ export function ShadowingPracticeMode({
               </div>
             </div>
 
-            <div className="flex min-h-44 flex-col justify-center gap-5 px-5 py-7 text-center sm:px-8">
+            {phaseBanner && (
+              <div className="border-b border-[var(--border)] bg-[var(--primary)]/10 px-4 py-1.5 text-center text-xs font-semibold text-[var(--primary)]">
+                {phaseBanner}
+              </div>
+            )}
+
+            <div className="flex min-h-24 flex-1 flex-col justify-center gap-2 overflow-y-auto px-4 py-3 text-center sm:px-6">
               {turn.map((s, k) => {
                 const kana = s.reading || (KANJI.test(s.text) ? "" : s.text);
                 return (
@@ -458,17 +650,17 @@ export function ShadowingPracticeMode({
                       <button
                         type="button"
                         onClick={() => updatePrefs({ hideText: false })}
-                        className="group w-full select-none rounded-2xl border border-dashed border-[var(--border)] px-4 py-4 transition hover:border-[var(--primary)]"
+                        className="group w-full select-none rounded-2xl border border-dashed border-[var(--border)] px-4 py-3 transition hover:border-[var(--primary)]"
                       >
                         <span aria-hidden="true" className="flex justify-center gap-1.5">
                           {[14, 22, 10, 18].map((w, j) => (
                             <span key={j} className="h-3 rounded-full bg-[var(--layer-hover)]" style={{ width: `${w}%` }} />
                           ))}
                         </span>
-                        <span className="mt-2 block text-xs text-[var(--muted-foreground)] group-hover:text-[var(--primary)]">Chữ đang giấu — bấm để xem</span>
+                        <span className="mt-1.5 block text-xs text-[var(--muted-foreground)] group-hover:text-[var(--primary)]">Chữ đang giấu — bấm để xem</span>
                       </button>
                     ) : (
-                      <p lang="ja" className="text-2xl font-semibold leading-[2.2] text-[var(--foreground)] sm:text-3xl">
+                      <p lang="ja" className="text-xl font-semibold leading-[1.85] text-[var(--foreground)] sm:text-2xl">
                         <SentenceFurigana key={s.text} text={s.text} reading={s.reading} />
                       </p>
                     )}
@@ -483,20 +675,43 @@ export function ShadowingPracticeMode({
               })}
             </div>
 
-            {take && take.from === from && (
-              <div className="mx-4 mb-4 rounded-2xl border border-[var(--primary)] p-3 text-left">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-[var(--foreground)]">Bản ghi của bạn · {(take.ms / 1000).toFixed(1)}s</span>
-                  <button
-                    type="button"
-                    className="rounded-full bg-[var(--primary)] px-3 py-1.5 font-semibold text-[var(--primary-foreground)]"
-                    onClick={() => playTurn(true)}
-                  >
-                    Nghe mẫu rồi nghe bạn
-                  </button>
-                </div>
-                <audio ref={takeRef} controls src={take.url} className="mt-2 w-full" />
+            {evaluation && evaluation.words.length > 0 && !prefs.hideText && (
+              <div className="mx-4 mb-3 flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5" lang="ja">
+                {evaluation.words.map((w, idx) => {
+                  const tone =
+                    w.status === "ok"
+                      ? "text-emerald-500 hover:bg-emerald-500/10"
+                      : w.status === "pitch"
+                        ? "text-amber-500 hover:bg-amber-500/10"
+                        : "text-red-500 underline decoration-wavy hover:bg-red-500/10";
+                  const active = selectedWordIdx === idx ? "ring-1 ring-[var(--primary)] bg-[var(--primary)]/10" : "";
+                  return (
+                    <button
+                      key={`${w.text}-${idx}`}
+                      type="button"
+                      onClick={() => {
+                        setSelectedWordIdx(idx);
+                      }}
+                      className={`rounded-lg px-2 py-0.5 text-base font-bold transition ${tone} ${active}`}
+                    >
+                      {w.text}
+                    </button>
+                  );
+                })}
               </div>
+            )}
+
+            {take && take.from === from && (
+              <ShadowingPitchChart
+                takeUrl={take.url}
+                durationMs={take.ms}
+                takeRef={takeRef}
+                pitchCurve={evaluation?.pitchCurve}
+                onCompare={() => playTurn(true)}
+                onEvaluate={() => void evaluateTake()}
+                evaluating={evaluating}
+                canEvaluate={lesson._id !== "cards"}
+              />
             )}
             {micError && <p role="alert" className="mx-4 mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">{micError}</p>}
           </article>
@@ -529,10 +744,22 @@ export function ShadowingPracticeMode({
               </button>
             </div>
           </div>
-          <p className="text-center text-[11px] text-[var(--muted-foreground)]">Bản ghi chỉ nằm trên máy bạn, không gửi lên máy chủ, và mất khi rời trang.</p>
+          <p className="text-center text-[11px] text-[var(--muted-foreground)]">
+            {prefs.practiceMode === "shadowing"
+              ? "Nên đeo tai nghe để AI chấm phát âm & nhấn nhá chuẩn nhất. Bản ghi chỉ dùng để chấm điểm, không lưu trên máy chủ."
+              : "Bản ghi chỉ lưu tạm trên trình duyệt và dùng khi chấm điểm AI."}
+          </p>
 
           {/* settings */}
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs text-[var(--muted-foreground)]">
+            <button
+              type="button"
+              className={chip(prefs.autoEvaluate)}
+              aria-pressed={prefs.autoEvaluate}
+              onClick={() => updatePrefs({ autoEvaluate: !prefs.autoEvaluate })}
+            >
+              Tự chấm AI: {prefs.autoEvaluate ? "Bật" : "Tắt"}
+            </button>
             <div className="flex items-center gap-2">
               <span>Số câu mỗi lượt</span>
               <div role="group" aria-label="Số câu mỗi lượt" className={group}>
@@ -556,7 +783,45 @@ export function ShadowingPracticeMode({
             <button type="button" className={chip(showKeys)} aria-pressed={showKeys} onClick={() => setShowKeys((v) => !v)}>
               Phím tắt (?)
             </button>
+            <button type="button" className={chip(showGuide)} aria-pressed={showGuide} onClick={() => setShowGuide((v) => !v)}>
+              ? Hướng dẫn
+            </button>
           </div>
+          {showGuide && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" onClick={() => setShowGuide(false)}>
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Hướng dẫn luyện Shadowing 5 bước"
+                className="w-full max-w-md space-y-3 rounded-3xl border border-[var(--border)] bg-[var(--background-1)] p-5 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[var(--foreground)]">Luyện một câu qua 5 bước</h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowGuide(false)}
+                    className="rounded-full border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)]"
+                  >
+                    Đóng
+                  </button>
+                </div>
+                <ol className="space-y-2">
+                  {PRACTICE_STEPS.map((st, i) => (
+                    <li key={st.label} className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-xs">
+                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary)]/15 font-bold text-[var(--primary)]">
+                        {i + 1}
+                      </span>
+                      <div>
+                        <p className="font-semibold text-[var(--foreground)]">{st.label}</p>
+                        <p className="text-[var(--muted-foreground)]">{st.short}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          )}
           {showKeys && (
             <dl className="mx-auto grid w-fit grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4 text-xs">
               {SHORTCUTS.map(([k, v]) => (
