@@ -27,6 +27,9 @@ describe("SystemDecksService kanji sync", () => {
         find: (filter: { level: string }) =>
           q(filter.level === "N5" ? [{ _id: known, char: "一" }, { _id: fresh, char: "二" }] : []),
       } as never,
+      {} as never,
+      {} as never,
+      {} as never,
     );
 
     await service.syncKanjiDecks();

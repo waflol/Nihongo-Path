@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/learn/icons";
+import { groupByCategory, isCatalogDeck } from "@/lib/deck-catalog";
 import { LevelBadge, LevelSelect } from "@/components/learn/level-select";
 import { CategoryChip, CategoryFilter, deckCategories } from "@/components/learn/category-filter";
 import { DeckProcessing, reloadDecks, useDeckProgressPolling, type DeckExamples } from "@/components/learn/deck-processing";
@@ -28,6 +29,8 @@ interface SharedDeck {
   summary?: string;
   level?: string;
   category?: string;
+  systemKey?: string;
+  pillar?: string;
   lang: string;
   status: string;
   cardCount: number;
@@ -40,10 +43,35 @@ interface SharedDeck {
 const inputClass =
   "block w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary-focus)] focus:outline-none focus:ring-1 focus:ring-[var(--primary-focus)]";
 
-export function SharedDecksConsole() {
+/** Filter chip of a deck: every textbook collapses into one "Theo giáo trình" chip. */
+const filterCategory = (d: { category?: string; systemKey?: string }) =>
+  d.systemKey?.startsWith("book:") ? "Theo giáo trình" : d.category;
+
+const PILLAR_TEXT = {
+  vocab: { title: "Bộ Thẻ Từ Vựng", noun: "từ vựng" },
+  kanji: { title: "Bộ thẻ Kanji", noun: "kanji" },
+  grammar: { title: "Bộ thẻ Ngữ pháp", noun: "ngữ pháp" },
+} as const;
+
+/**
+ * Shared decks of one pillar. Vocabulary decks are created and imported here;
+ * kanji and grammar decks are provisioned by the system sync, so those can only
+ * be edited, published or deleted. `embedded` drops the page chrome.
+ */
+export function SharedDecksConsole({
+  pillar = "vocab",
+  embedded = false,
+}: {
+  pillar?: "vocab" | "kanji" | "grammar";
+  embedded?: boolean;
+}) {
   const router = useRouter();
   const { confirm, dialog } = useConfirm();
-  const [decks, setDecks] = useState<SharedDeck[]>([]);
+  const [decks, setAllDecks] = useState<SharedDeck[]>([]);
+  const setDecks = (next: SharedDeck[]) =>
+    setAllDecks(next.filter((d) => (d.pillar ?? "vocab") === pillar));
+  // Grammar and kanji decks are browsed by JLPT level or by textbook.
+  const [view, setView] = useState<"level" | "book" | "theme">("level");
   const [loadedFor, setLoadedFor] = useState(-1);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +83,10 @@ export function SharedDecksConsole() {
   const [newCategory, setNewCategory] = useState("");
   const [catFilter, setCatFilter] = useState("");
   const [newSummary, setNewSummary] = useState("");
+
+  // Edit-deck popup.
+  const [editing, setEditing] = useState<SharedDeck | null>(null);
+  const [editForm, setEditForm] = useState({ title: "", summary: "", level: "", category: "" });
 
   // Per-deck card management (only one deck expanded at a time).
   const [busyDeckId, setBusyDeckId] = useState<string | null>(null);
@@ -157,6 +189,40 @@ export function SharedDecksConsole() {
     refetch();
   }
 
+  function startEdit(deck: SharedDeck) {
+    setEditing(deck);
+    setEditForm({
+      title: deck.title,
+      summary: deck.summary ?? "",
+      level: deck.level ?? "",
+      category: deck.category ?? "",
+    });
+  }
+
+  async function saveEdit(event: FormEvent) {
+    event.preventDefault();
+    if (!editing) return;
+    setBusyDeckId(editing._id);
+    setError(null);
+    const res = await fetch(`/api/flashcards/admin/decks/${editing._id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: editForm.title.trim(),
+        summary: editForm.summary,
+        level: editForm.level,
+        category: editForm.category.trim(),
+      }),
+    }).catch(() => null);
+    setBusyDeckId(null);
+    if (!res || !res.ok) {
+      setError(res ? "Cập nhật thất bại" : "Không kết nối được API");
+      return;
+    }
+    setEditing(null);
+    refetch();
+  }
+
   async function remove(deckId: string) {
     if (!(await confirm({ title: "Xoá bộ thẻ?", message: "Bộ thẻ và các thẻ trong đó sẽ bị xoá. Không thể hoàn tác.", confirmLabel: "Xoá" }))) return;
     setBusyDeckId(deckId);
@@ -174,21 +240,25 @@ export function SharedDecksConsole() {
 
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+    <div className={embedded ? "mt-6 w-full" : "mx-auto w-full max-w-6xl px-4 py-8 sm:px-6"}>
       {dialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-          Bộ thẻ chia sẻ
-        </h1>
-        <Link
-          href="/admin/import"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
-        >
-          ⬆ Nhập từ CSV / XLSX
-        </Link>
+        {embedded ? (
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">{PILLAR_TEXT[pillar].title}</h2>
+        ) : (
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">{PILLAR_TEXT[pillar].title}</h1>
+        )}
+        {pillar === "vocab" && (
+          <Link
+            href="/admin/import"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
+          >
+            ⬆ Nhập từ CSV / XLSX
+          </Link>
+        )}
       </div>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-        Bộ thẻ dùng chung cho người học: bạn tạo, chỉnh và thêm thẻ; người
+        Bộ thẻ {PILLAR_TEXT[pillar].noun} dùng chung cho người học: bạn chỉnh và thêm thẻ; người
         học chỉ đọc và ôn tập. Bộ thẻ cá nhân của người học không xuất hiện
         ở đây.
       </p>
@@ -202,8 +272,8 @@ export function SharedDecksConsole() {
         </p>
       )}
 
-      {/* Create a shared deck */}
-      <form
+      {/* Create a shared deck (vocabulary only) */}
+      {pillar === "vocab" && <form
         onSubmit={createDeck}
         className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5"
       >
@@ -257,10 +327,45 @@ export function SharedDecksConsole() {
         >
           {creating ? "Đang tạo…" : "Tạo bộ thẻ chung"}
         </button>
-      </form>
+      </form>}
 
       {/* Shared-deck list */}
-      <CategoryFilter decks={decks} value={catFilter} onChange={setCatFilter} />
+      {pillar === "vocab" ? (
+        <CategoryFilter decks={decks.map((d) => ({ category: filterCategory(d) }))} value={catFilter} onChange={setCatFilter} />
+      ) : (
+        <div className="mt-5 space-y-3">
+          <div className="inline-flex rounded-xl bg-[var(--background-1)] p-1" role="group" aria-label="Cách phân loại">
+            {(
+              [
+                ["level", "Theo JLPT"],
+                ["book", "Theo sách"],
+                ["theme", "Theo chủ đề"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={view === key}
+                onClick={() => {
+                  setView(key);
+                  setCatFilter("");
+                }}
+                className={
+                  "rounded-lg px-4 py-1.5 text-sm font-medium transition-colors " +
+                  (view === key
+                    ? "bg-[var(--layer)] text-[var(--foreground)] shadow"
+                    : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]")
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {view !== "level" && (
+            <CategoryFilter decks={decks.filter((d) => d.systemKey?.startsWith(view === "book" ? "book:" : "theme:"))} value={catFilter} onChange={setCatFilter} />
+          )}
+        </div>
+      )}
 
       <div className="mt-6 space-y-3">
         {loading && (
@@ -270,11 +375,15 @@ export function SharedDecksConsole() {
         )}
         {!loading && decks.length === 0 && (
           <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
-            Chưa có bộ thẻ chung nào. Tạo bộ đầu tiên phía trên.
+            {pillar === "vocab" ? "Chưa có bộ thẻ chung nào. Tạo bộ đầu tiên phía trên." : "Chưa có bộ thẻ nào."}
           </p>
         )}
         {decks
-          .filter((d) => !catFilter || d.category === catFilter)
+          .filter((d) =>
+            pillar === "vocab"
+              ? (!catFilter || filterCategory(d) === catFilter) && !isCatalogDeck(d)
+              : view === "level" && !isCatalogDeck(d),
+          )
           .map((deck) => {
           const busy = busyDeckId === deck._id;
           const published = deck.status === "PUBLISHED";
@@ -340,6 +449,15 @@ export function SharedDecksConsole() {
                   </a>
                   <button
                     type="button"
+                    onClick={() => startEdit(deck)}
+                    title="Sửa thông tin"
+                    aria-label="Sửa thông tin"
+                    className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+                  >
+                    <Icon name="pencil" />
+                  </button>
+                  <button
+                    type="button"
                     disabled={busy}
                     onClick={() =>
                       void updateDeck(deck._id, {
@@ -390,6 +508,157 @@ export function SharedDecksConsole() {
           );
         })}
       </div>
+
+      {(
+        [
+          ["Theo giáo trình", "book:"],
+          ["Theo chủ đề", "theme:"],
+          ["Theo chuyên ngành", "industry:"],
+        ] as const
+      ).map(([title, prefix]) => {
+        if (pillar !== "vocab" && (view === "level" || (prefix === "book:" ? view !== "book" : prefix === "theme:" ? view !== "theme" : true))) return null;
+        const list = decks.filter(
+          (d) => d.systemKey?.startsWith(prefix) && (!catFilter || filterCategory(d) === catFilter),
+        );
+        if (list.length === 0) return null;
+        return (
+          <section key={prefix} className="mt-8">
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">{title}</h2>
+            <div className="mt-3 space-y-3">
+              {groupByCategory(list).map(([name, group]) => (
+                <details key={name} className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)]">
+                  <summary className="cursor-pointer rounded-2xl px-5 py-4 text-base font-semibold text-[var(--foreground)] hover:bg-[var(--layer-hover)]">
+                    {name}
+                    <span className="ml-2 text-xs font-normal text-[var(--muted-foreground)]">
+                      {group.length} bộ · {group.reduce((n, d) => n + d.cardCount, 0)} thẻ
+                    </span>
+                  </summary>
+                  <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+                    {group.map((deck) => {
+                      const busy = busyDeckId === deck._id;
+                      const published = deck.status === "PUBLISHED";
+                      return (
+                        <li key={deck._id} className="flex items-center gap-2 px-5 py-2.5">
+                          <Link href={`/admin/decks/${deck._id}`} className="min-w-0 grow hover:text-[var(--primary)]">
+                            <span className="flex items-center gap-1.5 text-sm font-medium text-[var(--foreground)]">
+                              <span className="truncate" title={deck.title}>
+                                {deck.title.replace(`${name} · `, "")}
+                              </span>
+                              {deck.level && <LevelBadge level={deck.level} />}
+                              {!published && (
+                                <span className="rounded-full bg-[#fef9c3] px-2 py-0.5 text-xs font-medium text-[#a16207]">
+                                  Bản nháp
+                                </span>
+                              )}
+                            </span>
+                            <span className="mt-0.5 block text-xs text-[var(--muted-foreground)]">{deck.cardCount} thẻ</span>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(deck)}
+                            title="Sửa thông tin"
+                            aria-label={`Sửa ${deck.title}`}
+                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+                          >
+                            <Icon name="pencil" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void updateDeck(deck._id, { status: published ? "DRAFT" : "PUBLISHED" })}
+                            title={published ? "Bỏ công khai" : "Công khai"}
+                            aria-label={published ? "Bỏ công khai" : "Công khai"}
+                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
+                          >
+                            <Icon name={published ? "eye-off" : "eye"} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void remove(deck._id)}
+                            title="Xoá"
+                            aria-label="Xoá"
+                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--destructive)] text-[var(--destructive)] hover:bg-[#fef2f2] disabled:opacity-60"
+                          >
+                            <Icon name="trash" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+
+      {editing && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sửa bộ thẻ"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditing(null);
+          }}
+        >
+          <form
+            onSubmit={saveEdit}
+            className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5"
+          >
+            <h2 className="text-base font-semibold text-[var(--foreground)]">Sửa bộ thẻ</h2>
+            <div className="mt-3 space-y-3">
+              <label className="block text-sm">
+                <span className="text-[var(--muted-foreground)]">Tên (bắt buộc)</span>
+                <input
+                  required
+                  value={editForm.title}
+                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                  className={`mt-1 ${inputClass}`}
+                />
+              </label>
+              <label className="block text-sm">
+                <span className="text-[var(--muted-foreground)]">Nhóm (tên giáo trình / chuyên ngành)</span>
+                <input
+                  value={editForm.category}
+                  onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                  list="deck-category-list"
+                  className={`mt-1 ${inputClass}`}
+                />
+              </label>
+              <div className="block text-sm">
+                <span className="text-[var(--muted-foreground)]">Cấp độ</span>
+                <LevelSelect value={editForm.level} onChange={(lv) => setEditForm({ ...editForm, level: lv })} />
+              </div>
+              <label className="block text-sm">
+                <span className="text-[var(--muted-foreground)]">Mô tả ngắn</span>
+                <input
+                  value={editForm.summary}
+                  onChange={(e) => setEditForm({ ...editForm, summary: e.target.value })}
+                  className={`mt-1 ${inputClass}`}
+                />
+              </label>
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+              >
+                Huỷ
+              </button>
+              <button
+                type="submit"
+                disabled={busyDeckId === editing._id || editForm.title.trim() === ""}
+                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:opacity-60"
+              >
+                Lưu
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

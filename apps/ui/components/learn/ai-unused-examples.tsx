@@ -29,7 +29,7 @@ interface Result {
  * (usually the "sentence really uses this word" check failed), so the admin
  * can read it here and add it by hand if it is good.
  */
-export function AiUnusedExamples({ deckId, missing }: { deckId: string; missing: number }) {
+export function AiUnusedExamples({ deckId }: { deckId: string }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,8 +52,6 @@ export function AiUnusedExamples({ deckId, missing }: { deckId: string; missing:
     setOpen(next);
     if (next && !result) void load();
   }
-
-  if (missing <= 0) return null;
 
   return (
     <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4">

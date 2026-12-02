@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNo
 import Link from "next/link";
 import { IconButton } from "@/components/admin/icon-button";
 import { GrammarCategoriesPanel } from "@/components/admin/grammar-categories-panel";
+import { SharedDecksConsole } from "@/components/admin/shared-decks-console";
 import { GrammarGroupsPanel } from "@/components/admin/grammar-groups-panel";
 import { GrammarEditor } from "@/components/admin/grammar-editor";
 import { GrammarDetail, type GrammarDetailData } from "@/components/learn/grammar-detail";
@@ -20,7 +21,7 @@ import { JaMarkup } from "@/components/learn/furigana";
  * API (non-admin caller) surfaces as an error banner (T-P2-04).
  */
 
-export type ContentKind = "textbooks" | "grammar" | "categories" | "groups";
+export type ContentKind = "textbooks" | "grammar" | "categories" | "groups" | "decks";
 
 interface Item {
   _id: string;
@@ -46,6 +47,7 @@ const KINDS: { key: ContentKind; label: string; fields: string[] }[] = [
   { key: "textbooks", label: "Giáo trình", fields: ["title", "level", "status"] },
   { key: "categories", label: "Chủ đề & Bối cảnh", fields: [] },
   { key: "groups", label: "Nhóm ngữ pháp", fields: [] },
+  { key: "decks", label: "Bộ thẻ ngữ pháp", fields: [] },
   { key: "grammar", label: "Ngữ pháp", fields: ["label", "meaning", "level", "status"] },
 ];
 
@@ -128,7 +130,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
   }, [searchInput]);
 
   useEffect(() => {
-    if (kind === "categories" || kind === "groups") return;
+    if (kind === "categories" || kind === "groups" || kind === "decks") return;
     let cancelled = false;
 
     (async () => {
@@ -420,6 +422,8 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
         <GrammarCategoriesPanel />
       ) : kind === "groups" ? (
         <GrammarGroupsPanel />
+      ) : kind === "decks" ? (
+        <SharedDecksConsole pillar="grammar" embedded />
       ) : (
       <>
       {/* Grammar points carry much more than the generic fields: use the full editor. */}
@@ -763,6 +767,7 @@ function placeholderFor(kind: ContentKind, field: string): string {
     grammar: { label: "は / が", meaning: "nhấn đề tài" },
     categories: {},
     groups: {},
+    decks: {},
   };
   return map[kind][field] ?? "";
 }

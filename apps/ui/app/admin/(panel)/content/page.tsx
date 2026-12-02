@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const KINDS: ContentKind[] = ["textbooks", "categories", "groups"];
+const KINDS: ContentKind[] = ["textbooks", "categories", "groups", "decks"];
 
 /** Admin content console (P2-UI-04). The role gate lives in the panel layout. */
 export default async function AdminContentPage({

@@ -953,7 +953,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
         </form>
       )}
 
-      {mode === "admin" && !content && data && <AiUnusedExamples deckId={deckId} missing={data.missingExamples} />}
+      {mode === "admin" && !content && data && <AiUnusedExamples deckId={deckId} />}
 
       {/* Filters */}
       {deck && (!content || (!isSystem && (data?.tags.length ?? 0) > 0)) && (
@@ -991,7 +991,6 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
           </select>
           {CHECKS.map(({ field, warnLabel }) => {
             const n = data?.needsReviewBy?.[field] ?? 0;
-            if (n === 0 && review !== field) return null;
             const on = review === field;
             return (
               <button
@@ -1033,8 +1032,8 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
             <input type="checkbox" checked={recheckLearned} onChange={(e) => setRecheckLearned(e.target.checked)} />
             Kiểm tra cả từ vựng đã học
           </label>
-          {data && data.missingExamples > 0 && (
-            <button type="button" className={btn} disabled={examplesBusy} onClick={() => void generateExamples()} title="Tạo ví dụ cho những thẻ chưa có (Tatoeba; không có thì nhờ AI)">
+          {data && (
+            <button type="button" className={btn} disabled={examplesBusy || data.missingExamples === 0} onClick={() => void generateExamples()} title={data.missingExamples === 0 ? "Mọi thẻ đã có ví dụ" : "Tạo ví dụ cho những thẻ chưa có (Tatoeba; không có thì nhờ AI)"}>
               {examplesBusy ? "Đang chạy…" : "✨ Tạo ví dụ"}
             </button>
           )}
@@ -1099,30 +1098,6 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
           </div>
         )}
         </>
-        )}
-        {data && data.tags.length > 0 && (
-          <div className="flex max-h-28 flex-wrap items-center gap-1.5 overflow-y-auto">
-            <span className="mr-1 text-xs font-medium text-[var(--muted-foreground)]">Tag:</span>
-            <button
-              type="button"
-              onClick={() => setFilter({ tag: "" })}
-              aria-pressed={tag === ""}
-              className={chip(tag === "")}
-            >
-              Tất cả
-            </button>
-            {data.tags.map((t) => (
-              <button
-                key={t.tag}
-                type="button"
-                onClick={() => setFilter({ tag: tag === t.tag ? "" : t.tag })}
-                aria-pressed={tag === t.tag}
-                className={chip(tag === t.tag)}
-              >
-                {isJlptLevel(t.tag) ? t.tag.toUpperCase() : "#" + t.tag} <span className="opacity-70">{t.count}</span>
-              </button>
-            ))}
-          </div>
         )}
       </div>
       )}
@@ -1225,7 +1200,6 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
                   <th className="px-3 py-2 font-medium">Mặt sau</th>
                   {!content && <th className="px-3 py-2 font-medium">Loại từ</th>}
                   {pillar !== "kanji" && <th className="px-3 py-2 font-medium">Ví dụ</th>}
-                  {!isSystem && <th className="px-3 py-2 font-medium">Tags</th>}
                   {canWrite && <th className="w-28 px-3 py-2" />}
                 </tr>
               </thead>
@@ -1290,22 +1264,6 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
                         ) : (
                           <span className="text-[#b45309]">—</span>
                         )}
-                      </td>
-                      )}
-                      {!isSystem && (
-                      <td className="px-3 py-2">
-                        <div className="flex flex-wrap gap-1">
-                          {(card.tags ?? []).map((t) => (
-                            <button
-                              key={t}
-                              type="button"
-                              onClick={() => setFilter({ tag: t })}
-                              className="rounded-full bg-[var(--layer)] px-2 py-0.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                            >
-                              {isJlptLevel(t) ? t.toUpperCase() : "#" + t}
-                            </button>
-                          ))}
-                        </div>
                       </td>
                       )}
                       {canWrite && (

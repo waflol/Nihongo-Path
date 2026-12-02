@@ -36,7 +36,7 @@ interface AccountMenuProps {
 const ADMIN_LINKS = [
   { href: "/admin", label: "Khu quản trị", icon: "M4 4h16v16H4zM4 10h16M10 4v16" },
   { href: "/admin/content", label: "Nội dung học", icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" },
-  { href: "/admin/decks", label: "Bộ thẻ chia sẻ", icon: "M4 5h16v14H4zM4 9h16M8 5v14" },
+  { href: "/admin/decks", label: "Bộ Thẻ Từ Vựng", icon: "M4 5h16v14H4zM4 9h16M8 5v14" },
   { href: "/admin/import", label: "Nhập hàng loạt", icon: "M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" },
 ] as const;
 

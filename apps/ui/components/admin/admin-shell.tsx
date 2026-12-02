@@ -35,8 +35,8 @@ const NAV: NavItem[] = [
   },
   {
     href: "/admin/decks",
-    label: "Bộ thẻ chung",
-    desc: "Tạo, sửa, xoá bộ thẻ dùng chung",
+    label: "Từ vựng",
+    desc: "Quản lý bộ thẻ từ vựng",
     icon: (
       <svg {...iconProps}>
         <rect x="3" y="6" width="14" height="14" rx="2" />

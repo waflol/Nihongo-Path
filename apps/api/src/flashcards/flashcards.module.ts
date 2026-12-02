@@ -1,5 +1,8 @@
 import { Module, type DynamicModule } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
+import { Textbook, TextbookSchema } from "../content/schemas/textbook.schema.js";
+import { GrammarCategory, GrammarCategorySchema } from "../content/schemas/grammar-category.schema.js";
+import { Unit, UnitSchema } from "../content/schemas/unit.schema.js";
 import { buildDatabaseModule } from "../database/database.module.js";
 import { FlashcardDeck, FlashcardDeckSchema } from "./schemas/deck.schema.js";
 import { Flashcard, FlashcardSchema } from "./schemas/card.schema.js";
@@ -56,6 +59,9 @@ export function buildFlashcardsModule(): DynamicModule {
         { name: Vocabulary.name, schema: VocabularySchema },
         { name: GrammarPoint.name, schema: GrammarPointSchema },
         { name: Kanji.name, schema: KanjiSchema },
+        { name: Textbook.name, schema: TextbookSchema },
+        { name: Unit.name, schema: UnitSchema },
+        { name: GrammarCategory.name, schema: GrammarCategorySchema },
         { name: "TatoebaSentence", schema: TatoebaSentenceSchema },
         { name: ExerciseQuestion.name, schema: ExerciseQuestionSchema },
         { name: CardReport.name, schema: CardReportSchema },

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SharedDecksConsole } from "@/components/admin/shared-decks-console";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   KANJI_LEVELS,
@@ -128,8 +129,8 @@ export function KanjiAdminConsole({
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [missingFilter, setMissingFilter] = useState<string>("");
   const [page, setPage] = useState(1);
-  const [viewMode, setViewMode] = useState<"table" | "groups">(
-    initialView === "groups" ? "groups" : "table",
+  const [viewMode, setViewMode] = useState<"table" | "groups" | "decks">(
+    initialView === "groups" ? "groups" : initialView === "decks" ? "decks" : "table",
   );
 
   const [data, setData] = useState<KanjiPage | null>(null);
@@ -154,7 +155,7 @@ export function KanjiAdminConsole({
   // Keep the view and level in the URL so a refresh (F5) or shared link restores them.
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (viewMode === "groups") url.searchParams.set("view", "groups");
+    if (viewMode !== "table") url.searchParams.set("view", viewMode);
     else url.searchParams.delete("view");
     if (levelTab !== "N5") url.searchParams.set("level", levelTab);
     else url.searchParams.delete("level");
@@ -637,6 +638,7 @@ export function KanjiAdminConsole({
               [
                 { id: "table", label: "Bảng" },
                 { id: "groups", label: "Nhóm 20 chữ" },
+                { id: "decks", label: "Bộ thẻ" },
               ] as const
             ).map((v) => (
               <button
@@ -710,6 +712,10 @@ export function KanjiAdminConsole({
         </div>
       </div>
 
+      {viewMode === "decks" ? (
+        <SharedDecksConsole pillar="kanji" embedded />
+      ) : (
+      <>
       {/* Summary Cards */}
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
@@ -1705,6 +1711,8 @@ export function KanjiAdminConsole({
         )}
       </div>
         </>
+      )}
+      </>
       )}
     </div>
   );
