@@ -1,12 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { PartialType } from "@nestjs/mapped-types";
 import { Type } from "class-transformer";
-import { GRAMMAR_CONTEXTS, GRAMMAR_THEMES } from "../schemas/grammar-point.schema.js";
+import { GRAMMAR_CATEGORY_KINDS } from "../schemas/grammar-category.schema.js";
 import {
   ArrayMaxSize,
   IsArray,
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Max,
@@ -437,13 +438,15 @@ export class GrammarPointDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsArray()
-  @IsIn(GRAMMAR_THEMES, { each: true })
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
   themeIds?: string[];
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsArray()
-  @IsIn(GRAMMAR_CONTEXTS, { each: true })
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
   contextIds?: string[];
 
   @ApiPropertyOptional()
@@ -502,3 +505,36 @@ export class GrammarPointDto {
 }
 
 export class GrammarPointUpdateDto extends PartialType(GrammarPointDto) {}
+
+export class GrammarCategoryDto {
+  @ApiProperty({ enum: GRAMMAR_CATEGORY_KINDS })
+  @IsIn(GRAMMAR_CATEGORY_KINDS)
+  kind: (typeof GRAMMAR_CATEGORY_KINDS)[number];
+
+  @ApiProperty({ description: "Vietnamese name" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  vi: string;
+
+  @ApiPropertyOptional({ description: "Japanese name" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  ja?: string;
+}
+
+export class GrammarCategoryUpdateDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  vi?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  ja?: string;
+}

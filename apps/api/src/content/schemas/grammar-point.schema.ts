@@ -48,19 +48,6 @@ export interface GrammarSource {
   importedAt?: Date;
 }
 
-export const GRAMMAR_CONTEXTS = [
-  "hoi-thoai", "cong-ty", "email", "bao-chi", "van-ban", "van-hoc", "phien-dich",
-] as const;
-export type GrammarContext = (typeof GRAMMAR_CONTEXTS)[number];
-
-export const GRAMMAR_THEMES = [
-  "thoi-gian", "nguyen-nhan", "muc-dich", "dieu-kien", "nghich-tiep", "cam-xuc",
-  "danh-gia", "so-sanh", "pham-vi", "can-cu", "nhan-manh", "liet-ke", "bo-sung",
-  "trang-thai", "suy-doan", "kha-nang", "cho-nhan", "y-chi", "the-thai", "ket-qua",
-  "chu-de", "bat-chap",
-] as const;
-export type GrammarTheme = (typeof GRAMMAR_THEMES)[number];
-
 export function grammarSourceKey(provider: string, key: string): string {
   return `${provider}:${key}`;
 }

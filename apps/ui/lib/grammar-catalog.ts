@@ -76,13 +76,17 @@ export const BOOKS: Category[] = [
 
 export type GrammarView = "level" | "theme" | "context" | "book" | "search";
 
-export const VIEWS: { id: GrammarView; label: string; list: Category[] }[] = [
+export type GrammarViewDef = { id: GrammarView; label: string; list: Category[] };
+
+export const makeViews = (themes: Category[], contexts: Category[]): GrammarViewDef[] => [
   { id: "search", label: "Tất cả", list: [] },
   { id: "level", label: "Cấp độ", list: LEVELS },
-  { id: "theme", label: "Chủ đề", list: THEMES },
-  { id: "context", label: "Bối cảnh", list: CONTEXTS },
+  { id: "theme", label: "Chủ đề", list: themes },
+  { id: "context", label: "Bối cảnh", list: contexts },
   { id: "book", label: "Giáo trình", list: BOOKS },
 ];
+
+export const VIEWS = makeViews(THEMES, CONTEXTS);
 
 export const categoryName = (list: Category[], id: string) => list.find((c) => c.id === id)?.vi ?? id;
 
@@ -102,7 +106,8 @@ export function parseBrowseState(params: { get(name: string): string | null }, f
   const id = params.get("id") ?? "";
   return {
     view,
-    id: VIEWS.find((v) => v.id === view)?.list.some((c) => c.id === id) ? id : "",
+    // Themes and contexts are admin-managed, so any id is kept; an unknown one just lists nothing.
+    id: view === "theme" || view === "context" || VIEWS.find((v) => v.id === view)?.list.some((c) => c.id === id) ? id : "",
     unit: params.get("unit") ?? "",
     level: params.get("level") ?? "",
     q: params.get("q") ?? "",

@@ -8,6 +8,8 @@ import {
 import type { TextbookDocument } from "./schemas/textbook.schema.js";
 import type { UnitDocument } from "./schemas/unit.schema.js";
 import type { VocabularyDocument } from "./schemas/vocabulary.schema.js";
+import type { GrammarCategoryDocument, GrammarCategoryKind } from "./schemas/grammar-category.schema.js";
+import { DEFAULT_GRAMMAR_CATEGORIES } from "./grammar-categories.data.js";
 import { mapSuperHonkiSource } from "./grammar-source.js";
 import { grammarTextbookFilter } from "./grammar-filter.js";
 
@@ -145,6 +147,8 @@ export class ContentService {
     private readonly vocabulary: Model<VocabularyDocument>,
     @InjectModel("GrammarPoint")
     private readonly grammar: Model<GrammarPointDocument>,
+    @InjectModel("GrammarCategory")
+    private readonly category: Model<GrammarCategoryDocument>,
   ) {}
 
   private normalize(query: Partial<ContentQuery>): {
@@ -465,4 +469,56 @@ export class ContentService {
     const res = await this.grammar.deleteOne({ _id: objectId(id) }).exec();
     if (res.deletedCount === 0) throw new NotFoundException("Grammar point not found");
   }
+
+  /** Themes and contexts in display order; the defaults are seeded the first time. */
+  async listGrammarCategories(): Promise<{ themes: GrammarCategoryDocument[]; contexts: GrammarCategoryDocument[] }> {
+    if ((await this.category.estimatedDocumentCount().exec()) === 0) {
+      await this.category
+        .insertMany(DEFAULT_GRAMMAR_CATEGORIES.map((c, order) => ({ ...c, order })), { ordered: false })
+        .catch(() => undefined);
+    }
+    const all = await this.category.find().sort({ order: 1, _id: 1 }).exec();
+    return {
+      themes: all.filter((c) => c.kind === "theme"),
+      contexts: all.filter((c) => c.kind === "context"),
+    };
+  }
+
+  async createGrammarCategory(input: { kind: GrammarCategoryKind; vi: string; ja?: string }): Promise<GrammarCategoryDocument> {
+    await this.listGrammarCategories(); // seed first so defaults are not skipped
+    const base = slugify(input.vi) || "muc";
+    const taken = new Set((await this.category.find({ kind: input.kind }).select("slug").exec()).map((c) => c.slug));
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+    const last = await this.category.findOne({ kind: input.kind }).sort({ order: -1 }).exec();
+    return this.category.create({ kind: input.kind, slug, vi: input.vi, ja: input.ja ?? "", order: (last?.order ?? -1) + 1 });
+  }
+
+  async updateGrammarCategory(id: string, input: { vi?: string; ja?: string }): Promise<GrammarCategoryDocument> {
+    const doc = await this.category
+      .findByIdAndUpdate(objectId(id), omitUndefined(input), { new: true, runValidators: true })
+      .exec();
+    if (!doc) throw new NotFoundException("Category not found");
+    return doc;
+  }
+
+  /** Deleting also detaches the category from every grammar point that used it. */
+  async deleteGrammarCategory(id: string): Promise<void> {
+    const doc = await this.category.findByIdAndDelete(objectId(id)).exec();
+    if (!doc) throw new NotFoundException("Category not found");
+    const field = doc.kind === "theme" ? "themeIds" : "contextIds";
+    await this.grammar.updateMany({ [field]: doc.slug }, { $pull: { [field]: doc.slug } }).exec();
+  }
+}
+
+/** `Điều kiện` → `dieu-kien`. */
+function slugify(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
 }

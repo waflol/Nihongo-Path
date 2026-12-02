@@ -76,16 +76,6 @@ const NAV: NavItem[] = [
     ),
   },
   {
-    href: "/admin/import",
-    label: "Nhập thẻ từ file",
-    desc: "CSV / XLSX → xem trước → xác nhận",
-    icon: (
-      <svg {...iconProps}>
-        <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-      </svg>
-    ),
-  },
-  {
     href: "/admin/ai",
     label: "Dịch vụ AI",
     desc: "Thêm khoá, ưu tiên, xếp hạng",
@@ -128,10 +118,20 @@ const NAV: NavItem[] = [
   {
     href: "/admin/content",
     label: "Nội dung học",
-    desc: "Giáo trình, từ vựng, ngữ pháp",
+    desc: "Giáo trình, chủ đề, bối cảnh",
     icon: (
       <svg {...iconProps}>
         <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h6M8 11h6" />
+      </svg>
+    ),
+  },
+  {
+    href: "/admin/content/grammar-import",
+    label: "Ngữ pháp",
+    desc: "Nhập và quản lý điểm ngữ pháp",
+    icon: (
+      <svg {...iconProps}>
+        <path d="M4 5h16M4 10h10M4 15h16M4 20h8" />
       </svg>
     ),
   },
@@ -270,23 +270,23 @@ export function AdminShell({
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-0 px-0 md:flex-row md:px-4 lg:px-6">
       {/* Desktop sidebar */}
-      <aside className={`hidden shrink-0 transition-[width] duration-200 md:block ${collapsed ? "w-[4.5rem]" : "w-64"}`}>
-        <div className={`sticky top-16 flex h-[calc(100vh-4rem)] flex-col py-4 ${collapsed ? "pr-2" : "pr-4"}`}>
+      <aside className={`hidden shrink-0 transition-[width] duration-200 md:block ${collapsed ? "w-14" : "w-64"}`}>
+        <div className={`sticky top-16 flex h-[calc(100vh-4rem)] flex-col py-4 pr-2`}>
           <button
             type="button"
             onClick={() => writeCollapsed(!collapsed)}
             aria-expanded={!collapsed}
             aria-label={toggleLabel}
             title={toggleLabel}
-            className={`mb-2 flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--foreground)] ${
-              collapsed ? "justify-center" : "self-end"
-            }`}
+            className={`group mb-2 flex shrink-0 h-11 items-center gap-3 rounded-xl border-b border-[var(--border)] px-3 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary-focus)] `}
           >
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-[var(--border)] transition-colors group-hover:border-[var(--primary)] group-hover:text-[var(--primary)]">
+              <svg {...iconProps} width={16} height={16}>
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d={collapsed ? "M9 4v16M14 9l3 3-3 3" : "M9 4v16M17 9l-3 3 3 3"} />
+              </svg>
+            </span>
             {!collapsed && <span>Thu gọn</span>}
-            <svg {...iconProps}>
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d={collapsed ? "M9 4v16M14 9l3 3-3 3" : "M9 4v16M17 9l-3 3 3 3"} />
-            </svg>
           </button>
 
           <nav aria-label="Điều hướng quản trị" className="-mr-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-2">
@@ -300,14 +300,13 @@ export function AdminShell({
                   title={collapsed ? item.label : item.desc}
                   aria-label={collapsed ? item.label : undefined}
                   className={
-                    (collapsed ? "justify-center py-2.5 " : "py-2 ") +
-                    "group flex shrink-0 items-center gap-3 rounded-xl px-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary-focus)] " +
+                    "group flex h-[3.25rem] shrink-0 items-center gap-3 rounded-xl px-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary-focus)] " +
                     (active
                       ? "bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-[var(--primary)]"
                       : "text-[var(--foreground)] hover:bg-[var(--layer-hover)]")
                   }
                 >
-                  <span className={active ? "text-[var(--primary)]" : "text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]"}>
+                  <span className={"grid w-6 shrink-0 place-items-center " + (active ? "text-[var(--primary)]" : "text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]")}>
                     {item.icon}
                   </span>
                   <span className={collapsed ? "hidden" : "min-w-0"}>
@@ -326,9 +325,9 @@ export function AdminShell({
               href="/learn"
               title={collapsed ? "Về khu học tập" : undefined}
               aria-label={collapsed ? "Về khu học tập" : undefined}
-              className={`${collapsed ? "justify-center " : ""}flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--foreground)]`}
+              className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--foreground)]`}
             >
-              <span aria-hidden="true">←</span>
+              <span aria-hidden="true" className="grid w-6 shrink-0 place-items-center">←</span>
               {!collapsed && "Về khu học tập"}
             </Link>
           </div>

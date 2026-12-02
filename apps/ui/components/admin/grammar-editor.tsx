@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { GrammarDetail, type GrammarDetailData, type GrammarExample } from "@/components/learn/grammar-detail";
 import { useConfirm } from "@/components/learn/use-confirm";
-import { BOOKS, CONTEXTS, LEVELS, THEMES, type Category } from "@/lib/grammar-catalog";
+import { useGrammarCategories } from "@/lib/use-grammar-categories";
+import { BOOKS, LEVELS, type Category } from "@/lib/grammar-catalog";
 
 type Sense = { label: string; explanation: string; examples: GrammarExample[] };
 type Compare = { grammarId?: string; label: string; note?: string };
@@ -157,15 +158,18 @@ const replace = <T,>(list: T[], index: number, patch: Partial<T>) => list.map((x
 const without = <T,>(list: T[], index: number) => list.filter((_, i) => i !== index);
 
 /** Full admin editor of one grammar point, with a live learner preview. */
-export function GrammarEditor({ id, onClose, onSaved }: { id: string; onClose: () => void; onSaved: () => void }) {
-  const [doc, setDoc] = useState<Doc | null>(null);
-  const [form, setForm] = useState<Form | null>(null);
+/** Without `id` it creates a new point (and `onSaved` gets the new id). */
+export function GrammarEditor({ id, onClose, onSaved }: { id?: string; onClose: () => void; onSaved: (id: string) => void }) {
+  const { themes, contexts } = useGrammarCategories();
+  const [doc, setDoc] = useState<Doc | null>(() => (id ? null : ({} as Doc)));
+  const [form, setForm] = useState<Form | null>(() => (id ? null : toForm({} as Doc)));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
   const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
+    if (!id) return;
     let alive = true;
     void fetch(`/api/admin/content/grammar/${id}`, { cache: "no-store" })
       .then((r) => (r.ok ? (r.json() as Promise<Doc>) : Promise.reject(new Error(String(r.status)))))
@@ -198,12 +202,16 @@ export function GrammarEditor({ id, onClose, onSaved }: { id: string; onClose: (
     const body = toPayload(form);
     if (!body.label || !body.meaning) return setError("Mẫu và nghĩa không được để trống.");
     if (body.examples.some((e) => !e.sentence || !e.translation)) return setError("Mỗi ví dụ cần cả câu tiếng Nhật và bản dịch.");
-    if (!(await confirm({ title: "Lưu thay đổi?", message: "Bản ghi sẽ được cập nhật và không bị import ghi đè nữa.", confirmLabel: "Lưu", tone: "primary" }))) return;
+    if (!id && !body.level) return setError("Chọn cấp độ.");
+    if (id && !(await confirm({ title: "Lưu thay đổi?", message: "Bản ghi sẽ được cập nhật và không bị import ghi đè nữa.", confirmLabel: "Lưu", tone: "primary" }))) return;
     setSaving(true);
     setError("");
-    const r = await fetch(`/api/admin/content/grammar/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const r = await fetch(id ? `/api/admin/content/grammar/${id}` : "/api/admin/content/grammar", { method: id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     setSaving(false);
-    if (r?.ok) return onSaved();
+    if (r?.ok) {
+      const saved = (await r.json().catch(() => null)) as { _id?: string } | null;
+      return onSaved(saved?._id ?? id ?? "");
+    }
     const data = (await r?.json().catch(() => null)) as { message?: string | string[] } | null;
     setError(`Lưu thất bại: ${[data?.message ?? r?.status ?? "mất mạng"].flat().join("; ")}`);
   }
@@ -224,7 +232,7 @@ export function GrammarEditor({ id, onClose, onSaved }: { id: string; onClose: (
 
       {preview ? (
         <article className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5">
-          <GrammarDetail item={{ _id: id, ...toPayload(form) }} />
+          <GrammarDetail item={{ _id: id ?? "new", ...toPayload(form) }} />
         </article>
       ) : (
         <>
@@ -302,9 +310,9 @@ export function GrammarEditor({ id, onClose, onSaved }: { id: string; onClose: (
 
           <Group title="Phân loại">
             <p className="text-sm text-[var(--muted-foreground)]">Chủ đề</p>
-            <Chips options={THEMES} value={form.themeIds} onChange={(themeIds) => set({ themeIds })} />
+            <Chips options={themes} value={form.themeIds} onChange={(themeIds) => set({ themeIds })} />
             <p className="text-sm text-[var(--muted-foreground)]">Bối cảnh</p>
-            <Chips options={CONTEXTS} value={form.contextIds} onChange={(contextIds) => set({ contextIds })} />
+            <Chips options={contexts} value={form.contextIds} onChange={(contextIds) => set({ contextIds })} />
             <div className="grid gap-3 sm:grid-cols-[6rem_1fr_1fr]">
               <Field label="Nhóm số"><input type="number" min={0} value={form.groupNo} onChange={(e) => set({ groupNo: e.target.value })} className={input} /></Field>
               <Field label="Tên nhóm (Việt)">{text("groupVi")}</Field>

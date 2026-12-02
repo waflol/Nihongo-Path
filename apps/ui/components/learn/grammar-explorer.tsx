@@ -2,11 +2,12 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { JaText } from "@/components/learn/grammar-detail";
+import { useGrammarCategories } from "@/lib/use-grammar-categories";
 import { levelStyle } from "@/components/learn/level-select";
 import {
   BOOKS,
   LEVELS,
-  VIEWS,
+  makeViews,
   bookUnits,
   inCategory,
   sectionGrammar,
@@ -42,7 +43,9 @@ interface Props {
 
 /** Browse grammar by level, theme, context or textbook; used by learners and admins. */
 export function GrammarExplorer({ items, state, onChange, renderRow, sectionAction, actions, toolbar }: Props) {
-  const view = VIEWS.find((v) => v.id === state.view)!;
+  const { themes, contexts } = useGrammarCategories();
+  const views = makeViews(themes, contexts);
+  const view = views.find((v) => v.id === state.view)!;
   const selected = view.list.find((c) => c.id === state.id);
   const listing = state.view === "search" || !!selected;
   const results = selectGrammar(items, state);
@@ -53,7 +56,7 @@ export function GrammarExplorer({ items, state, onChange, renderRow, sectionActi
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-[var(--border)] pb-3">
       <nav aria-label="Cách phân loại" className="flex gap-2 overflow-x-auto">
-        {VIEWS.map((v) => (
+        {views.map((v) => (
           <button
             key={v.id}
             type="button"

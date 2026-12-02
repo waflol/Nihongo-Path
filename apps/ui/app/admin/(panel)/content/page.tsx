@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { AdminContentConsole, type ContentKind } from "@/components/admin/content-console";
 
 export const metadata: Metadata = {
-  title: "Quản trị nội dung",
-  description: "CRUD nội dung học (giáo trình, đơn vị, từ vựng, ngữ pháp).",
+  title: "Nội dung học",
+  description: "Quản trị giáo trình, chủ đề, bối cảnh và ngữ pháp.",
   robots: { index: false, follow: false },
 };
 
-const KINDS: ContentKind[] = ["textbooks", "units", "vocabulary", "grammar"];
+const KINDS: ContentKind[] = ["textbooks", "categories"];
 
 /** Admin content console (P2-UI-04). The role gate lives in the panel layout. */
 export default async function AdminContentPage({

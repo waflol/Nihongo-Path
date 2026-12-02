@@ -4,6 +4,15 @@
 
 ---
 
+## Admin Nội dung học: chủ đề/bối cảnh quản lý được (02/12/2026)
+
+- **API:** collection `grammar_categories` (`schemas/grammar-category.schema.ts`), tự nạp mặc định (`grammar-categories.data.ts`) lần đọc đầu. `GET /content/grammar/categories` (công khai), `POST/PATCH/DELETE /admin/content/grammar-categories[/:id]`; slug sinh từ tên Việt, không đổi được; xoá thì `$pull` khỏi `themeIds/contextIds`. DTO ngữ pháp không còn `IsIn` theo enum cứng (bỏ `GRAMMAR_THEMES/CONTEXTS`).
+- **UI:** `lib/use-grammar-categories.ts` (hook + cache), dùng ở explorer, editor, `grammar-category-tags.tsx` (trang chi tiết). Tab "Chủ đề & Bối cảnh" = `grammar-categories-panel.tsx`.
+- **Nội dung học:** bỏ tab Đơn vị, Từ vựng (code `units/vocabulary` ở API còn), bỏ tab Ngữ pháp + link "Duyệt ngữ pháp" (trang `/admin/content/grammar-import` và `/admin/content/grammar/new` còn, chỉ vào bằng URL — chưa có lối vào). Cấp độ giáo trình chọn nhiều (lưu `"N5, N4"`). Duyệt ngữ pháp mở ngăn chi tiết bên phải, sửa trong ngăn. Bỏ mục "Nhập thẻ từ file" ở thanh bên (trang còn). Thanh bên thu/mở không còn nhảy (icon cùng cột, hàng cao cố định).
+- **Chưa kiểm:** chưa bấm thử trên trình duyệt; typecheck UI/API sạch, test `src/content` qua.
+
+---
+
 ## Giao diện full màn hình + điện thoại — chưa commit (01/12/2026)
 
 - Khung cố định (THỬ, chờ người dùng xác nhận trên điện thoại): `app/themes/frame.css`, chỉ áp khi ≥48em × ≥42em; thanh lọc `data-frame="bar"` dính dưới header (kanji, cộng đồng, ngữ pháp), banner `data-frame="hero"` thấp hơn; trang vẫn cuộn kiểu thường. **Revert:** xóa dòng `@import "./themes/frame.css";` trong `app/globals.css`. Sau khi sửa CSS: `pm2 stop ui; rm -rf apps/ui/.next/dev; pm2 start ui`.

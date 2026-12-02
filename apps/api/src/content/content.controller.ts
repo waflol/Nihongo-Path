@@ -16,6 +16,8 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagg
 import { ContentAdmin } from "../auth/decorators/roles.decorator.js";
 import { IsPublic } from "../auth/decorators/is-public.decorator.js";
 import {
+  GrammarCategoryDto,
+  GrammarCategoryUpdateDto,
   GrammarPointDto,
   GrammarPointUpdateDto,
   AdminContentQuery,
@@ -121,6 +123,12 @@ export class ContentController {
   @IsPublic()
   grammarFacets() {
     return this.content.grammarFacets();
+  }
+
+  @Get("content/grammar/categories")
+  @IsPublic()
+  grammarCategories() {
+    return this.content.listGrammarCategories();
   }
 
   @Get("content/grammar/browse")
@@ -306,5 +314,28 @@ export class ContentController {
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteGrammar(@Param("id") id: string) {
     return this.content.deleteGrammar(id);
+  }
+
+  @ApiBearerAuth()
+  @Post("admin/content/grammar-categories")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.CREATED)
+  createGrammarCategory(@Body() body: GrammarCategoryDto) {
+    return this.content.createGrammarCategory(body);
+  }
+
+  @ApiBearerAuth()
+  @Patch("admin/content/grammar-categories/:id")
+  @ContentAdmin()
+  updateGrammarCategory(@Param("id") id: string, @Body() body: GrammarCategoryUpdateDto) {
+    return this.content.updateGrammarCategory(id, body);
+  }
+
+  @ApiBearerAuth()
+  @Delete("admin/content/grammar-categories/:id")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  deleteGrammarCategory(@Param("id") id: string) {
+    return this.content.deleteGrammarCategory(id);
   }
 }

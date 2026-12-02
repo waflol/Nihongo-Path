@@ -13,6 +13,7 @@ import {
   GrammarPoint,
   GrammarPointSchema,
 } from "./schemas/grammar-point.schema.js";
+import { GrammarCategory, GrammarCategorySchema } from "./schemas/grammar-category.schema.js";
 import { Textbook, TextbookSchema } from "./schemas/textbook.schema.js";
 import { Unit, UnitSchema } from "./schemas/unit.schema.js";
 import { Vocabulary, VocabularySchema } from "./schemas/vocabulary.schema.js";
@@ -43,6 +44,7 @@ export function buildContentModule(): DynamicModule {
         { name: Unit.name, schema: UnitSchema },
         { name: Vocabulary.name, schema: VocabularySchema },
         { name: GrammarPoint.name, schema: GrammarPointSchema },
+        { name: GrammarCategory.name, schema: GrammarCategorySchema },
         { name: Kanji.name, schema: KanjiSchema },
         { name: Flashcard.name, schema: FlashcardSchema },
       ]),

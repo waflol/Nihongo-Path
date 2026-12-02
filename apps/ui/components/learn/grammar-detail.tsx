@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { CONTEXTS, THEMES, categoryName } from "@/lib/grammar-catalog";
+import { GrammarCategoryTags } from "@/components/learn/grammar-category-tags";
 import { parseJaMarkup } from "@/lib/grammar-markup";
 
 export type GrammarExample = { sentence: string; translation: string; note?: string };
@@ -67,13 +66,7 @@ export function GrammarDetail({ item }: { item: GrammarDetailData }) {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-md bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] px-2 py-1 text-xs font-bold text-[var(--primary)]">{item.level}</span>
-        {([["theme", THEMES, item.themeIds], ["context", CONTEXTS, item.contextIds]] as const).flatMap(([view, list, ids]) =>
-          (ids ?? []).map((id) => (
-            <Link key={`${view}-${id}`} href={`/learn/grammar?view=${view}&id=${id}`} className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]">
-              {categoryName(list, id)}
-            </Link>
-          )),
-        )}
+        <GrammarCategoryTags themeIds={item.themeIds} contextIds={item.contextIds} />
       </div>
       <h1 className="mt-5 text-3xl font-bold leading-relaxed tracking-tight text-[var(--foreground)] sm:text-4xl"><JaText text={item.label} /></h1>
       <p className="mt-4 text-xl text-[var(--foreground)]">{item.meaning}</p>

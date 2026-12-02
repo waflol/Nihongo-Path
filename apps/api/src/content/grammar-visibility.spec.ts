@@ -69,6 +69,6 @@ describe("grammar editor payload", () => {
       themeIds: ["thoi-gian"], contextIds: ["hoi-thoai"], groupNo: 1, groupJa: "", groupVi: "",
     };
     expect(validateSync(plainToInstance(GrammarPointUpdateDto, body), strict)).toHaveLength(0);
-    expect(validateSync(plainToInstance(GrammarPointUpdateDto, { themeIds: ["x"] }), strict)).toHaveLength(1);
+    expect(validateSync(plainToInstance(GrammarPointUpdateDto, { themeIds: [1] }), strict)).toHaveLength(1);
   });
 });

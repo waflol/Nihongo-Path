@@ -66,7 +66,6 @@ export function GrammarImportConsole() {
 
   async function open(id: string) {
     setEditId(null);
-    if (openId === id) return setOpenId(null);
     setOpenId(id);
     setDetail(null);
     const r = await fetch(`/api/admin/content/grammar/${id}`, { cache: "no-store" }).catch(() => null);
@@ -121,11 +120,49 @@ export function GrammarImportConsole() {
     setBusy(false);
   }
 
+  const openItem = items?.find((i) => i._id === openId);
+  const closeDrawer = () => {
+    setOpenId(null);
+    setEditId(null);
+  };
   const published = (items ?? []).filter((i) => i.status === "PUBLISHED").length;
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       {dialog}
+      {openItem && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={closeDrawer} role="dialog" aria-modal="true" aria-label="Chi tiết ngữ pháp">
+          <div className="flex h-full w-full max-w-3xl flex-col bg-[var(--background)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3">
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${openItem.status === "PUBLISHED" ? "bg-[#dcfce7] text-[#166534]" : "bg-[var(--layer-hover)] text-[var(--muted-foreground)]"}`}>{openItem.status ?? "DRAFT"}</span>
+              <div className="flex items-center gap-2">
+                <button type="button" disabled={togglingId === openItem._id} onClick={() => void toggleOne(openItem._id, openItem.status)} className="rounded-lg bg-[var(--primary)] px-4 py-1.5 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:opacity-60">{openItem.status === "PUBLISHED" ? "Gỡ về DRAFT" : "Duyệt → PUBLISHED"}</button>
+                {editId !== openItem._id && <button type="button" onClick={() => setEditId(openItem._id)} className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--layer-hover)]">Sửa</button>}
+                <button type="button" onClick={closeDrawer} aria-label="Đóng" className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--foreground)] hover:bg-[var(--layer-hover)]">✕</button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              {editId === openItem._id ? (
+                <GrammarEditor
+                  id={openItem._id}
+                  onClose={() => setEditId(null)}
+                  onSaved={() => {
+                    setEditId(null);
+                    setOpenId(null);
+                    setMessage(`Đã lưu ${openItem.sourceKey ?? openItem.label}.`);
+                    void fetchIndex().then((data) => data && setItems(data));
+                  }}
+                />
+              ) : detail?._id === openItem._id ? (
+                <GrammarDetail item={detail} />
+              ) : (
+                <p className="text-sm text-[var(--muted-foreground)]">Đang tải…</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-[var(--primary)]">ADMIN · GRAMMAR</p>
@@ -169,8 +206,8 @@ export function GrammarImportConsole() {
               <div>
                 <div className="flex items-start gap-3 px-4 py-3">
                   <input type="checkbox" aria-label={`Chọn ${item.sourceKey ?? item.label}`} checked={selected.has(item._id)} onChange={(e) => toggle([item._id], e.target.checked)} className="mt-2.5" />
-                  <button type="button" aria-expanded={openId === item._id} onClick={() => void open(item._id)} className="flex min-w-0 flex-1 flex-col gap-1 text-left sm:flex-row sm:items-baseline sm:gap-4">
-                    <span className="font-semibold leading-loose text-[var(--foreground)] sm:w-1/2">{openId === item._id ? "▾ " : "▸ "}<JaText text={item.label} /></span>
+                  <button type="button" onClick={() => void open(item._id)} className="flex min-w-0 flex-1 flex-col gap-1 text-left sm:flex-row sm:items-baseline sm:gap-4">
+                    <span className="font-semibold leading-loose text-[var(--foreground)] sm:w-1/2">▸ <JaText text={item.label} /></span>
                     <span className="text-sm text-[var(--muted-foreground)] sm:flex-1">{item.meaning}</span>
                   </button>
                   <span className="mt-1.5 shrink-0 text-right text-[11px] text-[var(--muted-foreground)]">
@@ -193,7 +230,7 @@ export function GrammarImportConsole() {
                     <IconButton
                       label="Sửa"
                       onClick={() => {
-                        if (openId !== item._id) void open(item._id);
+                        void open(item._id);
                         setEditId(item._id);
                       }}
                     >
@@ -201,32 +238,6 @@ export function GrammarImportConsole() {
                     </IconButton>
                   </div>
                 </div>
-                {openId === item._id && (
-                  <div className="border-t border-[var(--border)] bg-[var(--background)] p-4">
-                    {editId === item._id ? (
-                      <GrammarEditor
-                        id={item._id}
-                        onClose={() => setEditId(null)}
-                        onSaved={() => {
-                          setEditId(null);
-                          setOpenId(null);
-                          setMessage(`Đã lưu ${item.sourceKey ?? item.label}.`);
-                          void fetchIndex().then((data) => data && setItems(data));
-                        }}
-                      />
-                    ) : detail?._id === item._id ? (
-                      <>
-                        <div className="mb-4 flex flex-wrap gap-2">
-                          <button type="button" disabled={togglingId === item._id} onClick={() => void toggleOne(item._id, item.status)} className={`${button} bg-[var(--primary)] text-[var(--primary-foreground)]`}>{item.status === "PUBLISHED" ? "Gỡ về DRAFT" : "Duyệt → PUBLISHED"}</button>
-                          <button type="button" onClick={() => setEditId(item._id)} className={`${button} border border-[var(--border)]`}>Chỉnh sửa</button>
-                        </div>
-                        <GrammarDetail item={detail} />
-                      </>
-                    ) : (
-                      <p className="text-sm text-[var(--muted-foreground)]">Đang tải…</p>
-                    )}
-                  </div>
-                )}
               </div>
             )}
           />

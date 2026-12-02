@@ -4,14 +4,14 @@ import { useConfirm } from "@/components/learn/use-confirm";
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { IconButton } from "@/components/admin/icon-button";
+import { GrammarCategoriesPanel } from "@/components/admin/grammar-categories-panel";
 import { GrammarEditor } from "@/components/admin/grammar-editor";
 import { GrammarDetail, type GrammarDetailData } from "@/components/learn/grammar-detail";
-import { TextbookSelect, textbookLabel, type TextbookOption } from "@/components/admin/textbook-select";
 import { JaMarkup } from "@/components/learn/furigana";
 
 /**
  * Admin content console (P2-UI-04). One tab per content type (textbooks,
- * units, vocabulary, grammar); each tab has a create/edit form, a list
+ * grammar); each tab has a create/edit form, a list
  * (Preline-style table), and a delete.
  *
  * All calls go through the `/api/admin/content/...` gateway (never the API
@@ -19,7 +19,7 @@ import { JaMarkup } from "@/components/learn/furigana";
  * API (non-admin caller) surfaces as an error banner (T-P2-04).
  */
 
-export type ContentKind = "textbooks" | "units" | "vocabulary" | "grammar";
+export type ContentKind = "textbooks" | "grammar" | "categories";
 
 interface Item {
   _id: string;
@@ -31,10 +31,19 @@ interface Item {
 const PAGE_SIZE = 25;
 const LEVELS = ["N5", "N4", "N3", "N2", "N1"];
 
+/** `"N5, N3"` or the older range `"N5–N4"` → the levels it covers, easiest first. */
+function parseLevels(value: string | undefined): string[] {
+  const found: string[] = (value ?? "").match(/N[1-5]/g) ?? [];
+  if (found.length === 2 && /[–-]/.test(value ?? "")) {
+    const [a, b] = found.map((l) => LEVELS.indexOf(l)).sort((x, y) => x - y);
+    return LEVELS.slice(a, b + 1);
+  }
+  return LEVELS.filter((l) => found.includes(l));
+}
+
 const KINDS: { key: ContentKind; label: string; fields: string[] }[] = [
   { key: "textbooks", label: "Giáo trình", fields: ["title", "level", "status"] },
-  { key: "units", label: "Đơn vị", fields: ["title", "textbook", "status"] },
-  { key: "vocabulary", label: "Từ vựng", fields: ["term", "meaning", "status"] },
+  { key: "categories", label: "Chủ đề & Bối cảnh", fields: [] },
   { key: "grammar", label: "Ngữ pháp", fields: ["label", "meaning", "level", "status"] },
 ];
 
@@ -92,26 +101,6 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
   // Bumped after create/delete to re-run the fetch effect.
   const [version, setVersion] = useState(0);
 
-  // Every textbook, for the unit form's picker and the units table. `null` = not loaded.
-  const [textbooks, setTextbooks] = useState<TextbookOption[] | null>(null);
-
-  useEffect(() => {
-    if (kind !== "units") return;
-    let cancelled = false;
-    (async () => {
-      const all = await fetchAllTextbooks();
-      if (cancelled) return;
-      if (all) setTextbooks(all);
-      else {
-        setTextbooks((t) => t ?? []);
-        setError("Không tải được danh sách giáo trình");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [kind]);
-
   const spec = KINDS.find((k) => k.key === kind)!;
   const isGrammar = kind === "grammar";
   const listQuery = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(page) });
@@ -135,6 +124,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
   }, [searchInput]);
 
   useEffect(() => {
+    if (kind === "categories") return;
     let cancelled = false;
 
     (async () => {
@@ -376,10 +366,9 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-          Quản trị nội dung
+          Nội dung học
         </h1>
         <div className="flex items-center gap-4">
-        <Link href="/admin/content/grammar-import" className="text-sm font-medium text-[var(--primary)] hover:text-[var(--primary-hover)]">Duyệt ngữ pháp</Link>
         <Link
           href="/learn"
           className="text-sm font-medium text-[var(--primary)] hover:text-[var(--primary-hover)]"
@@ -400,7 +389,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
 
       {/* Tabs */}
       <div className="mt-6 flex flex-wrap gap-1 rounded-xl bg-[var(--background-1)] p-1">
-        {KINDS.map((k) => (
+        {KINDS.filter((k) => k.key !== "grammar").map((k) => (
           <button
             key={k.key}
             type="button"
@@ -417,6 +406,10 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
         ))}
       </div>
 
+      {kind === "categories" ? (
+        <GrammarCategoriesPanel />
+      ) : (
+      <>
       {/* Grammar points carry much more than the generic fields: use the full editor. */}
       {kind === "grammar" && editingId ? (
         <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5">
@@ -430,7 +423,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
             }}
           />
         </div>
-      ) : (
+      ) : kind === "grammar" ? null : (
       <form
         onSubmit={submit}
         className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5"
@@ -441,18 +434,31 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {spec.fields
             .filter((f) => f !== "status" && !(isGrammar && f === "level"))
-            .map((field) => field === "textbook" ? (
-              <div key={field} className="block text-sm">
-                <label htmlFor="unit-textbook" className="text-[var(--muted-foreground)]">
-                  {humanize(field)}
-                </label>
-                <TextbookSelect
-                  id="unit-textbook"
-                  value={form.textbookId ?? ""}
-                  options={textbooks}
-                  onChange={(id) => setForm((f) => ({ ...f, textbookId: id }))}
-                  className={`mt-1 ${inputClass}`}
-                />
+            .map((field) => field === "level" ? (
+              <div key={field} className="block text-sm sm:col-span-2">
+                <span className="text-[var(--muted-foreground)]">{humanize(field)}</span>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {LEVELS.map((l) => {
+                    const on = parseLevels(form.level).includes(l);
+                    return (
+                      <button
+                        key={l}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          setForm((f) => {
+                            const cur = parseLevels(f.level);
+                            const next = LEVELS.filter((x) => (x === l ? !on : cur.includes(x)));
+                            return { ...f, level: next.join(", ") };
+                          })
+                        }
+                        className={`rounded-full px-4 py-1.5 text-sm font-semibold ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`}
+                      >
+                        {l}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
               <label key={field} className="block text-sm">
@@ -546,9 +552,17 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
         <span className="ml-auto text-xs text-[var(--muted-foreground)]">
           {loading ? "Đang tải…" : `${total} mục`}
         </span>
+        {isGrammar && (
+          <Link
+            href="/admin/content/grammar/new"
+            className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:opacity-90"
+          >
+            + Tạo ngữ pháp
+          </Link>
+        )}
       </div>
 
-      {(kind === "grammar" || kind === "vocabulary") && (
+      {kind === "grammar" && (
         <div className="mt-3 flex justify-end">
           <button
             type="button"
@@ -614,7 +628,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
                           title="Xem toàn bộ nội dung"
                           className="text-left hover:text-[var(--primary)]"
                         >
-                          {cellValue(f, item, showFurigana, textbooks)}
+                          {cellValue(f, item, showFurigana)}
                         </button>
                       ) : f === "status" && isGrammar ? (
                         <span
@@ -628,7 +642,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
                           {String(item.status)}
                         </span>
                       ) : (
-                        cellValue(f, item, showFurigana, textbooks)
+                        cellValue(f, item, showFurigana)
                       )}
                     </td>
                   ))}
@@ -691,6 +705,8 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
         </div>
       )}
 
+      </>
+      )}
     </div>
   );
 }
@@ -713,9 +729,8 @@ function humanize(field: string): string {
 function placeholderFor(kind: ContentKind, field: string): string {
   const map: Record<ContentKind, Record<string, string>> = {
     textbooks: { title: "Tên giáo trình", level: "N5" },
-    units: { title: "Tên đơn vị" },
-    vocabulary: { term: "進行", meaning: "tiến hành" },
     grammar: { label: "は / が", meaning: "nhấn đề tài" },
+    categories: {},
   };
   return map[kind][field] ?? "";
 }
@@ -757,35 +772,12 @@ function cellValue(
   field: string,
   item: Item,
   showFurigana: boolean,
-  textbooks: TextbookOption[] | null,
 ): ReactNode {
   const v = item[field];
   if (v == null) return "—";
-  if (field === "textbook") {
-    // Units store the textbook's id; fall back to it when the title is unknown.
-    const found = textbooks?.find((t) => t._id === v);
-    return found ? textbookLabel(found) : `→ ${String(v)}`;
-  }
   // Japanese text may carry readings as `漢字[かんじ]`.
   if (field === "label" || field === "term" || field === "meaning") {
     return <JaMarkup text={String(v)} showReading={showFurigana} markClass="" />;
   }
   return String(v);
-}
-
-/** The admin list is paged (100 at most); `null` when a page cannot be read. */
-async function fetchAllTextbooks(): Promise<TextbookOption[] | null> {
-  const all: TextbookOption[] = [];
-  for (let page = 1; ; page++) {
-    const res = await fetch(`/api/admin/content/textbooks?limit=100&page=${page}`, {
-      cache: "no-store",
-    }).catch(() => null);
-    if (!res?.ok) return null;
-    const data = (await res.json().catch(() => null)) as
-      | { items?: TextbookOption[]; total?: number }
-      | null;
-    if (!data?.items) return null;
-    all.push(...data.items);
-    if (data.items.length === 0 || all.length >= (data.total ?? 0)) return all;
-  }
 }
