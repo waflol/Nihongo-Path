@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { FormattedText, PassageText, stripFormat } from "../rich-text";
 import { type StarControls, starParts, StarSentence } from "../star-sentence";
+import { ExplainView } from "@/components/explain-view";
 import { audioSrc, imageSrc, type ExamResult, type ExamSit, type SitQuestion, type Stimulus, type Verdict } from "./exam-types";
 
 /**
@@ -313,9 +314,7 @@ export function QuestionCard({
         choices()
       )}
       {verdict?.explain && (
-        <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-[var(--layer)] px-3 py-2 text-sm text-[var(--foreground)]">
-          <FormattedText text={verdict.explain} />
-        </p>
+        <ExplainView text={verdict.explain} className="mt-3" />
       )}
       {footer}
     </article>
@@ -409,7 +408,7 @@ export function SectionedSitting({
   const urgent = !!sit.deadlineMs && remaining <= 5 * 60_000;
 
   const grid = (
-    <nav aria-label="Điều hướng câu hỏi" className="space-y-4">
+    <nav aria-label="Điều hướng câu hỏi" className="space-y-4 lg:space-y-1.5">
       {sections.map((sec) => {
         const qs = bySection.get(sec.key) ?? [];
         if (qs.length === 0) return null;
@@ -427,9 +426,9 @@ export function SectionedSitting({
               {sectionTitle(sec.key, sec.title)}
             </p>
             {byType.map((t, i) => (
-              <div key={i} className="mt-2">
-                <p className="text-xs text-[var(--muted-foreground)]">{mondaiLabel(t.mondai)}</p>
-                <div className="mt-1 flex flex-wrap gap-1.5">
+              <div key={i} className="mt-2 lg:mt-1">
+                <p className="text-xs text-[var(--muted-foreground)] lg:text-[10px] lg:leading-3">{mondaiLabel(t.mondai)}</p>
+                <div className="mt-1 flex flex-wrap gap-1.5 lg:gap-1">
                   {t.qs.map((q) => {
                     const done = answered(q.qid);
                     const flag = flagged.includes(q.qid);
@@ -440,7 +439,7 @@ export function SectionedSitting({
                         onClick={() => jump(q)}
                         title={flag ? "Đã đánh dấu" : done ? "Đã trả lời" : "Chưa trả lời"}
                         className={
-                          "inline-flex size-9 items-center justify-center rounded-full border text-sm font-medium " +
+                          "inline-flex size-9 items-center justify-center rounded-full border text-sm font-medium lg:size-6 lg:text-[11px] " +
                           (done
                             ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
                             : "border-[var(--foreground)]/60 bg-[var(--background)] text-[var(--foreground)]") +
@@ -581,19 +580,21 @@ export function SectionedSitting({
         </div>
 
         {/* Desktop side panel: clock, submit, grid */}
-        <aside className="hidden lg:sticky lg:top-4 lg:block">
-          <div className="max-h-[calc(100svh-2rem)] overflow-y-auto rounded-2xl border-2 border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,var(--background))] p-4">
-            <p
-              className={"text-center font-mono text-lg font-bold tabular-nums " + (urgent ? "text-[#b91c1c]" : "text-[var(--foreground)]")}
-              aria-label={`Còn ${clock}`}
-            >
-              ⏱ {clock}
-            </p>
-            <div className="mt-3">{submitBtn}</div>
-            <p className="mt-2 text-center text-xs text-[var(--muted-foreground)]">
+        <aside className="hidden lg:block">
+          <div className="rounded-2xl border-2 border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,var(--background))] p-2.5 lg:fixed lg:top-[4.5rem] lg:z-30 lg:max-h-[calc(100svh-5.5rem)] lg:w-80 lg:overflow-y-auto">
+            <div className="flex items-center gap-2">
+              <p
+                className={"shrink-0 font-mono text-base font-bold tabular-nums " + (urgent ? "text-[#b91c1c]" : "text-[var(--foreground)]")}
+                aria-label={`Còn ${clock}`}
+              >
+                ⏱ {clock}
+              </p>
+              <div className="min-w-0 flex-1 [&>button]:min-h-9 [&>button]:px-4">{submitBtn}</div>
+            </div>
+            <p className="mt-1 text-center text-[11px] text-[var(--muted-foreground)]">
               Đã trả lời {answeredCount}/{sit.questions.length} · Đánh dấu {flagged.length}
             </p>
-            <div className="mt-4">{grid}</div>
+            <div className="mt-2">{grid}</div>
           </div>
         </aside>
       </div>

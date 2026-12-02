@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EXAM_IMPORT_STARTED_EVENT } from "./exam-import-tracker";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/learn/use-confirm";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -140,6 +141,7 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
       return;
     }
     await load();
+    window.dispatchEvent(new Event(EXAM_IMPORT_STARTED_EVENT));
   }
 
   useEffect(() => {

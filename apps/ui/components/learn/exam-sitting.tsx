@@ -1,7 +1,9 @@
 "use client";
 
+import { ExplainView } from "@/components/explain-view";
 import Link from "next/link";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -16,7 +18,7 @@ import {
   type ExamResult,
   type ResultQuestion,
 } from "./exam-types";
-import { SectionedSitting, SectionScoreTable } from "./exam-sectioned";
+import { SECTION_TITLES, PassageView, SectionedSitting, SectionScoreTable, mondaiLabel } from "./exam-sectioned";
 import { PracticeSitting } from "./exam-practice-sitting";
 
 /**
@@ -73,7 +75,7 @@ function ExplainToggle({ text }: { text?: string }) {
         {open ? "Ẩn giải thích" : "💡 Xem giải thích"}
       </button>
       {open && (
-        <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[var(--layer)] p-3 text-sm leading-7 text-[var(--foreground)]">{body}</p>
+        <ExplainView text={body} className="mt-2" />
       )}
     </div>
   );
@@ -503,9 +505,29 @@ function ResultView({
   onRetake: () => void;
 }) {
   const [onlyWrong, setOnlyWrong] = useState(false);
+  // The number panel: open on a wide screen, folded on a phone; the learner can toggle it.
+  const [gridOpen, setGridOpen] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGridOpen(window.matchMedia("(min-width: 1024px)").matches), 0);
+    return () => clearTimeout(t);
+  }, []);
+  const [showTop, setShowTop] = useState(false);
+  useEffect(() => {
+    const on = () => setShowTop(window.scrollY > 400);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   const shown = onlyWrong ? wrong : result.results;
+  function jump(r: ResultQuestion) {
+    if (onlyWrong && r.correct) setOnlyWrong(false);
+    // Wait a frame so a filtered-out card has rendered before scrolling.
+    requestAnimationFrame(() => document.getElementById(`q-${r.qid}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className={"mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:grid lg:items-start lg:gap-6 " + (gridOpen ? "lg:grid-cols-[20rem_minmax(0,1fr)]" : "lg:grid-cols-[3.25rem_minmax(0,1fr)]")}>
+      <ResultGrid result={result} open={gridOpen} setOpen={setGridOpen} onJump={jump} />
+      <div className="min-w-0">
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5 text-center sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
           {result.status === "timed_out" ? "Hết giờ — đã chấm tự động" : "Kết quả"} · {result.exam.title}
@@ -552,7 +574,10 @@ function ResultView({
             Không có câu sai — điểm tuyệt đối!
           </p>
         )}
-        {shown.map((r) => {
+        {shown.map((r, shownIdx) => {
+          // The passage goes above the first shown question that uses it.
+          const stim = r.stimulusId ? result.stimuli?.find((x) => x.id === r.stimulusId) : undefined;
+          const showStim = !!stim && !shown.slice(0, shownIdx).some((x) => x.stimulusId === r.stimulusId);
           const tone = (idx: number) => {
             const isCorrect = idx === r.correctIndex;
             const isGiven = idx === r.given;
@@ -563,7 +588,16 @@ function ResultView({
                 : "border-[var(--border)] bg-[var(--background)] opacity-70";
           };
           return (
-            <div key={r.qid} className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4 sm:p-5">
+            <Fragment key={r.qid}>
+            {showStim && stim && (
+              <details open className="rounded-2xl border border-[var(--border)] border-l-4 border-l-[var(--primary)] bg-[var(--background-1)] p-4 sm:p-5">
+                <summary className="cursor-pointer text-sm font-semibold text-[var(--muted-foreground)]">Bài đọc / đoạn nghe (bấm để thu gọn)</summary>
+                <div className="mt-2">
+                  <PassageView s={stim} />
+                </div>
+              </details>
+            )}
+            <div id={`q-${r.qid}`} className="scroll-mt-20 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 break-words text-lg font-semibold text-[var(--foreground)]" lang="ja">
                   <span className="mr-2 text-xs font-bold text-[var(--muted-foreground)]">
@@ -606,6 +640,7 @@ function ResultView({
                 <p className="mt-2 text-xs text-[var(--muted-foreground)]">Câu này chưa được trả lời.</p>
               )}
             </div>
+            </Fragment>
           );
         })}
       </div>
@@ -615,6 +650,84 @@ function ResultView({
           ← Về danh sách đề thi
         </Link>
       </div>
+      </div>
+      {showTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Lên đầu trang"
+          title="Lên đầu trang"
+          className="fixed right-4 bottom-4 z-40 inline-flex size-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--primary)] text-lg font-bold text-[var(--primary-foreground)] shadow-lg hover:bg-[var(--primary-hover)]"
+        >
+          ↑
+        </button>
+      )}
     </div>
+  );
+}
+
+/** Fixed left panel of the finished exam: numbers grouped like during the sitting; green border = right, red = wrong or blank; a click scrolls to that question. */
+function ResultGrid({ result, open, setOpen, onJump }: { result: ExamResult; open: boolean; setOpen: (v: boolean) => void; onJump: (r: ResultQuestion) => void }) {
+  const secs: { key: string; title: string; groups: { mondai?: string; items: { r: ResultQuestion; n: number }[] }[] }[] = [];
+  result.results.forEach((r, i) => {
+    const key = r.sectionKey ?? r.section ?? "";
+    let sec = secs[secs.length - 1];
+    if (!sec || sec.key !== key) {
+      sec = { key, title: key ? (SECTION_TITLES[key] ?? result.sections?.find((x) => x.key === key)?.title ?? key) : "", groups: [] };
+      secs.push(sec);
+    }
+    const g = sec.groups[sec.groups.length - 1];
+    if (g && g.mondai === r.mondai) g.items.push({ r, n: i + 1 });
+    else sec.groups.push({ mondai: r.mondai, items: [{ r, n: i + 1 }] });
+  });
+  const wrongCount = result.results.filter((r) => !r.correct).length;
+  return (
+    <aside className="mb-5 lg:mb-0">
+      <nav
+        aria-label="Danh sách câu hỏi"
+        className={"rounded-2xl border-2 border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,var(--background))] p-3 lg:fixed lg:top-[4.5rem] lg:z-30 lg:max-h-[calc(100svh-5.5rem)] lg:overflow-y-auto lg:p-2.5 " + (open ? "lg:w-80" : "lg:w-[3.25rem]")}
+      >
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          title={open ? "Thu gọn danh sách câu" : "Mở danh sách câu"}
+          className={"flex w-full items-center justify-between gap-2 text-sm font-semibold text-[var(--foreground)] " + (open ? "" : "lg:flex-col lg:py-1")}
+        >
+          <span className={open ? "" : "lg:text-xs"}>
+            {open ? `Đúng ${result.results.length - wrongCount} · Sai ${wrongCount}` : `Sai ${wrongCount}`}
+          </span>
+          <span className="text-xs font-medium text-[var(--primary)]">{open ? "Thu ◂" : "Mở ▸"}</span>
+        </button>
+        <div className={(open ? "mt-3 max-h-[55svh] overflow-y-auto" : "hidden") + " space-y-3 lg:mt-1.5 lg:max-h-none lg:space-y-1.5 lg:overflow-visible"}>
+          {secs.map((sec, si) => (
+            <div key={si}>
+              {sec.title && <p className="text-sm font-semibold text-[var(--primary)] lg:text-xs">{sec.title}</p>}
+              {sec.groups.map((g, gi) => (
+                <div key={gi} className="mt-2 lg:mt-1">
+                  {g.mondai && <p className="text-xs text-[var(--muted-foreground)] lg:text-[10px] lg:leading-3">{mondaiLabel(g.mondai)}</p>}
+                  <div className="mt-1 flex flex-wrap gap-1.5 lg:gap-1">
+                    {g.items.map(({ r, n }) => (
+                      <button
+                        key={r.qid}
+                        type="button"
+                        onClick={() => { onJump(r); if (!window.matchMedia("(min-width: 1024px)").matches) setOpen(false); }}
+                        title={r.correct ? "Đúng" : r.given === null ? "Sai (chưa trả lời)" : "Sai"}
+                        className={
+                          "inline-flex size-9 items-center justify-center rounded-full border-2 text-sm font-medium text-[var(--foreground)] lg:size-6 lg:border lg:text-[11px] " +
+                          (r.correct ? "border-[#16a34a] bg-[color-mix(in_srgb,#16a34a_14%,transparent)]" : "border-[#ef4444] bg-[color-mix(in_srgb,#ef4444_14%,transparent)]")
+                        }
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </nav>
+    </aside>
   );
 }

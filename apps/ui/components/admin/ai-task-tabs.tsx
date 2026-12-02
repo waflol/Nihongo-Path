@@ -5,7 +5,8 @@ import { TASK_LABELS, type OrderTask } from "@/lib/ai-benchmark-score";
 /** Two families of work; inside "Đọc PDF" the tab only needs to name the kind of file. */
 const GROUPS: { name: string; tasks: { id: OrderTask; short?: string }[] }[] = [
   { name: "Học tập", tasks: [{ id: "translate" }, { id: "write" }, { id: "grammar", short: "Ngữ pháp" }, { id: "verify" }] },
-  { name: "Đọc file PDF", tasks: [{ id: "ocr-exam", short: "Đề thi" }, { id: "ocr-vocab", short: "Từ vựng" }] },
+  { name: "Đọc file PDF", tasks: [{ id: "ocr-exam", short: "Đề thi" }, { id: "ocr-vocab", short: "Từ vựng" }, { id: "exam-suggest", short: "Gợi ý đáp án" }, { id: "exam-explain", short: "Giải thích" }] },
+  { name: "Shadowing", tasks: [{ id: "shadowing-eval", short: "Đánh giá" }] },
 ];
 
 /** Picks which job's priority order is shown. Wraps instead of scrolling, so no tab is ever cut off. */

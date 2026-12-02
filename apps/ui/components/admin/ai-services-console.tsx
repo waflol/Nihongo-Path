@@ -676,7 +676,7 @@ export function AiServicesConsole() {
   const activeCount = services.filter((x) => x.enabled && x.status === "ok").length;
   const troubled = services.filter((x) => x.enabled && (x.status === "error" || x.status === "invalid" || x.status === "cooldown")).length;
   const firstId = shown.find((x) => x.enabled)?.id;
-  const isPdfTask = task === "ocr-exam" || task === "ocr-vocab";
+  const isPdfTask = task === "ocr-exam" || task === "ocr-vocab" || task === "exam-suggest" || task === "exam-explain" || task === "shadowing-eval";
 
   /** Moves the service at position `from` to `to` (own services only) and saves the task's order. */
   async function reorder(from: number, to: number) {
@@ -911,7 +911,13 @@ export function AiServicesConsole() {
               <>
                 {task === "ocr-exam"
                   ? "Dùng khi nhập PDF đề thi: chép chữ từ trang scan và tách khối câu hỏi. Chép trang scan cần model đọc được ảnh; model chỉ nhận chữ bị bỏ qua ở bước đó."
-                  : "Dùng khi nhập PDF từ vựng dạng scan: cần model đọc được ảnh."}
+                  : task === "exam-suggest"
+                    ? "Dùng khi nhập PDF đề thi: gợi ý đáp án đúng cho từng khối câu hỏi."
+                    : task === "exam-explain"
+                      ? "Dùng khi nhập PDF đề thi: gợi ý lời giải thích cho đáp án."
+                      : task === "shadowing-eval"
+                        ? "Dùng khi chấm phát âm và trọng âm bài shadowing: cần model Gemini nghe được âm thanh."
+                        : "Dùng khi nhập PDF từ vựng dạng scan: cần model đọc được ảnh."}
                 {" Chưa chỉnh thì theo thứ tự chung; điểm đánh giá không tự đổi thứ tự này."}
               </>
             ) : (

@@ -1200,7 +1200,7 @@ export class ExamImportService implements OnApplicationBootstrap {
         q.groupOrder = (order.get(key) ?? 0) + 1;
         order.set(key, q.groupOrder);
       }
-      const explain = text(o.explain, 2000).trim();
+      const explain = text(o.explain, 4000).trim();
       if (explain) q.explain = explain;
       const was = earlier(prompt, questions.length);
       if (was?.audio) q.audio = was.audio;

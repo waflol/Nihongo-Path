@@ -17,6 +17,7 @@ interface ExamImportJob {
   blocksOk: number;
   blocksError: number;
   error?: string;
+  explainRun?: { status: "running" | "done" | "error"; total: number; done: number; written: number; failed: number; finishedAt?: string };
 }
 interface LogLine {
   at: string;
@@ -102,7 +103,7 @@ export function ExamImportTracker() {
       const body = lr?.ok ? ((await lr.json().catch(() => null)) as { log?: LogLine[] } | null) : null;
       if (body?.log) setLog(body.log);
     }
-    if (arr.some((j) => j.status === "running")) {
+    if (arr.some((j) => j.status === "running" || j.explainRun?.status === "running")) {
       timer.current = setTimeout(() => void pollRef.current(), POLL_MS);
     }
   }, []);
@@ -156,7 +157,9 @@ export function ExamImportTracker() {
   // and push the running card + its log off the screen).
   const latestDone = jobs.find((j) => j.status !== "running" && !seen.includes(j._id));
   const visible = jobs.filter((j) => j.status === "running" || j._id === latestDone?._id);
-  if (visible.length === 0) return null;
+  const explainKey = (j: ExamImportJob) => `explain:${j._id}:${j.explainRun?.finishedAt ?? ""}`;
+  const explainJobs = jobs.filter((j) => j.explainRun && (j.explainRun.status === "running" || !seen.includes(explainKey(j)))).slice(0, 2);
+  if (visible.length === 0 && explainJobs.length === 0) return null;
 
   const btn = "flex h-7 w-7 items-center justify-center rounded-md border text-sm transition-colors";
   const tone = {
@@ -168,6 +171,52 @@ export function ExamImportTracker() {
   return (
     <div className="flex flex-col gap-2" aria-live="polite">
       <div className="pointer-events-auto contents">{dialog}</div>
+      {explainJobs.map((j) => {
+        const e = j.explainRun!;
+        const active = e.status === "running";
+        const failed = e.status === "error";
+        const pct = e.total > 0 ? Math.round((e.done / e.total) * 100) : 0;
+        const key = `explain-card:${j._id}`;
+        const badge = failed
+          ? "bg-[#ef4444]/15 text-[#dc2626] dark:text-[#fca5a5]"
+          : active
+            ? "bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] text-[var(--primary)]"
+            : "bg-[#22c55e]/15 text-[#15803d] dark:text-[#86efac]";
+        const glyph = failed ? "✕" : active ? "✨" : "✓";
+        const subtitle = `Đề ${j.level} · ${displayFileName(j.fileName)}`;
+        const detail = `${e.done}/${e.total} khối · ${e.written} câu${e.failed ? ` · ${e.failed} lỗi` : ""}`;
+        if (isMinimized(key)) {
+          return <MiniPopup key={key} title="AI giải thích cả đề" glyph={glyph} badge={badge} value={active ? `${pct}%` : failed ? "Lỗi" : "Xong"} pct={active ? pct : undefined} onExpand={() => setMinimized(key, false)} />;
+        }
+        return (
+          <div key={key} className="pointer-events-auto overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background-1)] shadow-xl">
+            <div className="flex items-center gap-2 p-3">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-semibold ${badge}`} aria-hidden="true">{glyph}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-[var(--foreground)]">
+                  {active ? "AI đang viết giải thích" : failed ? "Giải thích dừng giữa chừng" : "AI đã viết giải thích xong"}
+                </p>
+                <p className="truncate text-xs text-[var(--muted-foreground)]" title={j.fileName}>{subtitle}</p>
+              </div>
+              {active && <span className="text-lg font-semibold tabular-nums text-[var(--foreground)]">{pct}%</span>}
+              <MinimizeButton onClick={() => setMinimized(key, true)} />
+              {!active && (
+                <button type="button" onClick={() => dismiss(explainKey(j))} aria-label="Đóng" className="rounded-md px-1.5 py-0.5 text-[var(--muted-foreground)] hover:bg-[var(--layer)] hover:text-[var(--foreground)]">✕</button>
+              )}
+            </div>
+            <div className="px-3 pb-3">
+              <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-[var(--layer)]">
+                <div className={`h-full rounded-full transition-all duration-500 ${failed ? "bg-[var(--muted-foreground)]" : active ? "bg-gradient-to-r from-[var(--primary)] to-[color-mix(in_srgb,var(--primary)_55%,#22c55e)]" : "bg-[#22c55e]"}`} style={{ width: `${active ? Math.max(pct, 4) : 100}%` }} />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
+                <span className="tabular-nums">{detail}</span>
+                <Link href={`/admin/exams/import/${j._id}/drafts`} className="font-medium text-[var(--primary)] hover:underline">Duyệt bản nháp →</Link>
+                <Link href={`/admin/exams/import/${j._id}/log`} className="font-medium text-[var(--primary)] hover:underline">Xem log →</Link>
+              </div>
+            </div>
+          </div>
+        );
+      })}
       {visible.map((j) => {
         const pct = percent(j);
         const active = j.status === "running";
