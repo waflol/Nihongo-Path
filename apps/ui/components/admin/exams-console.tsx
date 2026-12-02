@@ -159,7 +159,7 @@ export function ExamsConsole() {
                   <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold text-[var(--foreground)]">
                     {exam.title}
                     <span className={`${chip} ${published ? "bg-[#f0fdf4] text-[#15803d]" : "bg-[#fef9c3] text-[#a16207]"}`}>
-                      {published ? "Công khai" : "Bản nháp"}
+                      {published ? (reference ? "Công khai (chỉ admin)" : "Công khai") : "Bản nháp"}
                     </span>
                     <span className={`${chip} bg-[var(--layer)] text-[var(--muted-foreground)]`}>
                       {exam.kind ? KIND_LABEL[exam.kind] : "Soạn tay"}
@@ -191,8 +191,8 @@ export function ExamsConsole() {
                   </button>
                   <button
                     type="button"
-                    disabled={busy || (!published && (reference || exam.questionCount === 0))}
-                    title={!published && reference ? "Đề nguồn tham khảo không công khai được" : undefined}
+                    disabled={busy || (!published && exam.questionCount === 0)}
+                    title={!published && reference ? "Đề nguồn tham khảo: công khai nhưng chỉ admin thấy, người học không thấy" : undefined}
                     onClick={() => void change(`exams/${exam._id}`, "PATCH", { status: published ? "DRAFT" : "PUBLISHED" })}
                     className={btn}
                   >

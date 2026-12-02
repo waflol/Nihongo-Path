@@ -56,10 +56,10 @@ const imported = {
 const reference = [{ _id: Q1, rights: "own" }, { _id: Q2, rights: "reference" }];
 
 describe("rights (Q-12)", () => {
-  it("refuses to publish an exam holding a reference question", async () => {
+  it("publishes an exam holding a reference question, for admins only", async () => {
     const { svc, writes } = harness(flat, reference);
-    await expect(svc.adminUpdateExam(admin, EXAM, { status: "PUBLISHED" })).rejects.toThrow(/reference/);
-    expect(writes).toEqual([]);
+    await svc.adminUpdateExam(admin, EXAM, { status: "PUBLISHED" });
+    expect(writes[0].$set).toMatchObject({ status: "PUBLISHED", rights: "reference" });
   });
 
   it("publishes an own exam and stores its rights", async () => {
@@ -145,10 +145,10 @@ describe("writing a question inside an exam", () => {
     expect(two.authored[0].contentHash).not.toBe(one.authored[0].contentHash);
   });
 
-  it("refuses an imported exam, and a reference question on a published one", async () => {
+  it("refuses an imported exam, but takes a reference question on a published one", async () => {
     await expect(harness(imported).svc.adminAddQuestion(admin, EXAM, input)).rejects.toThrow(/bản nháp/);
     const live = harness({ ...flat, status: "PUBLISHED" });
-    await expect(live.svc.adminAddQuestion(admin, EXAM, { ...input, rights: "reference" })).rejects.toThrow(/reference/);
-    expect(live.authored).toEqual([]);
+    await live.svc.adminAddQuestion(admin, EXAM, { ...input, rights: "reference" });
+    expect(live.authored).toHaveLength(1);
   });
 });

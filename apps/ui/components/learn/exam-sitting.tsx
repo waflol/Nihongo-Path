@@ -44,6 +44,41 @@ function fmtClock(ms: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+/** An explanation saved by an earlier AI run may be the model's raw JSON: show just its text. */
+function explainText(raw: string): string {
+  const t = raw.trim();
+  if (!t.startsWith("{")) return t;
+  try {
+    const o = JSON.parse(t) as Record<string, unknown>;
+    const v = o.explanation ?? o.text ?? o.explain;
+    return typeof v === "string" ? v.trim() : t;
+  } catch {
+    return t;
+  }
+}
+
+/** The saved explanation stays folded until the learner asks for it. */
+function ExplainToggle({ text }: { text?: string }) {
+  const [open, setOpen] = useState(false);
+  const body = text ? explainText(text) : "";
+  if (!body) return null;
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="min-h-9 rounded-lg border border-[var(--border)] px-3 text-sm font-medium text-[var(--primary)] hover:bg-[var(--layer-hover)]"
+      >
+        {open ? "Ẩn giải thích" : "💡 Xem giải thích"}
+      </button>
+      {open && (
+        <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[var(--layer)] p-3 text-sm leading-7 text-[var(--foreground)]">{body}</p>
+      )}
+    </div>
+  );
+}
+
 export function ExamSitting({ attemptId }: { attemptId: string }) {
   const [payload, setPayload] = useState<ExamPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -522,9 +557,9 @@ function ResultView({
             const isCorrect = idx === r.correctIndex;
             const isGiven = idx === r.given;
             return isCorrect
-              ? "border-[#16a34a] bg-[#f0fdf4]"
+              ? "border-[#16a34a] bg-[color-mix(in_srgb,#16a34a_14%,transparent)]"
               : isGiven
-                ? "border-[#ef4444] bg-[#fef2f2]"
+                ? "border-[#ef4444] bg-[color-mix(in_srgb,#ef4444_14%,transparent)]"
                 : "border-[var(--border)] bg-[var(--background)] opacity-70";
           };
           return (
@@ -560,18 +595,13 @@ function ResultView({
                         {"ABCD"[idx] ?? idx + 1}
                       </span>
                       <span className="min-w-0 flex-1 break-words text-[var(--foreground)]" lang="ja"><FormattedText text={opt} /></span>
-                      {isCorrect && <span className="text-xs font-semibold text-[#15803d]">đáp án</span>}
-                      {isGiven && !isCorrect && <span className="text-xs font-semibold text-[#b91c1c]">bạn chọn</span>}
+                      {isCorrect && <span className="text-xs font-semibold text-[#15803d] dark:text-[#86efac]">đáp án</span>}
+                      {isGiven && !isCorrect && <span className="text-xs font-semibold text-[#b91c1c] dark:text-[#fca5a5]">bạn chọn</span>}
                     </div>
                   );
                 })}
               </div>
-              {r.explain && (
-                <p className="mt-3 rounded-xl bg-[var(--layer)] p-3 text-sm text-[var(--foreground)]">
-                  <span className="font-semibold text-[var(--muted-foreground)]">Giải thích: </span>
-                  {r.explain}
-                </p>
-              )}
+              <ExplainToggle text={r.explain} />
               {r.given === null && (
                 <p className="mt-2 text-xs text-[var(--muted-foreground)]">Câu này chưa được trả lời.</p>
               )}

@@ -29,7 +29,7 @@ import {
   type ExamStimulusDocument,
 } from "./schemas/stimulus.schema.js";
 import { optionOrder as optionOrderFor, seededOrder, originalAt, groupedOrder, mixSeed } from "./shuffle.js";
-import { optionCountsOf, contentHashOf, isListeningMondai } from "./mondai.js";
+import { optionCountsOf, contentHashOf, isListeningMondai, isMondaiType, SECTION_OF } from "./mondai.js";
 
 // ── Pure, DB-free core (unit-tested) ─────────────────────────────────
 
@@ -206,6 +206,8 @@ export interface ResultPayload extends Omit<SitPayload, "remainingMs"> {
   sectionScores?: Record<string, { score: number; total: number; points: number; maxPoints: number }>;
   /** JLPT-style 0–60 estimate per section — an ESTIMATE, not the official scale. */
   sectionEstimates?: Record<string, number>;
+  /** What the result screen scores: the areas JLPT reports separately at this level. */
+  areas?: ScoreArea[];
   results: ResultQuestion[];
 }
 
@@ -328,6 +330,50 @@ export function estimateJlptScaled(
     out[sec] = s.maxPoints > 0 ? Math.round(60 * (s.points / s.maxPoints)) : 0;
   }
   return out;
+}
+
+/** One scored area of a JLPT result (N1–N3: 言語知識 / 読解 / 聴解, each 0–60; N4–N5: 言語知識・読解 0–120 / 聴解 0–60). */
+export interface ScoreArea {
+  key: string;
+  title: string;
+  score: number;
+  total: number;
+  points: number;
+  maxPoints: number;
+  /** Linear 0–`estimateMax` estimate — an ESTIMATE, not the official scaled curve. */
+  estimate: number;
+  estimateMax: number;
+}
+
+/**
+ * The result broken down the way JLPT scores it, whatever the timed parts were: at N1–N3 the
+ * 言語知識 (文字・語彙・文法) and 読解 are separate areas though they share a time block.
+ */
+export function scoreAreasOf(level: string | undefined, bank: BankQuestion[], correct: Record<string, boolean>): ScoreArea[] {
+  const merged = ["N4", "N5"].includes((level ?? "").trim().toUpperCase());
+  const spec = (q: BankQuestion): { key: string; title: string; max: number } => {
+    const sec = q.section ?? (isMondaiType(q.mondai) ? SECTION_OF[q.mondai] : undefined);
+    if (sec === "listening") return { key: "listening", title: "聴解", max: 60 };
+    if (merged) return { key: "language-reading", title: "言語知識（文字・語彙・文法）・読解", max: 120 };
+    if (sec === "reading") return { key: "reading", title: "読解", max: 60 };
+    return { key: "language", title: "言語知識（文字・語彙・文法）", max: 60 };
+  };
+  const order = ["language", "language-reading", "reading", "listening"];
+  const areas = new Map<string, ScoreArea>();
+  for (const q of bank) {
+    const { key, title, max } = spec(q);
+    let a = areas.get(key);
+    if (!a) areas.set(key, (a = { key, title, score: 0, total: 0, points: 0, maxPoints: 0, estimate: 0, estimateMax: max }));
+    const pts = q.points ?? 1;
+    a.total += 1;
+    a.maxPoints += pts;
+    if (correct[q._id]) {
+      a.score += 1;
+      a.points += pts;
+    }
+  }
+  for (const a of areas.values()) a.estimate = a.maxPoints > 0 ? Math.round(a.estimateMax * (a.points / a.maxPoints)) : 0;
+  return [...areas.values()].sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key));
 }
 
 export interface BuildSitOptions {
@@ -467,6 +513,7 @@ export function buildResultPayload(
     payload.maxPoints = grade.maxPoints;
     payload.sectionScores = grade.sectionScores;
     payload.sectionEstimates = estimateJlptScaled(grade.sectionScores);
+    payload.areas = scoreAreasOf(attempt.level, bank, grade.correct);
   }
   return payload;
 }
@@ -560,7 +607,6 @@ export function finishStatus(deadlineMs: number | null | undefined, now: number)
 const MAX_BANK_QUESTION = 400;
 const MAX_EXAM_QUESTIONS = 500;
 
-const REFERENCE_REFUSED = "Đề có câu thuộc nguồn tham khảo (reference) — không công khai được";
 const HIDDEN_FROM_LEARNERS = "Đề có câu nguồn tham khảo (reference): đang ẩn với người học";
 
 const isContentAdmin = (caller: AuthUser): boolean => (CONTENT_ADMIN as readonly string[]).includes(caller.role);
@@ -1083,7 +1129,6 @@ export class ExamsService {
     }
     if (exam.questions.length >= MAX_EXAM_QUESTIONS) throw new BadRequestException(`Đề tối đa ${MAX_EXAM_QUESTIONS} câu`);
     const rights = input.rights ?? "own";
-    if (rights === "reference" && exam.status === "PUBLISHED") throw new BadRequestException(REFERENCE_REFUSED);
     const saved = await this.adminAuthorQuestion(caller, { ...input, level: exam.level, rights }, `exam:${examId}`);
     const id = new Types.ObjectId(saved.id);
     const all = [...exam.questions.filter((q) => String(q) !== saved.id), id];
@@ -1222,11 +1267,7 @@ export class ExamsService {
 
     const questions = !fixed && body.questionIds !== undefined ? await this.resolveBankIds(body.questionIds) : lean.questions;
     const rights = await this.rightsOf(questions);
-    // Refused on publishing, or on adding to a published exam — an exam that turned
-    // `reference` by a rebuild stays editable (and hidden).
-    if (rights === "reference" && (body.status === "PUBLISHED" || (listChanged && lean.status === "PUBLISHED"))) {
-      throw new BadRequestException(REFERENCE_REFUSED);
-    }
+    // A `reference` exam may be published too: only content admins see it (learners never do, Q-12).
 
     const next: Record<string, unknown> = {
       title: body.title !== undefined ? String(body.title).trim().slice(0, 200) : lean.title,

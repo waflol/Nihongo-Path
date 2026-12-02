@@ -239,7 +239,7 @@ function classifyReading(n: string, level: string | undefined): MondaiType | nul
  * (PDF import / draft editor); strip them to compare the words.
  */
 export const stripFormat = (s: string): string =>
-  s.replace(/<\/?[biu]>|<ruby=[^<>\n]+>|<\/ruby>|<size=\d+>|<\/size>/g, "");
+  s.replace(/<\/?[biu]>|<ruby=[^<>\n]+>|<\/ruby>|<size=\d+>|<\/size>|<(?:center|right|left|tr|br)>|<td(?:=(?:center|right))?>/g, "");
 
 /**
  * Cross-source duplicate fingerprint (plan §5.2): same prompt + same option set

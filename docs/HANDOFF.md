@@ -4,6 +4,16 @@
 
 ---
 
+## Đề thi: trình soạn đoạn văn, giải thích, kết quả theo phần (02/12/2026)
+
+- **Trình soạn (`rich-input.tsx`, `exam-import-draft-editor.tsx`):** căn hàng (dấu đầu dòng `<left|center|right>`), bảng (mỗi hàng một dòng `<tr><td>a<td=center>b`, xuống dòng trong ô = `<br>`), danh sách `・ - 1.` (Enter tự nối dấu), nút sáng theo định dạng tại con trỏ, bấm lại để tắt. Mọi thẻ mới phải có mặt ở `rich-text.tsx` (`TAG`) và 3 regex lược thẻ ở API (`mondai.ts`, `import/suggest.ts`, `import/marks.ts`). Khối đã xuất bản sửa được: `updateDraft` ghi lại ngân hàng câu hỏi + dựng lại đề.
+- **Giải thích:** admin viết/sửa trong ô "Giải thích" từng câu (`parsed.questions[].explain` → `explain` của câu hỏi khi xuất bản). AI: `POST drafts/:id/explain` (điền ô, chưa lưu) và `POST :jobId/explain-run` (chạy nền cả đề, tiến độ `explainRun` trên job + log). Người học chỉ thấy giải thích đã lưu, gập sẵn. Đã xóa 1 giải thích do nút AI người học cũ tạo.
+- **Kết quả:** `scoreAreasOf` chia 言語知識 / 読解 / 聴解 (N4–N5 gộp 言語知識・読解 thang 120). Đề `reference` công khai được (chỉ admin thấy).
+- **UI làm đề (`exam-sectioned.tsx`):** làm lại thẻ/bài đọc/đáp án, nút lên đầu trang, màu kết quả đọc được ở giao diện tối. Menu tài khoản không bị khung duyệt đề che (`lg:z-30`).
+- **Chưa kiểm:** chưa bấm thử trên trình duyệt, chưa chạy AI thật. `exam-sectioned.tsx` có cả thay đổi của phiên khác (`mondaiInstruction`).
+
+---
+
 ## Admin Nội dung học: nhóm ngữ pháp + popup tạo giáo trình (02/12/2026)
 
 - **Nhóm ngữ pháp:** collection `grammar_groups` {level, no, vi, ja}, tự dựng từ `groupNo/groupVi/groupJa` của các mẫu ở lần đọc đầu. `GET/POST/PATCH/DELETE /admin/content/grammar-groups`; đổi tên thì ghi đè bản sao trên mẫu, xoá thì `$unset` nhóm trên mẫu. Tab "Nhóm ngữ pháp" = `grammar-groups-panel.tsx`; trình sửa ngữ pháp chọn nhóm theo cấp độ (bỏ 3 ô nhập tay), "Không nhóm" gửi `groupNo: 0`.
@@ -50,6 +60,7 @@
 - **UI:** `/learn/vocab` gom bộ danh mục thành 2 mục thu gọn "Theo giáo trình" / "Theo chuyên ngành" (`deck-catalog.tsx`, đếm mới/đến hạn khi mở nhóm); ô chọn bộ dùng `optgroup` (`deck-options.tsx`); Bài tập "Tất cả bộ thẻ" chỉ tải bộ danh mục có từ học hôm nay/đến hạn; API xếp bộ danh mục sau cùng (`catalogDecksLast`).
 - **Dữ liệu:** đã ghi vào Atlas **105 bộ, 7.149 thẻ, tất cả DRAFT** (Minna 50 bài, Mimikara N3/N2/N1 45 phần, 10 ngành). Chạy lần 2 thêm 0. Data+index sau nhập ≈ 447 MB (trong đó `requestlogs` ≈ 273 MB) — nếu cụm là gói 512 MB thì cần dọn log.
 - **Đã chạy:** 87 test (`src/flashcards`, `src/srs`, `goi-source`); watcher API 0 lỗi; tsc riêng file UI sửa sạch; eslint chỉ còn 2 lỗi + 1 cảnh báo ở dòng không đụng tới trong `study-session.tsx` / `exercises-console.tsx`.
+- **Ticket / tài liệu:** [NP-122](./issues/NP-122.md) (partial), [ADR-vocab-source](./adr/ADR-vocab-source.md), `development.md` §7, `database.md` (`systemKey`). Đã commit `023ba0c` và push.
 - **Còn lại:** chưa xem UI trên trình duyệt (bộ DRAFT chưa hiện với người học). Chủ sản phẩm chốt **giữ nháp** (01/12/2026) — không publish khi chưa được yêu cầu. **Bản quyền:** nghĩa/ví dụ do Minh Dokkai biên soạn, chưa thấy giấy phép cho dùng lại — nên xin phép trước khi publish (`docs/legal-vietnam-and-terms.md` §2).
 
 ---

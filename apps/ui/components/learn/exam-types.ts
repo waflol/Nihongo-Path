@@ -158,6 +158,8 @@ export interface ExamResult extends Omit<ExamSit, "remainingMs"> {
   sectionScores?: Record<string, { score: number; total: number; points: number; maxPoints: number }>;
   /** JLPT-style 0–60 estimate per section — an ESTIMATE, not the official scale. */
   sectionEstimates?: Record<string, number>;
+  /** The areas JLPT scores separately at this level (言語知識 / 読解 / 聴解…). */
+  areas?: { key: string; title: string; score: number; total: number; points: number; maxPoints: number; estimate: number; estimateMax: number }[];
   results: ResultQuestion[];
 }
 

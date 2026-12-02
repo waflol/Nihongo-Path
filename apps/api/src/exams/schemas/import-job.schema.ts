@@ -68,6 +68,10 @@ export class ExamImportJob {
   @Prop({ type: [Object], default: [] })
   log: { at: Date; level: "info" | "warn" | "error"; msg: string }[];
 
+  /** The "AI writes the explanations of the whole paper" run (progress for the admin pages). */
+  @Prop({ type: Object })
+  explainRun?: { status: "running" | "done" | "error"; total: number; done: number; written: number; failed: number; startedAt: Date; finishedAt?: Date };
+
   @Prop({ type: Date })
   finishedAt?: Date;
 

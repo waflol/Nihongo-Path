@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { groupQuestions, mondaiLabel, PassageView, QuestionCard } from "./exam-sectioned";
+import { groupQuestions, mondaiInstruction, mondaiLabel, PassageView, QuestionCard } from "./exam-sectioned";
 import type { ExamPayload, Verdict } from "./exam-types";
 
 /**
@@ -119,7 +119,7 @@ export function PracticeSitting({
       <div className="mt-4 space-y-6">
         {groups.map((g) => {
           const stim = g.stimulusId ? stimuli.get(g.stimulusId) : undefined;
-          const instruction = g.items[0].q.sub;
+          const instruction = mondaiInstruction(g.mondai, g.items[0].q.sub);
           const cards = (
             <div className="space-y-3">
               {g.items.map(({ q, no }) => {
@@ -162,15 +162,15 @@ export function PracticeSitting({
                 <span lang="vi" className="mr-2 text-xs font-medium text-[var(--muted-foreground)]">
                   {mondaiLabel(g.mondai)}
                 </span>
-                {instruction ?? ""}
+                {instruction}
               </div>
               {stim ? (
-                <div className="mt-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
-                  <details open className="mb-3 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4 lg:sticky lg:top-4 lg:mb-0 lg:max-h-[calc(100svh-2rem)] lg:overflow-y-auto">
-                    <summary className="cursor-pointer text-sm font-semibold text-[var(--muted-foreground)] lg:hidden">
-                      Bài đọc / đoạn nghe (chạm để thu gọn)
+                <div className="mt-3">
+                  <details open className="mb-3 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4">
+                    <summary className="cursor-pointer text-sm font-semibold text-[var(--muted-foreground)]">
+                      Bài đọc / đoạn nghe (bấm để thu gọn)
                     </summary>
-                    <div className="mt-2 lg:mt-0">
+                    <div className="mt-2">
                       <PassageView s={stim} />
                     </div>
                   </details>

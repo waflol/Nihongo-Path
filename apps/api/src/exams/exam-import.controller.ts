@@ -107,6 +107,14 @@ export class ExamImportController {
     return this.imports.suggestAnswers(caller, id);
   }
 
+  @Post("drafts/:id/explain")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "AI analysis of every option of the editor's questions, for the admin to edit and save (not stored)" })
+  explain(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.imports.explainQuestions(caller, id, body);
+  }
+
   @Post("drafts/:id/audio")
   @ContentAdmin()
   @HttpCode(HttpStatus.OK)
@@ -194,6 +202,14 @@ export class ExamImportController {
   @ApiOperation({ summary: "Cancel a running import job (work done so far is kept)" })
   cancel(@CurrentUser() caller: AuthUser, @Param("jobId") jobId: string) {
     return this.imports.cancel(caller, jobId);
+  }
+
+  @Post(":jobId/explain-run")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Background AI run: write an explanation (each option analysed) for every question of the paper; progress + log on the job" })
+  explainRun(@CurrentUser() caller: AuthUser, @Param("jobId") jobId: string, @Body() body: { overwrite?: boolean }) {
+    return this.imports.startExplainRun(caller, jobId, body);
   }
 
   @Post(":jobId/marks")

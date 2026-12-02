@@ -19,6 +19,8 @@ export interface ParsedQuestion {
   audio?: DraftAudio;
   /** The picture printed with the question, cut from the page (an image id). */
   image?: string;
+  /** The explanation learners read after answering (analysis of each option). */
+  explain?: string;
 }
 /** A listening clip: an uploaded file and, optionally, the stretch of it to play (seconds). */
 export interface DraftAudio {

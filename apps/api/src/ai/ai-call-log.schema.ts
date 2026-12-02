@@ -8,7 +8,7 @@ import type { HydratedDocument } from "mongoose";
  * the admin playground, "eval" / "judge" = the evaluation benchmark (candidate answer / AI judge),
  * "exam-import" = reading a JLPT exam page (NP-407) — text transcribe + block structuring.
  */
-export const AI_LOG_PURPOSES = ["example", "test", "vocab", "ocr", "translate", "grammar", "pronounce", "verify", "eval", "judge", "exam-import", "transcribe"] as const;
+export const AI_LOG_PURPOSES = ["example", "test", "vocab", "ocr", "translate", "grammar", "pronounce", "verify", "eval", "judge", "exam-import", "exam-explain", "exam-suggest", "shadowing-eval", "transcribe"] as const;
 export type AiLogPurpose = (typeof AI_LOG_PURPOSES)[number];
 
 /**

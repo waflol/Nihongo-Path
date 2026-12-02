@@ -27,7 +27,7 @@ export interface AnswerSuggestion {
 
 /** Furigana, bold and size do not matter for solving; the underline does (it marks the asked word). */
 const forAi = (s: string): string =>
-  s.replace(/<ruby=[^<>\n]+>|<\/ruby>|<\/?[bi]>|<size=\d+>|<\/size>/g, "").trim();
+  s.replace(/<ruby=[^<>\n]+>|<\/ruby>|<\/?[bi]>|<size=\d+>|<\/size>|<(?:center|right|left|tr|br)>|<td(?:=(?:center|right))?>/g, "").trim();
 
 export function suggestPrompt(b: SuggestBlock): string {
   const out = [

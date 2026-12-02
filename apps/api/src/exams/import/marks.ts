@@ -356,7 +356,7 @@ export function stripJunk(s: string, junk: Junk[]): string {
   return out;
 }
 
-const TAGGED = /<(?:[biu]>|ruby=|size=)/;
+const TAGGED = /<(?:[biu]>|ruby=|size=|center>|right>|left>|tr>|br>|td[=>])/;
 
 /**
  * Bring already-imported (plain) fields up to date: drop the furigana junk, then

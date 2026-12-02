@@ -8,12 +8,14 @@ import { getSession } from "@/lib/session";
  *   GET  /api/exam-import?log=<id>    → one job's event log
  *   POST /api/exam-import?cancel=<id> → stop a running job
  *   POST /api/exam-import?remove=<id> → delete a job with its drafts
+ *   POST /api/exam-import?explainRun=<jobId> → background AI run writing explanations for the whole paper
  *   POST /api/exam-import?marks=<id> → furigana + underlines onto that job's open drafts
  *   GET  /api/exam-import?drafts=<jobId>[&status=] → the job's review drafts
  *   POST /api/exam-import?publish=<draftId> {answers} / ?discard=<draftId>
  *   GET  /api/exam-import?page=<jobId>&n=<page> → the source page as a PNG
  *   POST /api/exam-import?update=<draftId> {stimuli, questions, answers} → hand edits
  *   POST /api/exam-import?suggest=<draftId> → AI-suggested answers (not stored)
+ *   POST /api/exam-import?explain=<draftId> → AI analysis of each option (not stored; body = the editor's questions)
  *   POST /api/exam-import?audio=<draftId> {audio?, questions?, wholePart?} → 聴解 recordings
  *   POST /api/exam-import?picture=<draftId> {question, page, rect} | {question, clear} → a question's picture
  *   POST /api/exam-import?pictures=<draftId> → cut the block's pictures from its PDF
@@ -102,6 +104,11 @@ export async function POST(request: Request) {
     if (!/^[a-f0-9]{24}$/i.test(remove)) return NextResponse.json({ error: "id không hợp lệ" }, { status: 400 });
     return forward(`/${remove}/delete`, "POST", "{}");
   }
+  const explainRun = new URL(request.url).searchParams.get("explainRun");
+  if (explainRun) {
+    if (!/^[a-f0-9]{24}$/i.test(explainRun)) return NextResponse.json({ error: "id không hợp lệ" }, { status: 400 });
+    return forward(`/${explainRun}/explain-run`, "POST", (await request.text()) || "{}");
+  }
   const marks = new URL(request.url).searchParams.get("marks");
   if (marks) {
     if (!/^[a-f0-9]{24}$/i.test(marks)) return NextResponse.json({ error: "id không hợp lệ" }, { status: 400 });
@@ -123,7 +130,7 @@ export async function POST(request: Request) {
     if (!/^[a-f0-9]{24}$/i.test(answerFile)) return NextResponse.json({ error: "id không hợp lệ" }, { status: 400 });
     return forward(`/${answerFile}/answer-file`, "POST", await request.text());
   }
-  for (const action of ["publish", "discard", "update", "suggest", "audio", "picture", "pictures"] as const) {
+  for (const action of ["publish", "discard", "update", "suggest", "explain", "audio", "picture", "pictures"] as const) {
     const id = sp.get(action);
     if (!id) continue;
     if (!ID.test(id)) return NextResponse.json({ error: "id không hợp lệ" }, { status: 400 });

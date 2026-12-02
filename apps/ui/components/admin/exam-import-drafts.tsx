@@ -23,7 +23,16 @@ import {
 } from "./exam-import-draft-model";
 import { MONDAI_LABELS } from "@/components/learn/exam-sectioned";
 
+interface ExplainRun {
+  status: "running" | "done" | "error";
+  total: number;
+  done: number;
+  written: number;
+  failed: number;
+}
+
 interface Job {
+  explainRun?: ExplainRun;
   fileName: string;
   level: string;
   status: string;
@@ -59,7 +68,7 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
   const [suggestingIds, setSuggestingIds] = useState<Set<string>>(new Set());
   const [aiNoteById, setAiNoteById] = useState<Record<string, AiNote>>({});
   /** The popup that says a suggestion run finished (or failed). */
-  const [popup, setPopup] = useState<{ ok: boolean; title: string; lines: string[]; draft: Draft } | null>(null);
+  const [popup, setPopup] = useState<{ ok: boolean; title: string; lines: string[]; draft: Draft | null } | null>(null);
   const answersRef = useRef(answersById);
   answersRef.current = answersById;
   useEffect(() => {
@@ -107,6 +116,31 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
     const body = lr?.ok ? ((await lr.json().catch(() => null)) as { job?: Job } | null) : null;
     if (body?.job) setJob(body.job);
   }, [jobId]);
+
+  /** The paper-wide explanation run lives on the server: this page only watches it. */
+  const explainRun = job?.explainRun;
+  const runWas = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (explainRun?.status !== "running") return;
+    const t = setInterval(() => void load(), 3000);
+    return () => clearInterval(t);
+  }, [explainRun?.status, load]);
+  useEffect(() => {
+    // A run that ends while this page is open: say so and show what it wrote.
+    if (runWas.current === "running" && explainRun && explainRun.status !== "running") {
+      setPopup({ ok: explainRun.status === "done" && explainRun.failed === 0, title: "AI đã viết giải thích xong", lines: [`${explainRun.written} câu có giải thích mới${explainRun.failed ? `, ${explainRun.failed} khối lỗi (xem log)` : ""}.`], draft: null });
+    }
+    runWas.current = explainRun?.status;
+  }, [explainRun]);
+  async function startExplain(overwrite: boolean) {
+    if (explainRun?.status === "running") return;
+    const res = await fetch(`/api/exam-import?explainRun=${jobId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ overwrite }) }).catch(() => null);
+    if (!res?.ok) {
+      setPopup({ ok: false, title: "Chưa bắt đầu được", lines: [res ? await errorOf(res) : "Không kết nối được máy chủ"], draft: null });
+      return;
+    }
+    await load();
+  }
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
@@ -317,7 +351,7 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
         : "Không còn khối nào cần duyệt.";
 
   return (
-    <div className="exam-desk fixed inset-x-0 bottom-0 top-0 z-[45] flex flex-col text-[var(--sheet-ink)] lg:top-16 lg:z-40">
+    <div className="exam-desk fixed inset-x-0 bottom-0 top-0 z-[45] flex flex-col text-[var(--sheet-ink)] lg:top-16 lg:z-30">
       {dialog}
       <header className="border-b border-[var(--sheet-rule)] bg-[var(--sheet)] px-3 pb-2 pt-2 sm:px-4 sm:pt-2.5">
         <div className="flex items-center gap-2 max-sm:overflow-x-auto max-sm:[&>*]:shrink-0 max-sm:[&>*]:whitespace-nowrap max-sm:[&>*]:!px-2.5 sm:flex-wrap sm:gap-x-4">
@@ -364,6 +398,16 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
           <button
             type="button"
             className={deskButton}
+            disabled={explainRun?.status === "running" || all.length === 0}
+            title="AI phân tích từng đáp án và viết giải thích cho mọi câu đã có đáp án (câu đã có giải thích được giữ). Chạy nền: bạn có thể sang trang khác"
+            onClick={() => void startExplain(false)}
+          >
+            <span className="max-sm:hidden">✨ AI giải thích cả đề</span>
+            <span className="sm:hidden">✨ Giải thích</span>
+          </button>
+          <button
+            type="button"
+            className={deskButton}
             disabled={bulk?.busy || !all.some(isOpen)}
             title="Điền đáp án cả lần nhập từ một file theo cấu trúc đề (file mẫu CSV hoặc 問題1: 3 1 4 2)"
             onClick={() => {
@@ -386,6 +430,31 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
             <span key={k} className={`bg-current ${STATE_TEXT[k]}`} style={{ width: `${((counts[k] ?? 0) / Math.max(1, all.length)) * 100}%` }} />
           ))}
         </div>
+        {explainRun && (
+          <div role="status" className="mt-1.5 text-sm text-[var(--muted-foreground)]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-semibold text-[var(--sheet-ink)]">
+                {explainRun.status === "running" ? "AI đang viết giải thích" : explainRun.status === "done" ? "AI đã viết giải thích" : "Giải thích dừng giữa chừng"}
+              </span>
+              <span>
+                {explainRun.done}/{explainRun.total} khối · {explainRun.written} câu{explainRun.failed ? ` · ${explainRun.failed} lỗi` : ""}
+              </span>
+              <Link href={`/admin/exams/import/${jobId}/log`} className="font-medium text-[var(--primary)] underline-offset-2 hover:underline">
+                Xem log →
+              </Link>
+              {explainRun.status !== "running" && (
+                <button type="button" className="underline underline-offset-2" onClick={() => void startExplain(true)} title="Viết lại cả những câu đã có giải thích">
+                  Viết lại tất cả
+                </button>
+              )}
+            </div>
+            {explainRun.status === "running" && (
+              <div className="mt-1 h-1.5 max-w-sm overflow-hidden rounded-full bg-[var(--sheet-rule)]">
+                <div className="h-full bg-[var(--primary)] transition-all" style={{ width: `${explainRun.total ? (explainRun.done / explainRun.total) * 100 : 0}%` }} />
+              </div>
+            )}
+          </div>
+        )}
         {bulk && (
           <div role="status" className={`mt-1.5 text-sm ${bulk.ok ? "text-[var(--muted-foreground)]" : "text-[var(--bad)]"}`}>
             <p>
@@ -613,12 +682,12 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
               ))}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2 text-xs">
-              {popup.draft._id !== currentId && (
+              {popup.draft && popup.draft._id !== currentId && (
                 <button
                   type="button"
                   className="font-semibold text-[var(--primary)] underline underline-offset-2"
                   onClick={() => {
-                    void select(popup.draft);
+                    if (popup.draft) void select(popup.draft);
                     setPopup(null);
                   }}
                 >

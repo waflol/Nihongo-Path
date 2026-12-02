@@ -222,6 +222,7 @@ export function DraftBlock({
           prompt: q.prompt,
           options: q.options,
           stimulusKey: q.stimulusKey || undefined,
+          explain: q.explain || undefined,
         })),
         answers: newQuestions.map((q) => q.answer),
       }),
@@ -466,7 +467,9 @@ export function DraftBlock({
                   options: q.options,
                   stimulusKey: q.stimulusKey ?? "",
                   answer: answers[q.no - 1] ?? 0,
+                  explain: q.explain ?? "",
                 }))}
+                draftId={draft._id}
                 rawText={draft.rawText}
                 optionCount={questions[0]?.options.length ?? 4}
                 saving={saving}

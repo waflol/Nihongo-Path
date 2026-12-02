@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { deskButton as btn, deskButtonPrimary as btnPrimary } from "./exam-import-draft-model";
 import { FuriganaPopover } from "./furigana-popover";
 import { useConfirm } from "@/components/learn/use-confirm";
-import { alignSelection, insertTable, pickFurigana, RichInput, tableAction, type TableAction, TEXT_SIZES, type FuriganaPick } from "./rich-input";
+import { alignSelection, listSelection, type CaretFormat, formatAtCaret, insertTable, pickFurigana, RichInput, tableAction, type TableAction, TEXT_SIZES, type FuriganaPick } from "./rich-input";
 
 export interface EditStimulus {
   key: string;
@@ -22,6 +22,8 @@ export interface EditQuestion {
   stimulusKey: string;
   /** 1-based picked option, `0` = none yet. */
   answer: number;
+  /** What learners read after answering: the analysis of each option. */
+  explain?: string;
 }
 
 const KINDS: { value: string; label: string }[] = [
@@ -47,6 +49,7 @@ export function DraftEditor({
   initialInstruction,
   initialStimuli,
   initialQuestions,
+  draftId,
   rawText,
   optionCount,
   saving,
@@ -57,6 +60,7 @@ export function DraftEditor({
   initialInstruction: string;
   initialStimuli: EditStimulus[];
   initialQuestions: EditQuestion[];
+  draftId: string;
   rawText: string;
   optionCount: number;
   saving: boolean;
@@ -111,6 +115,43 @@ export function DraftEditor({
 
   // The toolbar keeps focus in the textarea (onMouseDown preventDefault) so the
   // browser's own undo stack and caret are used, exactly like a word processor.
+  // What is switched on at the caret, so the toolbar can show it.
+  const [fmt, setFmt] = useState<CaretFormat | null>(null);
+  const readFmt = useCallback(() => setFmt(formatAtCaret()), []);
+  useEffect(() => {
+    // Moving the caret is not the only way the formats change: Enter carries them to the new
+    // line and a toolbar click with no selection only switches them on for what is typed next.
+    const events = ["selectionchange", "keyup", "mouseup", "input", "focusin"] as const;
+    events.forEach((n) => document.addEventListener(n, readFmt));
+    return () => events.forEach((n) => document.removeEventListener(n, readFmt));
+  }, [readFmt]);
+  const on = (active: boolean | undefined) => (active ? " !border-[var(--primary)] !bg-[var(--primary)]/15 !text-[var(--primary)]" : "");
+  /** The AI writes the analysis of every option; the admin reads and corrects it in each question's box. */
+  const [explaining, setExplaining] = useState(false);
+  const [explainNote, setExplainNote] = useState<{ ok: boolean; text: string } | null>(null);
+  async function explainAll(only?: number) {
+    setExplaining(true);
+    setExplainNote(null);
+    const res = await fetch(`/api/exam-import?explain=${draftId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        instruction,
+        stimuli,
+        questions: questions.map((q, i) => ({ prompt: q.prompt, options: q.options, answer: only === undefined || only === i ? q.answer : 0, stimulusKey: q.stimulusKey })),
+      }),
+    }).catch(() => null);
+    setExplaining(false);
+    const data = (await res?.json().catch(() => null)) as { explanations?: string[]; message?: string | string[] } | null;
+    if (!res?.ok || !data?.explanations) {
+      const m = data?.message;
+      setExplainNote({ ok: false, text: (Array.isArray(m) ? m[0] : m) || "Chưa tạo được giải thích — thử lại sau" });
+      return;
+    }
+    const got = data.explanations;
+    setQuestions((l) => l.map((q, i) => (got[i] ? { ...q, explain: got[i] } : q)));
+    setExplainNote({ ok: true, text: `AI đã viết giải thích cho ${got.filter(Boolean).length} câu — đọc lại và sửa trước khi lưu.` });
+  }
   const [tableRows, setTableRows] = useState("3");
   const [tableCols, setTableCols] = useState("3");
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
@@ -151,18 +192,26 @@ export function DraftEditor({
       <div
         role="toolbar"
         aria-label="Định dạng chữ"
+        onClickCapture={() => requestAnimationFrame(readFmt)}
         className="sticky -top-4 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--sheet-rule)] bg-[var(--sheet)] p-2 shadow-sm sm:-top-6"
       >
-        <button type="button" className={`${btn} font-bold`} onMouseDown={keepFocus} onClick={() => exec("bold")} title="In đậm (Ctrl+B)">
+        <button type="button" className={`${btn} font-bold${on(fmt?.b)}`} aria-pressed={fmt?.b ?? false} onMouseDown={keepFocus} onClick={() => exec("bold")} title="In đậm (Ctrl+B)">
           B Đậm
         </button>
-        <button type="button" className={`${btn} italic`} onMouseDown={keepFocus} onClick={() => exec("italic")} title="In nghiêng (Ctrl+I)">
+        <button type="button" className={`${btn} italic${on(fmt?.i)}`} aria-pressed={fmt?.i ?? false} onMouseDown={keepFocus} onClick={() => exec("italic")} title="In nghiêng (Ctrl+I)">
           I Nghiêng
         </button>
-        <button type="button" className={`${btn} underline`} onMouseDown={keepFocus} onClick={() => exec("underline")} title="Gạch chân (Ctrl+U)">
+        <button type="button" className={`${btn} underline${on(fmt?.u)}`} aria-pressed={fmt?.u ?? false} onMouseDown={keepFocus} onClick={() => exec("underline")} title="Gạch chân (Ctrl+U)">
           U Gạch chân
         </button>
-        <button type="button" className={btn} onMouseDown={keepFocus} onClick={openFurigana} aria-haspopup="dialog" title="Thêm, sửa hoặc bỏ cách đọc trên chữ đang bôi đen">
+        <button type="button" className={`${btn}${on(fmt?.furigana)}`} aria-pressed={fmt?.furigana ?? false} onMouseDown={keepFocus}
+          onClick={() => {
+            // Already on: a second click takes the furigana off.
+            const p = fmt?.furigana ? pickFurigana() : null;
+            if (p?.annotated) p.apply([{ text: p.base }]);
+            else openFurigana();
+          }}
+          aria-haspopup="dialog" title="Thêm, sửa hoặc bỏ cách đọc trên chữ đang bôi đen">
           <ruby>
             Furigana<rt className="text-[0.6em]">ふりがな</rt>
           </ruby>
@@ -176,7 +225,32 @@ export function DraftEditor({
               ["right", "⇥ Phải", "Căn phải"],
             ] as const
           ).map(([a, label, title]) => (
-            <button key={a} type="button" className={btn} onMouseDown={keepFocus} onClick={() => alignSelection(a)} title={`${title} dòng đang chọn`}>
+            <button key={a} type="button" className={`${btn}${on(fmt?.align === a)}`} aria-pressed={fmt ? fmt.align === a : false} onMouseDown={keepFocus} onClick={() => alignSelection(fmt?.align === a ? "left" : a)} title={`${title} dòng đang chọn`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label="Giải thích" className="flex flex-wrap items-center gap-1">
+          <span className="ml-1 text-xs text-[var(--muted-foreground)]">Giải thích</span>
+          <button type="button" className={btn} disabled={explaining} onClick={() => void explainAll()} title="AI phân tích từng phương án của mọi câu đã chọn đáp án đúng; bạn đọc và sửa rồi lưu">
+            {explaining ? "AI đang viết…" : "✨ AI viết giải thích cả khối"}
+          </button>
+          {explainNote && (
+            <span role={explainNote.ok ? "status" : "alert"} className={`basis-full text-xs ${explainNote.ok ? "text-[var(--ok)]" : "text-[var(--bad)]"}`}>
+              {explainNote.text}
+            </span>
+          )}
+        </div>
+        <div role="group" aria-label="Danh sách" className="flex items-center gap-1">
+          <span className="ml-1 text-xs text-[var(--muted-foreground)]">Danh sách</span>
+          {(
+            [
+              ["dot", "・ Chấm", "Đầu dòng bằng ・ cho các dòng đang chọn (bấm lại để bỏ)"],
+              ["dash", "- Gạch", "Đầu dòng bằng - cho các dòng đang chọn (bấm lại để bỏ)"],
+              ["num", "1. Số", "Đánh số 1. 2. 3. cho các dòng đang chọn (bấm lại để bỏ)"],
+            ] as const
+          ).map(([k, label, title]) => (
+            <button key={k} type="button" className={`${btn}${on(fmt?.list === k)}`} aria-pressed={fmt?.list === k} onMouseDown={keepFocus} onClick={() => listSelection(k)} title={title}>
               {label}
             </button>
           ))}
@@ -224,7 +298,7 @@ export function DraftEditor({
         <div role="group" aria-label="Cỡ chữ" className="flex flex-wrap items-center gap-1">
           <span className="ml-1 text-xs text-[var(--muted-foreground)]">Cỡ chữ</span>
           {TEXT_SIZES.map((s) => (
-            <button key={s.font} type="button" className={btn} onMouseDown={keepFocus} onClick={() => exec("fontSize", s.font)} title={`Đổi cỡ chữ đang bôi đen: ${s.label}`}>
+            <button key={s.font} type="button" className={`${btn}${on(fmt?.size === s.percent)}`} aria-pressed={fmt ? fmt.size === s.percent : false} onMouseDown={keepFocus} onClick={() => exec("fontSize", fmt?.size === s.percent && s.percent ? "3" : s.font)} title={`Đổi cỡ chữ đang bôi đen: ${s.label}`}>
               {s.label}
             </button>
           ))}
@@ -390,6 +464,25 @@ export function DraftEditor({
                   </li>
                 ))}
               </ul>
+              <div className="mt-3 border-t border-dashed border-[var(--sheet-rule)] pt-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor={`explain-${i}`} className="text-xs font-semibold text-[var(--muted-foreground)]">
+                    Giải thích (phân tích từng đáp án)
+                  </label>
+                  <button type="button" className={btn} disabled={explaining || q.answer === 0} onClick={() => void explainAll(i)} title={q.answer === 0 ? "Chọn đáp án đúng trước" : "AI phân tích từng phương án của câu này"}>
+                    {explaining ? "Đang viết…" : "✨ AI viết"}
+                  </button>
+                </div>
+                <textarea
+                  id={`explain-${i}`}
+                  value={q.explain ?? ""}
+                  onChange={(e) => patchQuestion(i, { explain: e.target.value })}
+                  rows={q.explain ? Math.min(10, (q.explain.match(/\n/g)?.length ?? 0) + 2) : 2}
+                  maxLength={2000}
+                  placeholder="Chưa có giải thích. Người học sẽ thấy phần này sau khi nộp bài."
+                  className="mt-1 w-full resize-y rounded-md border border-[var(--sheet-rule)] bg-transparent px-2 py-1.5 text-sm leading-6"
+                />
+              </div>
             </div>
           ))}
           {g.stim && (

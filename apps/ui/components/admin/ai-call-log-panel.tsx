@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 interface LogRow {
   _id: string;
-  purpose: "example" | "test" | "vocab" | "ocr" | "translate" | "grammar" | "pronounce" | "verify" | "eval" | "judge" | "exam-import";
+  purpose: "example" | "test" | "vocab" | "ocr" | "translate" | "grammar" | "pronounce" | "verify" | "eval" | "judge" | "exam-import" | "exam-explain" | "exam-suggest" | "shadowing-eval";
   serviceId: string;
   serviceLabel: string;
   provider: string;
@@ -182,6 +182,9 @@ export function AiCallLogPanel() {
           <option value="judge">Đánh giá (AI chấm)</option>
           <option value="ocr">Đọc từ vựng từ file PDF</option>
           <option value="exam-import">Đọc đề thi từ file PDF</option>
+          <option value="exam-explain">Giải thích đáp án đề thi</option>
+          <option value="exam-suggest">Gợi ý đáp án khối đề thi</option>
+          <option value="shadowing-eval">Đánh giá shadowing</option>
           <option value="translate">Dịch</option>
           <option value="grammar">Phân tích ngữ pháp</option>
         </select>
@@ -283,6 +286,9 @@ function RowGroup({
             {r.purpose === "test" ? " · kiểm tra" : ""}
             {r.purpose === "eval" ? " · đánh giá benchmark" : ""}
             {r.purpose === "judge" ? " · AI chấm benchmark" : ""}
+            {r.purpose === "exam-explain" ? " · gợi ý giải thích đáp án" : ""}
+            {r.purpose === "exam-suggest" ? " · gợi ý đáp án khối" : ""}
+            {r.purpose === "shadowing-eval" ? " · đánh giá shadowing" : ""}
             {r.purpose === "vocab" ? "tạo ví dụ cho từ vựng" : ""}
           </div>
         </td>

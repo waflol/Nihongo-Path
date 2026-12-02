@@ -22,6 +22,7 @@ interface Job {
   blocksOk: number;
   blocksError: number;
   error?: string;
+  explainRun?: { status: "running" | "done" | "error"; total: number; done: number; written: number; failed: number };
   createdAt?: string;
   finishedAt?: string;
 }
@@ -58,7 +59,7 @@ export function ExamImportLogPanel({ jobId }: { jobId: string }) {
     setError(false);
     setJob(found);
     setLog(body.log ?? []);
-    if (found.status === "running") timer.current = setTimeout(() => void pollRef.current(), 2000);
+    if (found.status === "running" || found.explainRun?.status === "running") timer.current = setTimeout(() => void pollRef.current(), 2000);
   }, [jobId]);
 
   useEffect(() => {
@@ -126,6 +127,13 @@ export function ExamImportLogPanel({ jobId }: { jobId: string }) {
       <Link href={`/admin/exams/import/${jobId}/drafts`} className="ml-4 text-xs font-medium text-[var(--primary)] hover:underline">
         Duyệt bản nháp →
       </Link>
+      {job?.explainRun && (
+        <p role="status" className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--background-1)] px-4 py-2.5 text-sm text-[var(--foreground)]">
+          <strong>{job.explainRun.status === "running" ? "AI đang viết giải thích" : job.explainRun.status === "done" ? "AI đã viết giải thích" : "Giải thích dừng giữa chừng"}</strong>
+          {" · "}
+          {job.explainRun.done}/{job.explainRun.total} khối · {job.explainRun.written} câu{job.explainRun.failed ? ` · ${job.explainRun.failed} lỗi` : ""}
+        </p>
+      )}
       <div className="mt-3 flex items-center gap-3">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] text-2xl font-semibold text-[var(--primary)]" aria-hidden="true">
           試

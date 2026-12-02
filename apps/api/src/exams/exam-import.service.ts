@@ -55,6 +55,7 @@ import { isDrillBook } from "./import/drill.js";
 import { examKeyOf, practiceKeyOf, practiceUnitNos } from "./assemble.js";
 import { ExamSyncService, type ExamTarget, type SyncedExam } from "./exam-sync.service.js";
 import { type ExamKind } from "./schemas/exam.schema.js";
+import { explainPrompt, readExplanations, type ExplainQuestion } from "./import/explain.js";
 import { readSuggestions, suggestPrompt, type AnswerSuggestion } from "./import/suggest.js";
 import { answerTemplate, headingOf, matchAnswerFile, mergeAnswers, parseAnswerFile, type AnswerFileDraft } from "./import/answer-file.js";
 import { parseAiJson, structurePrompt, type DraftAudio, type ParsedBlock, validateParsed } from "./import/structure.js";
@@ -198,6 +199,8 @@ export class ExamImportService implements OnApplicationBootstrap {
   private retryDelaysMs = AI_RETRY_DELAYS_MS;
   /** Jobs whose last block got no answer after every wait: the next blocks try once, without waiting again. */
   private readonly aiDown = new Set<string>();
+  /** Jobs whose explanation run is going in this process (a restart ends it, so the stored status alone cannot be trusted). */
+  private readonly explaining = new Set<string>();
   /** A job's structuring work is in-flight in this process (not yet persisted). */
   private readonly running = new Set<string>();
 
@@ -1072,6 +1075,7 @@ export class ExamImportService implements OnApplicationBootstrap {
           ...(q.audio?.assetId ? { audio: q.audio } : {}),
           ...(q.image ? { image: q.image } : {}),
           printedNo,
+          explain: q.explain ?? "",
           points: 1,
           rights,
           sourceRef,
@@ -1145,9 +1149,10 @@ export class ExamImportService implements OnApplicationBootstrap {
   async updateDraft(caller: AuthUser, draftId: string, body: unknown): Promise<Record<string, unknown>> {
     const doc = await this.drafts.findById(draftId).exec();
     if (!doc) throw new NotFoundException("Import draft not found");
-    if (doc.status !== "needs_review" && doc.status !== "error") {
-      throw new BadRequestException("Chỉ sửa được khối chưa xuất bản / chưa loại");
+    if (doc.status !== "needs_review" && doc.status !== "error" && doc.status !== "published") {
+      throw new BadRequestException("Chỉ sửa được khối chưa loại");
     }
+    const wasPublished = doc.status === "published";
     const b = (body ?? {}) as { instruction?: unknown; stimuli?: unknown; questions?: unknown; answers?: unknown };
     const text = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").slice(0, max) : "");
     const kinds = ["passage", "cloze", "notice", "pair", "listening"];
@@ -1195,6 +1200,8 @@ export class ExamImportService implements OnApplicationBootstrap {
         q.groupOrder = (order.get(key) ?? 0) + 1;
         order.set(key, q.groupOrder);
       }
+      const explain = text(o.explain, 2000).trim();
+      if (explain) q.explain = explain;
       const was = earlier(prompt, questions.length);
       if (was?.audio) q.audio = was.audio;
       if (was?.image) q.image = was.image;
@@ -1212,6 +1219,14 @@ export class ExamImportService implements OnApplicationBootstrap {
     doc.markModified("parsed");
     doc.parsedBy = "manual";
     doc.issues = [];
+    if (wasPublished) {
+      // A published block keeps its place: the edit is written through to its exam.
+      const job = await this.publishableJob(doc.jobId);
+      const target = doc.examKey ? publishedTargetOf(doc.examKey, doc, job.setName) : await this.targetOf(job, doc);
+      await this.writeDraft(caller, doc, job, target);
+      await this.examSync.sync(target, caller.sub);
+      return doc.toObject() as unknown as Record<string, unknown>;
+    }
     doc.status = "needs_review";
     await doc.save();
     return doc.toObject() as unknown as Record<string, unknown>;
@@ -1389,7 +1404,7 @@ export class ExamImportService implements OnApplicationBootstrap {
     });
     const r = await this.ai.completeAny(
       prompt,
-      { temperature: 0, purpose: "exam-import", task: "grammar", words: [`Gợi ý đáp án khối ${(doc.blockIndex ?? 0) + 1}`] },
+      { temperature: 0, purpose: "exam-suggest", task: "exam-suggest", words: [`Gợi ý đáp án khối ${(doc.blockIndex ?? 0) + 1}`] },
       (text) => readSuggestions(text, questions),
     );
     if (!r.answered) {
@@ -1398,6 +1413,140 @@ export class ExamImportService implements OnApplicationBootstrap {
     const suggestions = r.value ?? [];
     if (!suggestions.some((s) => s.answer > 0)) throw new UnprocessableEntityException("AI không đưa ra được đáp án nào cho khối này");
     return { suggestions };
+  }
+
+  /**
+   * The AI analyses every option of the questions the editor holds (with their picked answers),
+   * for the admin to read, correct and save — nothing is stored here. `explanations[i]` per
+   * posted question, "" where there is no answer to explain.
+   */
+  async explainQuestions(caller: AuthUser, draftId: string, body: unknown): Promise<{ explanations: string[]; written?: number }> {
+    const doc = await this.drafts.findById(draftId).select("status level mondai instruction blockIndex").lean().exec();
+    if (!doc) throw new NotFoundException("Import draft not found");
+    if (doc.status === "discarded") throw new BadRequestException("Khối này đã bỏ");
+    if ((body as { fromDraft?: unknown } | null)?.fromDraft === true) return this.explainStored(draftId, body as { answers?: unknown; overwrite?: unknown });
+    const b = (body ?? {}) as { instruction?: unknown; stimuli?: unknown; questions?: unknown };
+    const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+    const questions: ExplainQuestion[] = (Array.isArray(b.questions) ? b.questions.slice(0, 60) : []).map((raw) => {
+      const o = (raw ?? {}) as Record<string, unknown>;
+      const options = (Array.isArray(o.options) ? o.options.slice(0, 6) : []).map((x) => str(x, 600));
+      const a = Number(o.answer);
+      return {
+        prompt: str(o.prompt, 3000),
+        options,
+        answer: Number.isInteger(a) && a >= 1 && a <= options.length ? a : 0,
+        stimulusKey: str(o.stimulusKey, 40) || undefined,
+      };
+    });
+    if (questions.length === 0) throw new BadRequestException("Khối chưa có câu hỏi");
+    if (!questions.some((q) => q.answer > 0)) throw new BadRequestException("Chọn đáp án đúng cho ít nhất một câu rồi mới nhờ AI giải thích");
+    const stimuli = (Array.isArray(b.stimuli) ? b.stimuli.slice(0, 20) : []).map((raw) => {
+      const o = (raw ?? {}) as Record<string, unknown>;
+      return { key: str(o.key, 40), title: str(o.title, 400), body: str(o.body, 20000), bodyB: str(o.bodyB, 20000), notes: str(o.notes, 4000) };
+    });
+    const prompt = explainPrompt({ level: doc.level, mondai: doc.mondai, instruction: str(b.instruction, 2000) || doc.instruction || "", stimuli, questions });
+    const r = await this.ai.completeAny(
+      prompt,
+      { temperature: 0.2, purpose: "exam-explain", task: "exam-explain", words: [`Giải thích khối ${(doc.blockIndex ?? 0) + 1}`] },
+      (text) => readExplanations(text, questions),
+    );
+    if (!r.answered) {
+      throw new ServiceUnavailableException(`Chưa có dịch vụ AI nào trả lời${r.error ? ` (${r.error.slice(0, 160)})` : ""} — thử lại sau`);
+    }
+    const explanations = r.value ?? [];
+    if (!explanations.some(Boolean)) throw new UnprocessableEntityException("AI không viết được giải thích nào cho khối này");
+    return { explanations };
+  }
+
+  /**
+   * Start the AI run that writes explanations for the whole paper, in the background: the admin
+   * can leave the page; progress and a line per block go to the job's log. Questions that already
+   * have an explanation are kept unless `overwrite`.
+   */
+  async startExplainRun(caller: AuthUser, jobId: string, body: { overwrite?: unknown } = {}): Promise<{ started: boolean; total: number }> {
+    const job = await this.jobs.findOne({ _id: jobId, user: caller.sub }).exec();
+    if (!job) throw new NotFoundException("Import job not found");
+    if (this.explaining.has(jobId)) throw new BadRequestException("AI đang viết giải thích cho đề này — xem tiến độ ở trang log");
+    const overwrite = body?.overwrite === true;
+    const drafts = await this.drafts
+      .find({ jobId, status: { $in: ["needs_review", "published"] } })
+      .select("_id blockIndex sitting")
+      .sort({ blockIndex: 1 })
+      .lean()
+      .exec();
+    if (drafts.length === 0) throw new BadRequestException("Đề này chưa có khối nào để giải thích");
+    this.explaining.add(jobId);
+    await this.jobs.updateOne({ _id: jobId }, { $set: { explainRun: { status: "running", total: drafts.length, done: 0, written: 0, failed: 0, startedAt: new Date() } } }).exec();
+    await this.log(jobId, "info", `Bắt đầu nhờ AI viết giải thích: ${drafts.length} khối${overwrite ? " (viết lại cả câu đã có)" : ""}`);
+    void this.runExplain(caller, jobId, drafts.map((d) => ({ id: String(d._id), no: d.blockIndex + 1 })), overwrite);
+    return { started: true, total: drafts.length };
+  }
+
+  private async runExplain(caller: AuthUser, jobId: string, blocks: { id: string; no: number }[], overwrite: boolean): Promise<void> {
+    let written = 0;
+    let failed = 0;
+    try {
+      for (const [n, b] of blocks.entries()) {
+        try {
+          const r = await this.explainStored(b.id, { overwrite });
+          written += r.written;
+          await this.log(jobId, r.written > 0 ? "info" : "info", r.written > 0 ? `Khối ${b.no}: đã viết giải thích cho ${r.written} câu` : `Khối ${b.no}: bỏ qua (chưa có đáp án hoặc đã có giải thích)`);
+        } catch (err) {
+          failed += 1;
+          await this.log(jobId, "warn", `Khối ${b.no}: không viết được — ${(err as Error).message}`);
+        }
+        await this.jobs.updateOne({ _id: jobId }, { $set: { "explainRun.done": n + 1, "explainRun.written": written, "explainRun.failed": failed } }).exec();
+      }
+      await this.jobs.updateOne({ _id: jobId }, { $set: { "explainRun.status": "done", "explainRun.finishedAt": new Date() } }).exec();
+      await this.log(jobId, failed > 0 ? "warn" : "info", `Xong giải thích: ${written} câu, ${failed} khối lỗi`);
+    } catch (err) {
+      await this.jobs.updateOne({ _id: jobId }, { $set: { "explainRun.status": "error", "explainRun.finishedAt": new Date() } }).exec();
+      await this.log(jobId, "error", `Dừng giữa chừng: ${(err as Error).message}`);
+    } finally {
+      this.explaining.delete(jobId);
+    }
+  }
+
+  /**
+   * The whole block at once, saved on the draft (and on its published questions): every question
+   * with a known answer and no explanation yet gets the AI's analysis of each option — `overwrite`
+   * rewrites the ones already there. Used by the "whole paper" run; the admin edits afterwards.
+   */
+  private async explainStored(draftId: string, body: { answers?: unknown; overwrite?: unknown }): Promise<{ explanations: string[]; written: number }> {
+    const doc = await this.drafts.findById(draftId).exec();
+    if (!doc?.parsed || doc.parsed.questions.length === 0) throw new BadRequestException("Khối chưa có câu hỏi");
+    const picked = Array.isArray(body.answers) ? body.answers : doc.answers;
+    const overwrite = body.overwrite === true;
+    const questions: ExplainQuestion[] = doc.parsed.questions.map((q) => {
+      const a = Number(picked[q.no - 1]);
+      const known = Number.isInteger(a) && a >= 1 && a <= q.options.length;
+      return { prompt: q.prompt, options: q.options, answer: known && (overwrite || !q.explain?.trim()) ? a : 0, stimulusKey: q.stimulusKey };
+    });
+    if (!questions.some((q) => q.answer > 0)) return { explanations: questions.map(() => ""), written: 0 };
+    const r = await this.ai.completeAny(
+      explainPrompt({ level: doc.level, mondai: doc.mondai, instruction: doc.instruction ?? "", stimuli: doc.parsed.stimuli ?? [], questions }),
+      { temperature: 0.2, purpose: "exam-explain", task: "exam-explain", words: [`Giải thích khối ${(doc.blockIndex ?? 0) + 1}`] },
+      (text) => readExplanations(text, questions),
+    );
+    if (!r.answered) {
+      throw new ServiceUnavailableException(`Chưa có dịch vụ AI nào trả lời${r.error ? ` (${r.error.slice(0, 160)})` : ""} — thử lại sau`);
+    }
+    const explanations = r.value ?? [];
+    let written = 0;
+    doc.parsed.questions.forEach((q, i) => {
+      if (!explanations[i]) return;
+      q.explain = explanations[i];
+      written += 1;
+    });
+    if (written === 0) throw new UnprocessableEntityException("AI không viết được giải thích nào cho khối này");
+    doc.markModified("parsed");
+    await doc.save();
+    if (doc.status === "published") {
+      for (const [i, q] of doc.parsed.questions.entries()) {
+        if (explanations[i]) await this.bank.updateOne({ dedupeKey: `imp:${draftId}:${q.no}` }, { $set: { explain: q.explain } }).exec();
+      }
+    }
+    return { explanations, written };
   }
 
   /** The job's drafts as the answer file sees them (blocks, 問題 numbers, printed question numbers). */
