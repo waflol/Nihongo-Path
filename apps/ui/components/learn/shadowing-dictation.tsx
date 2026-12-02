@@ -11,6 +11,7 @@ import { checkDictation, type DictationResult, type Mark } from "@/lib/dictation
 import { speakJapaneseOnce } from "@/lib/japanese-speech";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25];
+const TURN_SIZES = [1, 2, 3];
 /** Stop this long before the sentence's end. */
 const EARLY_MS = 40;
 
@@ -30,6 +31,17 @@ function load(key: string, count: number): Saved {
 /** A piece the learner has to write (Latin words too — the splitter calls them symbols). */
 const isWord = (c: SubtitleChunk) => /[\p{L}\p{N}]/u.test(c.text);
 
+/** Instant client-side chunking while `/chunks` is loading on slow networks. */
+function fallbackChunks(text: string): SubtitleChunk[] {
+  return text
+    .split(/([、。！？!?,.\s「」『』（）()・…]+)/)
+    .filter(Boolean)
+    .map((part) => ({
+      text: part,
+      kind: /[\p{L}\p{N}]/u.test(part) ? "word" : "symbol",
+    }));
+}
+
 const roundButton = "flex size-10 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 disabled:opacity-30";
 const softButton =
   "rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition hover:border-[var(--primary)] disabled:opacity-40";
@@ -48,14 +60,17 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
   const [idx, setIdx] = useState(0);
   const [done, setDone] = useState<number[]>([]);
   const [typed, setTyped] = useState("");
+  const [slotValues, setSlotValues] = useState<string[]>([]);
   const [result, setResult] = useState<DictationResult | null>(null);
   const [revealed, setRevealed] = useState(0);
   const [answer, setAnswer] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [turnSize, setTurnSize] = useState(1);
   const [playing, setPlaying] = useState(false);
 
   const mediaRef = useRef<MediaLike | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const slotRefs = useRef<(HTMLInputElement | null)[]>([]);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -77,15 +92,20 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
     }
   };
 
-  const seg = segs[idx];
+  const from = idx;
+  const to = Math.min(last, idx + turnSize - 1);
+  const turnSegs = segs.slice(from, to + 1);
+  const targetText = turnSegs.map((s) => s.text).join("");
+  const targetTranslation = turnSegs.map((s) => s.translation).filter(Boolean).join(" ");
 
-  /** Play sentence `i` from its start; it stops by itself at its end. */
+  /** Play sentence(s) starting at `i` from its start; it stops by itself at the turn's end. */
   const play = useCallback(
-    (i: number, rate: number) => {
+    (i: number, rate: number, size = turnSize) => {
       const s = segs[i];
       if (!s) return;
       if (!timed) {
-        setPlaying(speakJapaneseOnce(s.text, 0.9 * rate, () => setPlaying(false)));
+        const text = segs.slice(i, Math.min(last, i + size - 1) + 1).map((x) => x.text).join(" ");
+        setPlaying(speakJapaneseOnce(text, 0.9 * rate, () => setPlaying(false)));
         return;
       }
       const media = mediaRef.current;
@@ -94,7 +114,7 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
       media.currentTime = (s.startMs ?? 0) / 1000;
       void media.play().catch(() => setPlaying(false));
     },
-    [segs, timed],
+    [segs, timed, turnSize, last],
   );
 
   useEffect(() => {
@@ -102,13 +122,13 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
     let raf = 0;
     const tick = () => {
       const media = mediaRef.current;
-      const end = segs[idx]?.endMs ?? 0;
+      const end = segs[to]?.endMs ?? 0;
       if (media && !media.paused && !media.seeking && media.currentTime * 1000 >= end - EARLY_MS) media.pause();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [timed, playing, segs, idx]);
+  }, [timed, playing, segs, to]);
 
   useEffect(
     () => () => {
@@ -121,26 +141,57 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
     const next = Math.max(0, Math.min(last, to));
     setIdx(next);
     setTyped("");
+    setSlotValues([]);
     setResult(null);
     setRevealed(0);
     setAnswer(false);
     store({ idx: next });
     play(next, speed);
-    inputRef.current?.focus();
+    setTimeout(() => (slotRefs.current.find(Boolean) ?? inputRef.current)?.focus(), 0);
   };
 
-  const lineChunks = chunks?.[idx] && chunks[idx].map((c) => c.text).join("") === seg?.text ? chunks[idx] : undefined;
-  /** The whole sentence in kana, from the lesson or from its words. */
-  const reading = seg?.reading || lineChunks?.map((c) => c.reading ?? c.text).join("");
+  const serverChunks =
+    chunks &&
+    turnSegs.length > 0 &&
+    turnSegs.every((s, k) => chunks[from + k] && chunks[from + k].map((c) => c.text).join("") === s.text)
+      ? turnSegs.flatMap((_, k) => chunks[from + k])
+      : undefined;
+  const lineChunks = serverChunks ?? (targetText ? fallbackChunks(targetText) : undefined);
+  /** The whole turn in kana, from the lesson or from its words. */
+  const reading =
+    (turnSegs.every((s) => s.reading) ? turnSegs.map((s) => s.reading).join(" ") : undefined) ||
+    lineChunks?.map((c) => c.reading ?? c.text).join("");
+
+  const assembledTyped = lineChunks
+    ? (() => {
+        let wordIdx = 0;
+        return lineChunks
+          .map((c) => {
+            if (!isWord(c)) return c.text;
+            const w = wordIdx++;
+            return w < revealed ? c.text : (slotValues[w] ?? "");
+          })
+          .join("");
+      })()
+    : typed;
 
   const check = () => {
-    if (!seg || !typed.trim()) return;
-    const r = checkDictation(typed, seg.text, reading);
+    if (!targetText || !assembledTyped.trim()) return;
+    const r = checkDictation(assembledTyped, targetText, reading);
     setResult(r);
-    if (r.correct && !done.includes(idx)) {
-      const next = [...done, idx];
-      setDone(next);
-      store({ done: next });
+    if (r.correct) {
+      const next = [...done];
+      let changed = false;
+      for (let i = from; i <= to; i++) {
+        if (!next.includes(i)) {
+          next.push(i);
+          changed = true;
+        }
+      }
+      if (changed) {
+        setDone(next);
+        store({ done: next });
+      }
     }
   };
 
@@ -149,7 +200,7 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
     const onKey = (ev: KeyboardEvent) => {
       if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.key.length !== 1 || ev.key === " ") return;
       if ((ev.target as HTMLElement | null)?.closest?.("button, a, input, textarea, select, [contenteditable='true']")) return;
-      inputRef.current?.focus();
+      (slotRefs.current.find(Boolean) ?? inputRef.current)?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -167,7 +218,7 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
     return () => window.removeEventListener("keydown", onKey);
   }, [play, idx, speed]);
 
-  if (!seg) return <p className="py-20 text-center text-sm text-[var(--muted-foreground)]">Bài này chưa có câu nào.</p>;
+  if (turnSegs.length === 0) return <p className="py-20 text-center text-sm text-[var(--muted-foreground)]">Bài này chưa có câu nào.</p>;
 
   const words = lineChunks?.filter(isWord).length ?? 0;
   const solved = !!result?.correct;
@@ -177,7 +228,7 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
       <ShadowingHeader lesson={lesson} tabs={tabs} />
 
       <div className="mt-3 flex items-center gap-3 text-xs tabular-nums text-[var(--muted-foreground)]">
-        <span>Câu {idx + 1}/{segs.length}</span>
+        <span>{from === to ? `Câu ${from + 1}` : `Câu ${from + 1}–${to + 1}`}/{segs.length}</span>
         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--border)]">
           <span className="block h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(done.length / segs.length) * 100}%` }} />
         </span>
@@ -196,7 +247,7 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
           onEnded={() => setPlaying(false)}
         />
         <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-3">
-          <button type="button" className={roundButton} aria-label="Câu trước" disabled={idx === 0} onClick={() => go(idx - 1)}>
+          <button type="button" className={roundButton} aria-label="Câu trước" disabled={idx === 0} onClick={() => go(idx - turnSize)}>
             <ShadowIcon name="prev" />
           </button>
           <button
@@ -205,9 +256,9 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
             className="flex h-12 items-center gap-2 rounded-full bg-[var(--primary)] px-6 text-sm font-semibold text-[var(--primary-foreground)] shadow-lg transition hover:scale-105"
           >
             <ShadowIcon name={playing ? "headphones" : "play"} className="size-4" />
-            {playing ? "Đang phát…" : "Nghe câu này"}
+            {playing ? "Đang phát…" : turnSize === 1 ? "Nghe câu này" : `Nghe ${turnSegs.length} câu`}
           </button>
-          <button type="button" className={roundButton} aria-label="Câu sau" disabled={idx === last} onClick={() => go(idx + 1)}>
+          <button type="button" className={roundButton} aria-label="Câu sau" disabled={to >= last} onClick={() => go(to + 1)}>
             <ShadowIcon name="next" />
           </button>
           <button
@@ -218,6 +269,28 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
           >
             {speed}×
           </button>
+          <div role="group" aria-label="Số câu mỗi lượt" className="flex items-center gap-0.5 rounded-full border border-white/20 p-0.5 text-xs">
+            {TURN_SIZES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={turnSize === n}
+                onClick={() => {
+                  setTurnSize(n);
+                  setTyped("");
+                  setSlotValues([]);
+                  setResult(null);
+                  setRevealed(0);
+                  setAnswer(false);
+                }}
+                className={`rounded-full px-2.5 py-1 font-medium transition ${
+                  turnSize === n ? "bg-white text-slate-900" : "text-slate-300 hover:bg-white/10"
+                }`}
+              >
+                {n} câu
+              </button>
+            ))}
+          </div>
         </div>
         {timed && lesson.source.kind === "youtube" && (
           <p className="pb-2 text-center text-[11px] text-slate-500">Video có chữ in sẵn? Ẩn hình để chỉ nghe tiếng.</p>
@@ -227,54 +300,76 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
       <div
         onClick={(e) => {
           // The blanks look like places to type: a click anywhere on the card goes to the box.
-          if (!(e.target as HTMLElement).closest("button, textarea, a")) inputRef.current?.focus();
+          if (!(e.target as HTMLElement).closest("button, input, textarea, a")) {
+            (slotRefs.current.find(Boolean) ?? inputRef.current)?.focus();
+          }
         }}
         className={`mt-4 cursor-text rounded-3xl border-2 bg-[var(--background-1)] p-4 transition ${
           solved ? "border-emerald-500" : result ? "border-amber-500" : "border-[var(--border)] focus-within:border-[var(--primary)]"
         }`}
       >
-        {/* Blanks: one box per word, its width the number of characters. */}
-        {lineChunks && !answer && !solved && <Blanks chunks={lineChunks} revealed={revealed} />}
-
-        <textarea
-          ref={inputRef}
-          lang="ja"
-          rows={2}
-          autoFocus
-          value={typed}
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="Bấm vào đây và gõ câu bạn nghe được (kanji hoặc kana)…"
-          aria-label="Câu bạn nghe được"
-          onChange={(e) => {
-            setTyped(e.target.value);
-            setResult(null);
-          }}
-          onKeyDown={(e) => {
-            // Enter while the Japanese input method is composing only confirms the conversion.
-            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
-            e.preventDefault();
-            if (solved) go(idx + 1);
-            else check();
-          }}
-          className="mt-3 block min-h-24 w-full resize-y rounded-2xl border-2 border-[var(--border)] bg-[var(--layer-hover)] px-4 py-3 text-xl font-semibold leading-relaxed text-[var(--foreground)] outline-none transition placeholder:text-sm placeholder:font-normal placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)]"
-        />
+        {/* Blanks: inline editable inputs per word, or fallback textarea when chunks unavailable. */}
+        {lineChunks ? (
+          <Blanks
+            chunks={lineChunks}
+            revealed={revealed}
+            showAll={answer || solved}
+            solved={solved}
+            checked={result !== null}
+            values={slotValues}
+            slotRefs={slotRefs}
+            onChange={(wordIdx, val) => {
+              setSlotValues((prev) => {
+                const next = [...prev];
+                next[wordIdx] = val;
+                return next;
+              });
+              setResult(null);
+            }}
+            onCheck={check}
+            onNext={() => go(to + 1)}
+          />
+        ) : (
+          <textarea
+            ref={inputRef}
+            lang="ja"
+            rows={2}
+            autoFocus
+            value={typed}
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Bấm vào đây và gõ câu bạn nghe được (kanji hoặc kana)…"
+            aria-label="Câu bạn nghe được"
+            onChange={(e) => {
+              setTyped(e.target.value);
+              setResult(null);
+            }}
+            onKeyDown={(e) => {
+              // Enter while the Japanese input method is composing only confirms the conversion.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+              e.preventDefault();
+              if (solved) go(to + 1);
+              else check();
+            }}
+            className="mt-3 block min-h-24 w-full resize-y rounded-2xl border-2 border-[var(--border)] bg-[var(--layer-hover)] px-4 py-3 text-xl font-semibold leading-relaxed text-[var(--foreground)] outline-none transition placeholder:text-sm placeholder:font-normal placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)]"
+          />
+        )}
 
         {result && (
           <div role="status" className="mt-3 space-y-2 border-t border-[var(--border)] pt-3 text-center">
             <p className={`text-sm font-bold ${solved ? "text-emerald-500" : "text-amber-500"}`}>
               {solved ? "✓ Chính xác!" : `Đúng ${result.score}% — ${result.typed.some((m) => m.ok === false) ? "nghe lại và sửa chỗ đỏ" : "còn thiếu chữ, nghe lại nhé"}`}
             </p>
-            {!solved && <Marked marks={result.typed} />}
+            {!solved && !lineChunks && <Marked marks={result.typed} />}
           </div>
         )}
 
         {(answer || solved) && (
           <div className="mt-3 space-y-1 border-t border-[var(--border)] pt-3 text-center">
-            {result && !solved ? <Marked marks={result.target} /> : <p lang="ja" className="text-lg font-semibold text-[var(--foreground)]">{seg.text}</p>}
-            {reading && reading !== seg.text && <p lang="ja" className="text-xs text-[var(--muted-foreground)]">{reading}</p>}
-            {seg.translation && <p className="text-sm text-[var(--muted-foreground)]">{seg.translation}</p>}
+            {result && !solved ? <Marked marks={result.target} /> : !lineChunks && <p lang="ja" className="text-lg font-semibold text-[var(--foreground)]">{targetText}</p>}
+            {reading && reading !== targetText && <p lang="ja" className="text-xs text-[var(--muted-foreground)]">{reading}</p>}
+            {targetTranslation && <p className="text-sm text-[var(--muted-foreground)]">{targetTranslation}</p>}
           </div>
         )}
 
@@ -291,14 +386,14 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
             </>
           )}
           {solved ? (
-            <button type="button" className="rounded-full bg-emerald-600 px-6 py-2 text-sm font-semibold text-white disabled:opacity-40" disabled={idx === last} onClick={() => go(idx + 1)}>
+            <button type="button" className="rounded-full bg-emerald-600 px-6 py-2 text-sm font-semibold text-white disabled:opacity-40" disabled={to >= last} onClick={() => go(to + 1)}>
               Câu tiếp (Enter) →
             </button>
           ) : (
             <button
               type="button"
               className="rounded-full bg-[var(--primary)] px-6 py-2 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-40"
-              disabled={!typed.trim()}
+              disabled={!assembledTyped.trim()}
               onClick={check}
             >
               Kiểm tra (Enter)
@@ -311,18 +406,91 @@ export function ShadowingDictation({ lesson, tabs }: { lesson: LearnerLesson & {
   );
 }
 
-function Blanks({ chunks, revealed }: { chunks: SubtitleChunk[]; revealed: number }) {
+function Blanks({
+  chunks,
+  revealed,
+  showAll = false,
+  solved = false,
+  checked = false,
+  values,
+  slotRefs,
+  onChange,
+  onCheck,
+  onNext,
+}: {
+  chunks: SubtitleChunk[];
+  revealed: number;
+  showAll?: boolean;
+  solved?: boolean;
+  checked?: boolean;
+  values: string[];
+  slotRefs: React.MutableRefObject<(HTMLInputElement | null)[]>;
+  onChange: (wordIdx: number, val: string) => void;
+  onCheck: () => void;
+  onNext: () => void;
+}) {
   // How many words come before each piece, so the first `revealed` words open.
   const order = chunks.map((_, i) => chunks.slice(0, i).filter(isWord).length);
   return (
-    <p lang="ja" aria-label="Khung câu" className="flex flex-wrap items-end justify-center gap-1.5">
+    <p lang="ja" aria-label="Khung câu" className="flex flex-wrap items-end justify-center gap-1.5 py-2">
       {chunks.map((c, i) => {
         if (!isWord(c)) return <span key={i} className="text-[var(--muted-foreground)]">{c.text}</span>;
-        const open = order[i] < revealed;
-        return open ? (
-          <span key={i} className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-base font-semibold text-emerald-500">{c.text}</span>
-        ) : (
-          <span key={i} aria-hidden="true" className="h-7 rounded-lg border-b-2 border-[var(--muted-foreground)] bg-[var(--layer-hover)]" style={{ width: `${Array.from(c.text).length + 0.6}em` }} />
+        const wordIdx = order[i];
+        const open = showAll || wordIdx < revealed;
+        if (open) {
+          return (
+            <span
+              key={i}
+              className={`rounded-lg border-b-2 px-2 py-0.5 text-lg font-semibold ${
+                solved || wordIdx < revealed
+                  ? "border-emerald-500 bg-emerald-500/15 text-emerald-500"
+                  : "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--foreground)]"
+              }`}
+            >
+              {c.text}
+            </span>
+          );
+        }
+        const val = values[wordIdx] ?? "";
+        const widthCh = Math.max(Array.from(c.text).length, Array.from(val).length) + 1.2;
+        const slotTone = !checked
+          ? "border-[var(--muted-foreground)] bg-[var(--layer-hover)] text-[var(--foreground)] focus:border-[var(--primary)] focus:bg-[var(--background)]"
+          : val.trim() && checkDictation(val, c.text, c.reading).correct
+            ? "border-emerald-500 bg-emerald-500/10 text-emerald-500"
+            : "border-red-500 bg-red-500/10 text-red-500";
+        return (
+          <input
+            key={i}
+            ref={(el) => {
+              slotRefs.current[wordIdx] = el;
+            }}
+            type="text"
+            lang="ja"
+            value={val}
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-label={`Từ thứ ${wordIdx + 1}`}
+            onChange={(e) => onChange(wordIdx, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (solved) onNext();
+                else onCheck();
+              } else if (e.key === "Backspace" && !val && wordIdx > 0) {
+                for (let prev = wordIdx - 1; prev >= 0; prev--) {
+                  if (slotRefs.current[prev]) {
+                    e.preventDefault();
+                    slotRefs.current[prev]?.focus();
+                    break;
+                  }
+                }
+              }
+            }}
+            style={{ width: `${widthCh}em` }}
+            className={`h-8 rounded-lg border-b-2 px-1.5 text-center text-lg font-semibold outline-none transition ${slotTone}`}
+          />
         );
       })}
     </p>

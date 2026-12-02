@@ -633,6 +633,25 @@ export function ShadowingPracticeMode({
                   Bản dịch
                 </button>
               </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  title="Phím tắt (?)"
+                  className={chip(showKeys)}
+                  aria-pressed={showKeys}
+                  onClick={() => setShowKeys((v) => !v)}
+                >
+                  Phím tắt
+                </button>
+                <button
+                  type="button"
+                  className={chip(showGuide)}
+                  aria-pressed={showGuide}
+                  onClick={() => setShowGuide((v) => !v)}
+                >
+                  ? Hướng dẫn
+                </button>
+              </div>
             </div>
 
             {phaseBanner && (
@@ -780,12 +799,6 @@ export function ShadowingPracticeMode({
                 ))}
               </div>
             </div>
-            <button type="button" className={chip(showKeys)} aria-pressed={showKeys} onClick={() => setShowKeys((v) => !v)}>
-              Phím tắt (?)
-            </button>
-            <button type="button" className={chip(showGuide)} aria-pressed={showGuide} onClick={() => setShowGuide((v) => !v)}>
-              ? Hướng dẫn
-            </button>
           </div>
           {showGuide && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" onClick={() => setShowGuide(false)}>
@@ -823,14 +836,34 @@ export function ShadowingPracticeMode({
             </div>
           )}
           {showKeys && (
-            <dl className="mx-auto grid w-fit grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4 text-xs">
-              {SHORTCUTS.map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt><kbd className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[11px]">{k}</kbd></dt>
-                  <dd className="text-[var(--muted-foreground)]">{v}</dd>
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" onClick={() => setShowKeys(false)}>
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Bảng phím tắt"
+                className="w-full max-w-sm space-y-3 rounded-3xl border border-[var(--border)] bg-[var(--background-1)] p-5 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[var(--foreground)]">Phím tắt</h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowKeys(false)}
+                    className="rounded-full border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)]"
+                  >
+                    Đóng
+                  </button>
                 </div>
-              ))}
-            </dl>
+                <dl className="space-y-2 text-xs">
+                  {SHORTCUTS.map(([k, v]) => (
+                    <div key={k} className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+                      <dd className="text-[var(--muted-foreground)]">{v}</dd>
+                      <dt><kbd className="rounded border border-[var(--border)] bg-[var(--background-1)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--foreground)]">{k}</kbd></dt>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
           )}
         </div>
       </div>
