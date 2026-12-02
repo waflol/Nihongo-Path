@@ -61,7 +61,7 @@ export const SECTION_COLORS: Record<string, string> = {
 };
 const sectionColor = (key: string) => SECTION_COLORS[key] ?? "var(--primary)";
 
-const CHOOSE ="1・2・3・4から一つ選びなさい。";
+const CHOOSE = "1・2・3・4から一つ選びなさい。";
 const READ_AND_ANSWER = `次の文章を読んで、後の問いに答えなさい。答えは、${CHOOSE.replace("から一つ選びなさい。", "から最もよいものを一つ選びなさい。")}`;
 const HEAR = "問題用紙の1から4の中から、最もよいものを一つ選んでください。";
 
