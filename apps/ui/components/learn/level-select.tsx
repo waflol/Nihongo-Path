@@ -19,7 +19,8 @@ export function isJlptLevel(value: string | undefined | null): boolean {
   return !!value && value.trim().toUpperCase() in LEVEL_COLOR;
 }
 
-function levelStyle(level: string): CSSProperties {
+/** Sets `--lv`, the accent of a level, for anything that should wear its colour. */
+export function levelStyle(level: string): CSSProperties {
   return { "--lv": LEVEL_COLOR[level.trim().toUpperCase()] ?? FALLBACK_COLOR } as CSSProperties;
 }
 

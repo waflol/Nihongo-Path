@@ -62,7 +62,7 @@ export function ShadowingPlaylistDetail({ id }: { id: string }) {
     data?.lessons.find((l) => !l.locked);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       {dialog}
       <Link href={data?.visibility === "public" ? "/community" : "/learn/shadowing/playlists"} className="text-sm text-[var(--muted-foreground)] hover:text-[var(--primary)]">
         ← {data?.visibility === "public" ? "Cộng đồng" : "Playlist"}

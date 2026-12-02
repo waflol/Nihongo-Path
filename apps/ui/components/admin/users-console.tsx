@@ -288,7 +288,7 @@ export function UsersConsole({ meId, meRole }: { meId: string; meRole: string })
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[90rem] px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-full px-4 py-8 sm:px-6">
       {dialog}
       {showCreate && (
         <Modal title="Tạo tài khoản admin" onClose={() => setShowCreate(false)}>

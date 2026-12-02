@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { KanjiBrowser } from "@/components/learn/kanji-browser";
+import { PillarHero } from "@/components/learn/pillar-hero";
 import { PillarNav } from "@/components/learn/pillar-nav";
 import { PillarProgress } from "@/components/learn/pillar-progress";
 
@@ -23,6 +24,18 @@ export default function KanjiPage({ searchParams }: { searchParams: Promise<Sear
   return (
     <>
       <PillarNav pillar="kanji" />
+      <PillarHero
+        kanji="漢"
+        color="#f43f5e"
+        eyebrow="漢字 · KANJI"
+        title="Kanji N5–N1"
+        desc="Tra theo cấp độ hoặc âm Hán Việt, xem thứ tự nét và theo dõi chữ đã thuộc."
+        actions={[
+          { href: "/learn/kanji/study", label: "Học mới →" },
+          { href: "/learn/kanji/review", label: "Ôn tập" },
+          { href: "/learn/kanji/practice", label: "Bài tập" },
+        ]}
+      />
       <PillarProgress pillar="kanji" className="max-w-6xl" />
       <Suspense
         fallback={

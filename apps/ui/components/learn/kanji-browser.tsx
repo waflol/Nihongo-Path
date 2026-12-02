@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { levelStyle } from "./level-select";
 import { KanjiGroups } from "./kanji-groups";
 import { MasteryLegend, masteryLabel, masteryStyle, useKanjiMastery } from "./kanji-mastery";
 import { KANJI_LEVELS, splitHanViet, type KanjiPage } from "./kanji-types";
@@ -93,10 +94,12 @@ export function KanjiBrowser({
         setLevel(id);
         setPage(1);
       }}
-      className={`rounded-full border px-3 py-1 text-sm ${
+      aria-pressed={level === id}
+      style={id === "ALL" ? ({ "--lv": "var(--accent)" } as CSSProperties) : levelStyle(id)}
+      className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
         level === id
-          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-          : "border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+          ? "border-[var(--lv)] bg-[color-mix(in_srgb,var(--lv)_85%,black)] text-white shadow"
+          : "border-[color-mix(in_srgb,var(--lv)_35%,var(--border))] text-[var(--foreground)] hover:bg-[color-mix(in_srgb,var(--lv)_14%,transparent)]"
       }`}
     >
       {label}
@@ -105,9 +108,9 @@ export function KanjiBrowser({
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">Kanji</h1>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+      <h2 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">Tra cứu chữ Hán</h2>
+      <div data-frame="bar" className="mt-4 flex flex-wrap items-center gap-2">
         {KANJI_LEVELS.map((l) => tab(l, l))}
         {tab("ALL", "Tất cả")}
         <div
@@ -163,23 +166,23 @@ export function KanjiBrowser({
         />
       ) : (
         <>
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 min-[1900px]:grid-cols-10">
         {data?.items.map((k) => (
           <Link
             key={k.char}
             href={`/learn/kanji/${encodeURIComponent(k.char)}`}
-            className="rounded-2xl border-2 border-[var(--border)] bg-[var(--background-1)] p-4 text-center transition-colors hover:bg-[var(--layer-hover)]"
-            style={masteryStyle(mastery, k.char)}
+            className="group rounded-3xl border-2 border-[var(--border)] bg-[var(--background-1)] p-4 text-center transition duration-200 hover:-translate-y-1 hover:bg-[var(--layer-hover)] hover:shadow-xl"
+            style={{ ...levelStyle(k.level), ...masteryStyle(mastery, k.char) }}
             title={masteryLabel(mastery, k.char)}
           >
-            <div className="text-4xl text-[var(--foreground)]">{k.char}</div>
+            <div lang="ja" className="font-serif text-5xl leading-tight text-[var(--foreground)] transition group-hover:scale-110">{k.char}</div>
             <div className="mt-1 text-xs font-semibold uppercase text-[var(--accent)]">
               {splitHanViet(k.hanViet).join(" · ") || "—"}
             </div>
             <div className="mt-1 truncate text-xs text-[var(--muted-foreground)]">
               {[...k.onyomi.slice(0, 1), ...k.kunyomi.slice(0, 1)].join(" · ")}
             </div>
-            <div className="mt-1 text-[10px] text-[var(--muted-foreground)]">{k.level}</div>
+            <div className="mx-auto mt-2 w-fit rounded-full bg-[color-mix(in_srgb,var(--lv)_16%,transparent)] px-2 text-[10px] font-bold text-[color-mix(in_srgb,var(--lv)_80%,var(--foreground))]">{k.level}</div>
           </Link>
         ))}
       </div>

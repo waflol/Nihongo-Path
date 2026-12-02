@@ -1,0 +1,32 @@
+/*
+ * "Khung cố định": the site header and a list's filter bar stay put while the
+ * list scrolls under them; page banners get shorter. The page itself still
+ * scrolls, so back/forward position, keyboard scrolling and mobile browser bars
+ * behave natively.
+ *
+ * Only for screens at least 768px wide AND 672px tall (em follows the reader's
+ * font setting, zoom shrinks the CSS viewport) — phones keep the normal layout.
+ *
+ * To revert: delete the `@import "./themes/frame.css";` line in app/globals.css.
+ */
+@media (min-width: 48em) and (min-height: 42em) {
+  main [data-frame="bar"] {
+    position: sticky;
+    /* Below the 4rem site header and its border. */
+    top: calc(4rem + 1px);
+    z-index: 20;
+    padding-block: 0.625rem;
+    background: var(--background);
+    border-bottom: 1px solid var(--border);
+  }
+  main header[data-frame="hero"] {
+    padding-block: 0.875rem;
+  }
+  main header[data-frame="hero"] h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+  main header[data-frame="hero"] > span[aria-hidden] {
+    font-size: 6rem;
+  }
+}

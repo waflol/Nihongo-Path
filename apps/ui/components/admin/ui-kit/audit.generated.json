@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-01T11:19:26.205Z",
-  "commit": "15fe73c",
-  "scannedFiles": 312,
+  "generatedAt": "2026-12-01T18:33:51.798Z",
+  "commit": "bd26901",
+  "scannedFiles": 313,
   "registry": {
-    "entries": 93,
+    "entries": 94,
     "problems": []
   },
   "metrics": [
@@ -15,7 +15,7 @@
       "fix": "Thay class màu bằng token tương ứng hoặc `<Badge>` / `<Notice>`.",
       "target": 0,
       "ticket": "NP-119, NP-121",
-      "total": 332,
+      "total": 337,
       "fileCount": 42,
       "files": [
         {
@@ -87,11 +87,19 @@
           "count": 9
         },
         {
+          "file": "components/learn/shadowing-lesson-card.tsx",
+          "count": 7
+        },
+        {
           "file": "components/admin/community-playlists-console.tsx",
           "count": 6
         },
         {
           "file": "components/learn/shadowing-grammar.tsx",
+          "count": 6
+        },
+        {
+          "file": "components/learn/shadowing-playlist-card.tsx",
           "count": 6
         },
         {
@@ -104,10 +112,6 @@
         },
         {
           "file": "components/learn/shadowing-coach.tsx",
-          "count": 5
-        },
-        {
-          "file": "components/learn/shadowing-lesson-card.tsx",
           "count": 5
         },
         {
@@ -140,10 +144,6 @@
         },
         {
           "file": "components/learn/shadowing-library.tsx",
-          "count": 3
-        },
-        {
-          "file": "components/learn/shadowing-playlist-card.tsx",
           "count": 3
         },
         {
@@ -197,8 +197,8 @@
       "fix": "Chuyển sang `var(--…)`; bảng màu dữ liệu thì gom thành hằng có tên.",
       "target": 0,
       "ticket": "NP-121",
-      "total": 1021,
-      "fileCount": 66,
+      "total": 1033,
+      "fileCount": 71,
       "files": [
         {
           "file": "components/admin/ai-eval-console.tsx",
@@ -357,6 +357,10 @@
           "count": 6
         },
         {
+          "file": "components/learn/grammar-explorer.tsx",
+          "count": 6
+        },
+        {
           "file": "components/admin/exam-admin-editor.tsx",
           "count": 5
         },
@@ -375,6 +379,10 @@
         {
           "file": "components/admin/system-monitor.tsx",
           "count": 4
+        },
+        {
+          "file": "app/learn/page.tsx",
+          "count": 3
         },
         {
           "file": "components/admin/content-console.tsx",
@@ -441,6 +449,14 @@
           "count": 1
         },
         {
+          "file": "app/learn/kanji/page.tsx",
+          "count": 1
+        },
+        {
+          "file": "app/learn/vocab/page.tsx",
+          "count": 1
+        },
+        {
           "file": "app/page.tsx",
           "count": 1
         },
@@ -462,6 +478,10 @@
         },
         {
           "file": "components/learn/example-fields.tsx",
+          "count": 1
+        },
+        {
+          "file": "components/learn/grammar-browser.tsx",
           "count": 1
         }
       ],
@@ -561,8 +581,8 @@
       "fix": "Khi chạm vào file: thay bằng `<Button>`.",
       "target": 0,
       "ticket": "NP-119, NP-121",
-      "total": 95,
-      "fileCount": 62,
+      "total": 94,
+      "fileCount": 61,
       "files": [
         {
           "file": "components/admin/kanji-console.tsx",
@@ -621,7 +641,7 @@
           "count": 2
         },
         {
-          "file": "components/learn/shadowing-lesson-card.tsx",
+          "file": "components/learn/shadowing-library.tsx",
           "count": 2
         },
         {
@@ -635,10 +655,6 @@
         {
           "file": "components/site-header.tsx",
           "count": 2
-        },
-        {
-          "file": "app/learn/page.tsx",
-          "count": 1
         },
         {
           "file": "app/learn/shadowing/[id]/page.tsx",
@@ -781,11 +797,11 @@
           "count": 1
         },
         {
-          "file": "components/learn/shadowing-library-tabs.tsx",
+          "file": "components/learn/shadowing-lesson-card.tsx",
           "count": 1
         },
         {
-          "file": "components/learn/shadowing-library.tsx",
+          "file": "components/learn/shadowing-library-tabs.tsx",
           "count": 1
         },
         {
@@ -911,9 +927,9 @@
     }
   ],
   "primaryButtonRadius": {
-    "rounded-lg": 38,
-    "rounded-full": 35,
-    "rounded-xl": 20,
+    "rounded-full": 36,
+    "rounded-xl": 19,
+    "rounded-lg": 37,
     "rounded": 1,
     "rounded-2xl": 1
   },
@@ -1389,6 +1405,17 @@
         "components/learn/progress-panel.tsx",
         "components/learn/review-chart.tsx",
         "components/learn/study-session.tsx"
+      ]
+    },
+    {
+      "id": "pillar-hero",
+      "file": "components/learn/pillar-hero.tsx",
+      "ok": true,
+      "missing": [],
+      "importCount": 2,
+      "importers": [
+        "app/learn/kanji/page.tsx",
+        "app/learn/vocab/page.tsx"
       ]
     },
     {
@@ -1964,8 +1991,8 @@
     }
   ],
   "coverage": {
-    "exportedComponents": 219,
-    "documented": 106,
+    "exportedComponents": 221,
+    "documented": 108,
     "undocumented": [
       {
         "file": "components/auth/auth-form.tsx",

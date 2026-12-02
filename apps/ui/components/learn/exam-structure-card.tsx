@@ -26,7 +26,7 @@ export function ExamStructureCard({ levels, accountLevel }: { levels: LevelStruc
           <LevelSelect value={current.level} onChange={pick} />
         </div>
       </div>
-      <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+      <ul className="flex min-w-0 flex-1 basis-full flex-wrap sm:basis-0 items-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
         {current.parts.map((p) => (
           <li key={p.key} className="whitespace-nowrap">
             <span className="font-semibold text-[var(--foreground)]" lang="ja">

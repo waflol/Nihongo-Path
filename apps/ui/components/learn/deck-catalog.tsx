@@ -73,7 +73,7 @@ function CatalogGroup({ name, decks }: { name: string; decks: CatalogDeck[] }) {
           {decks.length} bộ · {cards} thẻ
         </span>
       </summary>
-      <ul className="grid gap-2 border-t border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-2 border-t border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
         {decks.map((deck) => {
           const counts = progress[deck._id];
           // The group heading already names the book.

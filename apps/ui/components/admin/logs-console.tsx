@@ -359,7 +359,7 @@ export function LogsConsole() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1800px] px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-full px-4 py-8 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">Nhật ký hệ thống</h1>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">
         Request, log ứng dụng & lỗi, thao tác admin và truy cập tới backend (log lưu 30 ngày, thao tác admin lưu 1 năm).

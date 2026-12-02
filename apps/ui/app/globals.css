@@ -2,6 +2,8 @@
 
 /* Nihongo Path brand tokens (placeholder palette — replace on brand approval). */
 @import "./themes/theme.css";
+@import "./themes/layout.css";
+@import "./themes/frame.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 

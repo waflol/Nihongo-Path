@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useExamLevel } from "@/components/learn/use-exam-level";
 import { FeaturedLesson, LessonCard } from "@/components/learn/shadowing-lesson-card";
-import { PlaylistCard } from "@/components/learn/shadowing-playlist-card";
+import { PlaylistRow } from "@/components/learn/shadowing-playlist-card";
 import { SHADOWING_LEVELS, SHADOWING_TOPICS, type LearnerLesson, type Playlist } from "@/components/learn/shadowing-types";
 import { CardSkeletons, FilterChips, ShadowIcon } from "@/components/learn/shadowing-ui";
 
@@ -78,58 +78,58 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-[var(--primary)]">Cộng đồng</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-4xl">
-            Nghe và nói theo <span className="text-[var(--primary)]">シャドーイング</span>
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted-foreground)]">
-            Học từ video thật: nghe từng câu, bấm từ để tra, xem sơ đồ ngữ pháp, chép chính tả rồi nói theo.
-          </p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-4xl">Cộng đồng</h1>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)] sm:text-base">Nghe và nói theo video thật: tra từ, xem ngữ pháp, chép chính tả rồi nói theo.</p>
         </div>
-        <Link href="/learn/shadowing" className="rounded-full border border-[var(--border)] bg-[var(--background-1)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--primary)]">
+        <Link href="/learn/shadowing" className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] shadow-lg transition hover:opacity-90">
           Video tôi đang học →
         </Link>
-      </div>
+      </header>
 
       {featured && !query && (
-        <section aria-label="Mới nhất" className="mt-8">
+        <section aria-label="Mới nhất" className="mt-6">
           <FeaturedLesson lesson={featured} eyebrow="Mới trong cộng đồng" />
         </section>
       )}
       {playlists.length > 0 && !query && (
-        <section className="mt-10">
+        <section className="mt-8">
           <h2 className="text-lg font-bold text-[var(--foreground)]">Playlist chọn sẵn</h2>
-          <div className="mt-3 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1900px]:grid-cols-4">
             {playlists.map((p) => (
-              <PlaylistCard key={p._id} playlist={p} />
+              <li key={p._id}>
+                <PlaylistRow playlist={p} />
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
       <section className="mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-[var(--foreground)]">Tất cả video</h2>
-          <label className="flex w-full items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background-1)] px-4 py-2 text-[var(--muted-foreground)] focus-within:border-[var(--primary)] sm:w-72">
-            <ShadowIcon name="search" className="size-4" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm video…"
-              aria-label="Tìm video"
-              className="w-full bg-transparent text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
-            />
-          </label>
-        </div>
-        {!query && (
-          <div className="mt-4 space-y-2">
-            <FilterChips label="Cấp độ" value={level} onChange={pickLevel} options={[{ value: ALL, label: "Mọi cấp" }, ...SHADOWING_LEVELS.map((l) => ({ value: l, label: l }))]} />
-            {topics.length > 1 && <FilterChips label="Chủ đề" value={topic} onChange={setTopic} options={[{ value: ALL, label: "Mọi chủ đề" }, ...topics]} />}
+        <div data-frame="bar">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-[var(--foreground)]">Tất cả video</h2>
+            <label className="flex w-full items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background-1)] px-4 py-2 text-[var(--muted-foreground)] focus-within:border-[var(--primary)] sm:w-72">
+              <ShadowIcon name="search" className="size-4" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm video…"
+                aria-label="Tìm video"
+                className="w-full bg-transparent text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
+              />
+            </label>
           </div>
-        )}
+          {!query && (
+            <div className="mt-4 flex flex-col gap-2 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
+              <FilterChips label="Cấp độ" value={level} onChange={pickLevel} options={[{ value: ALL, label: "Mọi cấp" }, ...SHADOWING_LEVELS.map((l) => ({ value: l, label: l }))]} />
+              {topics.length > 1 && <FilterChips label="Chủ đề" value={topic} onChange={setTopic} options={[{ value: ALL, label: "Mọi chủ đề" }, ...topics]} />}
+            </div>
+          )}
+
+        </div>
 
         <div className="mt-5">
           {error ? (
@@ -164,7 +164,7 @@ export function ShadowingLibrary({ accountLevel }: { accountLevel: string | null
               </div>
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
               {shown.map((l) => (
                 <LessonCard key={l._id} lesson={l} />
               ))}

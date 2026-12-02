@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { formatClock, topicLabel, type LearnerLesson, type SourceKind } from "@/components/learn/shadowing-types";
 import { ProgressLine, ShadowIcon } from "@/components/learn/shadowing-ui";
@@ -93,17 +93,28 @@ export function LessonCard({ lesson }: { lesson: LearnerLesson }) {
   );
 }
 
-/** The big card at the top of the library: where to carry on, or the newest video. */
+/**
+ * The cinema banner at the top of the library: where to carry on, or the newest
+ * video, over a blurred copy of its own thumbnail. Always dark, in both themes.
+ */
 export function FeaturedLesson({ lesson, eyebrow }: { lesson: LearnerLesson; eyebrow: string }) {
   const progress = progressOf(lesson);
+  const { youtubeId } = lesson.source;
   return (
     <Link
       href={`/learn/shadowing/${lesson._id}`}
-      className="group grid overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--background-1)] shadow-lg transition hover:border-[var(--primary)] hover:shadow-2xl md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]"
+      // The progress line reads these two, so it stays legible on the dark backdrop.
+      style={{ "--muted-foreground": "rgb(255 255 255 / 0.75)", "--border": "rgb(255 255 255 / 0.18)" } as CSSProperties}
+      className="group relative isolate grid items-center gap-5 overflow-hidden rounded-3xl bg-slate-950 p-4 text-white shadow-2xl ring-1 ring-white/10 transition hover:ring-[var(--primary)] sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-8 lg:p-6"
     >
-      <span className="block p-3">
+      {youtubeId && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-125 object-cover opacity-60 blur-3xl" />
+      )}
+      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/70 to-black/40 lg:bg-gradient-to-r" />
+      <span className="block lg:order-last [&>span]:shadow-2xl">
         <LessonFace
-          youtubeId={lesson.source.youtubeId}
+          youtubeId={youtubeId}
           kind={lesson.source.kind}
           level={lesson.level}
           topic={lesson.topic}
@@ -113,12 +124,18 @@ export function FeaturedLesson({ lesson, eyebrow }: { lesson: LearnerLesson; eye
           locked={lesson.locked}
         />
       </span>
-      <span className="flex flex-col justify-center gap-3 p-5 md:p-8">
-        <span className="text-xs font-bold uppercase tracking-widest text-[var(--primary)]">{eyebrow}</span>
-        <span className="line-clamp-3 text-xl font-bold leading-snug text-[var(--foreground)] md:text-2xl">{lesson.title}</span>
-        {lesson.description && <span className="line-clamp-2 text-sm leading-relaxed text-[var(--muted-foreground)]">{lesson.description}</span>}
-        {progress && <ProgressLine done={progress.done} total={lesson.segmentCount} label={progress.label} />}
-        <span className="mt-1 inline-flex w-fit items-center gap-2 rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] shadow transition group-hover:gap-3">
+      <span className="flex min-w-0 flex-col gap-3">
+        <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-white backdrop-blur">{eyebrow}</span>
+        <span className="line-clamp-3 text-2xl font-extrabold leading-tight sm:text-2xl lg:text-3xl">{lesson.title}</span>
+        {lesson.description && <span className="line-clamp-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">{lesson.description}</span>}
+        <span className="block max-w-md">
+          {progress ? (
+            <ProgressLine done={progress.done} total={lesson.segmentCount} label={progress.label} />
+          ) : (
+            <span className="text-sm text-white/75">{lesson.segmentCount} câu để luyện</span>
+          )}
+        </span>
+        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-900 shadow-lg transition group-hover:gap-3">
           <ShadowIcon name="play" className="size-4" />
           {progress ? "Học tiếp" : "Bắt đầu học"}
         </span>

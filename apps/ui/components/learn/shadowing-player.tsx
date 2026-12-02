@@ -415,7 +415,7 @@ export function ShadowingPlayer({
   );
 
   return (
-    <main className="mx-auto w-full max-w-[1500px] px-3 py-4 sm:px-6" onPointerUp={dropFocus}>
+    <main className="mx-auto w-full max-w-full px-3 py-4 sm:px-6" onPointerUp={dropFocus}>
       <ShadowingHeader lesson={{ ...lesson, durationMs: timed ? durationMs : 0 }} tabs={intro} backHref={backHref} />
 
       {askResume && resumeIdx !== null && (
@@ -493,7 +493,7 @@ export function ShadowingPlayer({
               />
               <span className="w-10 text-right">{timed ? formatClock(durationMs) : segs.length}</span>
             </div>
-            <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div className="mt-1 grid grid-cols-2 items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -517,7 +517,7 @@ export function ShadowingPlayer({
                   {current + 1}/{segs.length}
                 </span>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="order-first col-span-2 flex items-center justify-center gap-1 sm:order-none sm:col-span-1">
                 <button type="button" className={roundButton} aria-label="Câu trước (Shift+←)" disabled={current === 0} onClick={() => goTo(current - 1, playing)}>
                   <ShadowIcon name="prev" />
                 </button>

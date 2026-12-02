@@ -75,7 +75,7 @@ export function ShadowingHome() {
               <Link href="/community" className="text-sm font-semibold text-[var(--primary)]">Khám phá thêm ở Cộng đồng →</Link>
             </div>
             {rest.length > 0 ? (
-              <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
                 {rest.map((l) => (
                   <LessonCard key={l._id} lesson={l} />
                 ))}

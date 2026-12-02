@@ -57,7 +57,7 @@ export function ShadowingPlaylists() {
   };
 
   const grid = (list: Playlist[]) => (
-    <div className="mt-3 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mt-3 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
       {list.map((p) => (
         <PlaylistCard key={p._id} playlist={p} />
       ))}

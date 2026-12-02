@@ -70,7 +70,7 @@ export function ShadowingMine() {
       {error && <p role="alert" className="mt-4 rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
       {!data && !error && <p className="py-12 text-center text-sm text-[var(--muted-foreground)]">Đang tải…</p>}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
         {data?.lessons.map((l) => <MyCard key={l._id} lesson={l} onRemove={() => void remove(l._id)} />)}
       </div>
       {data && data.lessons.length === 0 && <p className="py-8 text-center text-sm text-[var(--muted-foreground)]">Bạn chưa thêm video nào.</p>}

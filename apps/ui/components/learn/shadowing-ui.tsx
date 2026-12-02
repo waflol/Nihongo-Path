@@ -87,7 +87,7 @@ export function ProgressLine({ done, total, label }: { done: number; total: numb
 /** Placeholder cards while the library loads (same shape as a lesson card, so nothing jumps). */
 export function CardSkeletons({ count = 3 }: { count?: number }) {
   return (
-    <div role="status" aria-label="Đang tải video" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div role="status" aria-label="Đang tải video" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="animate-pulse rounded-3xl border border-[var(--border)] bg-[var(--background-1)] p-3">
           <div className="aspect-video rounded-2xl bg-[var(--layer-hover)]" />

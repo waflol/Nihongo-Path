@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 interface NavItem {
   href: string;
@@ -228,9 +228,43 @@ function isActive(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/* Collapsed state of the desktop sidebar, remembered per browser. */
+const COLLAPSED_KEY = "admin-sidebar-collapsed";
+const listeners = new Set<() => void>();
+let collapsedMemory: boolean | null = null;
+
+function readCollapsed() {
+  if (collapsedMemory === null) {
+    try {
+      collapsedMemory = localStorage.getItem(COLLAPSED_KEY) === "1";
+    } catch {
+      collapsedMemory = false;
+    }
+  }
+  return collapsedMemory;
+}
+
+function writeCollapsed(next: boolean) {
+  collapsedMemory = next;
+  try {
+    localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+  } catch {
+    /* storage unavailable: keep it for this visit only */
+  }
+  listeners.forEach((notify) => notify());
+}
+
+function subscribeCollapsed(notify: () => void) {
+  listeners.add(notify);
+  return () => {
+    listeners.delete(notify);
+  };
+}
+
 /**
- * Admin chrome: a sticky sidebar on desktop, a horizontally scrollable pill
- * bar on small screens, and the page content beside/below it.
+ * Admin chrome: a sticky sidebar on desktop (collapsible to an icon rail), a
+ * horizontally scrollable pill bar on small screens, and the page content
+ * beside/below it.
  */
 export function AdminShell({
   children,
@@ -242,13 +276,34 @@ export function AdminShell({
   role: string;
 }) {
   const pathname = usePathname();
+  const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
+  const toggleLabel = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-0 px-0 md:flex-row md:px-4 lg:px-6">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 md:block">
-        <div className="sticky top-16 flex h-[calc(100vh-4rem)] flex-col py-4 pr-4">
-          <div className="mb-3 shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4">
+      <aside className={`hidden shrink-0 transition-[width] duration-200 md:block ${collapsed ? "w-[4.5rem]" : "w-64"}`}>
+        <div className={`sticky top-16 flex h-[calc(100vh-4rem)] flex-col py-4 ${collapsed ? "pr-2" : "pr-4"}`}>
+          <button
+            type="button"
+            onClick={() => writeCollapsed(!collapsed)}
+            aria-expanded={!collapsed}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            className={`mb-2 flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--foreground)] ${
+              collapsed ? "justify-center" : "self-end"
+            }`}
+          >
+            {!collapsed && <span>Thu gọn</span>}
+            <svg {...iconProps}>
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d={collapsed ? "M9 4v16M14 9l3 3-3 3" : "M9 4v16M17 9l-3 3 3 3"} />
+            </svg>
+          </button>
+
+          <div
+            className={`mb-3 shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4 ${collapsed ? "hidden" : ""}`}
+          >
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--primary)]">
               Khu quản trị
             </p>
@@ -268,9 +323,11 @@ export function AdminShell({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  title={item.desc}
+                  title={collapsed ? item.label : item.desc}
+                  aria-label={collapsed ? item.label : undefined}
                   className={
-                    "group flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary-focus)] " +
+                    (collapsed ? "justify-center py-2.5 " : "py-2 ") +
+                    "group flex shrink-0 items-center gap-3 rounded-xl px-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary-focus)] " +
                     (active
                       ? "bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-[var(--primary)]"
                       : "text-[var(--foreground)] hover:bg-[var(--layer-hover)]")
@@ -279,7 +336,7 @@ export function AdminShell({
                   <span className={active ? "text-[var(--primary)]" : "text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]"}>
                     {item.icon}
                   </span>
-                  <span className="min-w-0">
+                  <span className={collapsed ? "hidden" : "min-w-0"}>
                     <span className="block text-sm font-semibold leading-5">{item.label}</span>
                     <span className="block truncate text-xs leading-4 text-[var(--muted-foreground)] [@media(max-height:800px)]:hidden">
                       {item.desc}
@@ -293,9 +350,12 @@ export function AdminShell({
           <div className="mt-2 shrink-0 border-t border-[var(--border)] pt-2">
             <Link
               href="/learn"
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--foreground)]"
+              title={collapsed ? "Về khu học tập" : undefined}
+              aria-label={collapsed ? "Về khu học tập" : undefined}
+              className={`${collapsed ? "justify-center " : ""}flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--foreground)]`}
             >
-              <span aria-hidden="true">←</span> Về khu học tập
+              <span aria-hidden="true">←</span>
+              {!collapsed && "Về khu học tập"}
             </Link>
           </div>
         </div>

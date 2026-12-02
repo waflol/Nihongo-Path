@@ -11,7 +11,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { emitSessionChanged } from "@/lib/session-events";
 import { ConfirmDialog } from "@/components/learn/confirm-dialog";
 import { Icon } from "@/components/learn/icons";
-import { LevelBadge, LevelSelect } from "@/components/learn/level-select";
+import { LevelBadge, LevelSelect, levelStyle } from "@/components/learn/level-select";
 import { CategoryChip, CategoryFilter, deckCategories } from "@/components/learn/category-filter";
 import { DeckProcessing, RetryExamplesButton, reloadDecks, useDeckProgressPolling, type DeckExamples } from "@/components/learn/deck-processing";
 
@@ -50,7 +50,7 @@ interface DeckProgress {
 const inputClass =
   "block w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary-focus)] focus:outline-none focus:ring-1 focus:ring-[var(--primary-focus)]";
 
-export function DecksConsole() {
+export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a page banner that already has the title. */ heading?: "h1" | "h2" }) {
   const router = useRouter();
   const [decks, setDecks] = useState<Deck[]>([]);
   const [progress, setProgress] = useState<DeckProgress>({});
@@ -219,9 +219,9 @@ export function DecksConsole() {
         }}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+        <Heading className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
           Bộ flashcard
-        </h1>
+        </Heading>
       </div>
 
       {error && (
@@ -252,7 +252,7 @@ export function DecksConsole() {
               placeholder="Từ vựng N5"
             />
           </label>
-          <div className="w-full sm:w-40 text-sm">
+          <div className="w-full shrink-0 text-sm sm:w-auto">
             <span className="text-[var(--muted-foreground)]">Cấp độ</span>
             <LevelSelect value={newLevel} onChange={(lv) => setNewLevel(lv)} />
           </div>
@@ -284,7 +284,7 @@ export function DecksConsole() {
       <CategoryFilter decks={ownList} value={catFilter} onChange={setCatFilter} />
 
       {/* Deck list */}
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 grid items-start gap-3 xl:grid-cols-2 min-[1900px]:grid-cols-3 [&>p]:col-span-full">
         {loading && (
           <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
             Đang tải…
@@ -320,7 +320,8 @@ export function DecksConsole() {
               onKeyDown={(e) => {
                 if (e.target === e.currentTarget && e.key === "Enter") router.push(`/learn/decks/${deck._id}`);
               }}
-              className="cursor-pointer rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5 transition-colors hover:border-[var(--primary)]"
+              style={levelStyle(deck.level ?? "")}
+              className="h-full cursor-pointer rounded-3xl border border-l-4 border-[var(--border)] border-l-[var(--lv)] bg-[var(--background-1)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--lv)_10%,transparent),transparent_45%)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--lv)]"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -402,7 +403,7 @@ export function DecksConsole() {
               </div>
 
               {/* Progress (P3-UI-03: số thẻ mới/đến hạn) */}
-              <dl className="mt-3 flex flex-wrap gap-4 text-xs text-[var(--muted-foreground)]">
+              <dl className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--muted-foreground)] [&>div]:rounded-full [&>div]:bg-[var(--layer-hover)] [&>div]:px-3 [&>div]:py-1">
                 <div>
                   <dt className="inline">Tổng thẻ: </dt>
                   <dd className="inline font-semibold text-[var(--foreground)]">

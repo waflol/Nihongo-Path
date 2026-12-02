@@ -175,7 +175,7 @@ function TimeField({ label, value, stamp, stampTitle, onChange, onStamp }: { lab
         placeholder="00:00.000"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-24 bg-transparent px-2 py-1 text-center font-mono text-xs tabular-nums text-[var(--foreground)] outline-none"
+        className="w-28 min-w-0 bg-transparent px-2 py-1 text-center font-mono text-xs tabular-nums text-[var(--foreground)] outline-none"
       />
       <button type="button" title={stampTitle} aria-label={stampTitle} onClick={onStamp} className="border-l border-[var(--border)] px-2 py-1 text-xs text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--primary)]">
         {stamp}

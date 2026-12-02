@@ -4,6 +4,19 @@
 
 ---
 
+## Giao diện full màn hình + điện thoại — chưa commit (01/12/2026)
+
+- Khung cố định (THỬ, chờ người dùng xác nhận trên điện thoại): `app/themes/frame.css`, chỉ áp khi ≥48em × ≥42em; thanh lọc `data-frame="bar"` dính dưới header (kanji, cộng đồng, ngữ pháp), banner `data-frame="hero"` thấp hơn; trang vẫn cuộn kiểu thường. **Revert:** xóa dòng `@import "./themes/frame.css";` trong `app/globals.css`. Sau khi sửa CSS: `pm2 stop ui; rm -rf apps/ui/.next/dev; pm2 start ui`.
+- Lỗi điện thoại (người dùng gửi ảnh 02/12; selector phải loại trừ chỉ `grid-cols-` không tiền tố, đã sửa lần 2; ô mốc thời gian w-28): admin shadowing/playlist tràn ngang vì `grid` không có `grid-cols` → cột min-content theo ô nhập; sửa chung trong `app/themes/layout.css` (`main .grid:not([class*="grid-cols-"])` dưới 768px). Thanh điều khiển trình phát (`shadowing-player.tsx`) xếp 2 hàng dưới `sm`. Chưa xem lại trên máy thật/Chrome (cầu nối trình duyệt không phản hồi).
+
+- `app/themes/layout.css` (mới, import trong `globals.css`): `--container-4xl…7xl: 100%` (từ 3xl trở xuống giữ nguyên cho trang đọc/tập trung), cỡ chữ gốc tăng theo màn lớn (tối đa 125%), bóng/hover cho thẻ, thanh trên kính mờ, ô nhập ≥ 16px trên cảm ứng, bảng cuộn ngang trên điện thoại. Thêm cột lưới ở trang video/kanji/bộ thẻ; trang Tài khoản 2 cột.
+- Cộng đồng làm lại (bỏ banner gradient): `FeaturedLesson` thành banner nền ảnh mờ (dùng cả ở trang Đang học), playlist dạng hàng ngang `PlaylistRow`. Kanji/Từ vựng: banner `pillar-hero.tsx`, thẻ kanji và bộ thẻ có màu theo cấp, bộ thẻ 2–3 cột.
+- Cộng đồng: banner đầu trang kèm số video/playlist (`shadowing-library.tsx`). Ngữ pháp: banner, thẻ cấp độ/chủ đề có màu riêng, danh sách mẫu 2–3 cột trên màn rộng (`grammar-explorer.tsx`, admin dùng chung).
+- Khu học tập: 3 thẻ trụ cột có màu riêng, chữ Hán nền lớn, giãn đầy chiều cao màn lớn (`app/learn/page.tsx`); sửa form tạo bộ thẻ (cấp độ một hàng) và dòng cấu trúc đề bị chồng trên điện thoại. Đã xem desktop tối/sáng và 375px.
+- Thanh bên admin (`components/admin/admin-shell.tsx`) thu gọn được thành cột biểu tượng; nhớ trong localStorage `admin-sidebar-collapsed`.
+- Đã xem Chrome desktop 1568px và khung 375px (iframe). Chưa thử máy thật, màn ≥ 1900px, trang làm bài thi/học thẻ.
+- Ghi nhận khi thử (chưa sửa, không do CSS): `/learn/exams` báo "Không tải được danh sách đề thi" (`GET /api/exams?level=N1` 404); `/account` có cảnh báo prerender của Next.
+
 ## Ôn tập SRS tách theo phần (01/12/2026, đã commit)
 
 - Commit này gom cả Super Goi, Shadowing (kho video, playlist, luyện nói) và ui-kit — các ghi chú "chưa commit" của những mục đó bên dưới đã cũ. Plan P12 và NP-12xx **chưa** commit.

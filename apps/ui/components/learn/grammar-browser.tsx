@@ -42,17 +42,24 @@ export function GrammarBrowser() {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+      <header data-frame="hero" className="relative isolate mb-5 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-[2rem] border border-[color-mix(in_srgb,#10b981_30%,var(--border))] bg-[var(--background-1)] bg-[linear-gradient(120deg,color-mix(in_srgb,#10b981_20%,transparent),transparent_60%)] p-5 sm:p-7">
+        <span
+          aria-hidden="true"
+          lang="ja"
+          className="pointer-events-none absolute right-1/4 top-1/2 -z-10 -translate-y-1/2 select-none font-serif text-[10rem] font-bold leading-none text-[#10b981] opacity-10"
+        >
+          文
+        </span>
         <div>
           <p className="text-sm font-medium text-[var(--primary)]">文法 · BUNPOU</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--foreground)]">Ngữ pháp tiếng Nhật</h1>
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-4xl">Ngữ pháp tiếng Nhật</h1>
           {items && <p className="mt-1 text-sm text-[var(--muted-foreground)]">{items.length} mẫu đang mở</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/learn/grammar/practice" className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--primary-foreground)]">Luyện tập →</Link>
-          <Link href={`/learn/grammar/study${study.size ? `?${study}` : ""}`} className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]">Học thẻ đã lưu →</Link>
+          <Link href="/learn/grammar/practice" className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] shadow-lg">Luyện tập →</Link>
+          <Link href={`/learn/grammar/study${study.size ? `?${study}` : ""}`} className="rounded-full border border-[var(--border)] bg-[color-mix(in_srgb,var(--background-1)_70%,transparent)] px-5 py-2.5 text-sm font-semibold text-[var(--foreground)] backdrop-blur hover:border-[var(--primary)] hover:text-[var(--primary)]">Học thẻ đã lưu →</Link>
         </div>
-      </div>
+      </header>
 
       {error && <p className="rounded-xl border border-red-300 p-4 text-sm text-red-600">Không tải được dữ liệu ngữ pháp.</p>}
       {!error && !items && <p className="py-12 text-center text-sm text-[var(--muted-foreground)]">Đang tải…</p>}

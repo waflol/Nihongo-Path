@@ -1,0 +1,146 @@
+/*
+ * App-wide layout and finish: full-screen pages, fluid size, shared surface
+ * polish and phone ergonomics. Imported after theme.css by app/globals.css.
+ */
+
+/* Full screen: page shells (max-w-4xl … 7xl) follow the viewport up to 1600px,
+   so ultra-wide monitors do not stretch every card. Narrower
+   sizes (3xl and below) stay, for reading columns, dialogs and focus screens. */
+@theme {
+  --container-4xl: min(100%, 1600px);
+  --container-5xl: min(100%, 1600px);
+  --container-6xl: min(100%, 1600px);
+  --container-7xl: min(100%, 1600px);
+}
+
+/* Everything is sized in rem, so large monitors get a proportionally larger UI. */
+html {
+  font-size: clamp(100%, 0.25vw + 11.5px, 112%);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Wider side gutters once there is room for them. */
+@media (min-width: 1280px) {
+  main .mx-auto:is(.max-w-4xl, .max-w-5xl, .max-w-6xl) {
+    padding-inline: clamp(1.5rem, 2.5vw, 3.5rem);
+  }
+}
+
+/* Cards lift softly off the page. */
+main :is(.rounded-2xl, .rounded-3xl).border {
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.05),
+    0 8px 24px -18px rgb(15 23 42 / 0.25);
+}
+:root[data-theme="dark"] main :is(.rounded-2xl, .rounded-3xl).border {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.04),
+    0 12px 32px -20px rgb(0 0 0 / 0.8);
+}
+main :is(a, button).border:is(.rounded-2xl, .rounded-3xl) {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+@media (hover: hover) {
+  main a.border:is(.rounded-2xl, .rounded-3xl):hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+    box-shadow: 0 18px 36px -22px color-mix(in srgb, var(--primary) 55%, transparent);
+  }
+}
+
+/* Type. */
+main :is(h1, h2) {
+  text-wrap: balance;
+}
+main h1.text-2xl {
+  font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2.125rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* Controls. */
+:where(button, a, [role="button"], summary) {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled):active {
+  scale: 0.98;
+}
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+::selection {
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+@layer base {
+  * {
+    scrollbar-width: thin;
+  }
+}
+/* Swipeable tab rows need no scrollbar. */
+@media (max-width: 767px) {
+  :is(nav, [role="tablist"]).overflow-x-auto,
+  nav .overflow-x-auto {
+    scrollbar-width: none;
+  }
+}
+
+/* Frosted top bar. The blur sits on a pseudo-element: a filter on the header
+   itself would trap the fixed mobile drawer inside it. */
+body > header {
+  background: transparent;
+}
+body > header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--navbar) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+
+/* Phones and tablets. */
+@media (pointer: coarse) {
+  /* Below 16px iOS zooms the page when a field gets focus. */
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: max(1rem, 16px) !important;
+  }
+  button,
+  select {
+    touch-action: manipulation;
+  }
+}
+@media (max-width: 767px) {
+  /* A grid without explicit (unprefixed) columns sizes its one column to the widest child
+     (an input, a time field), pushing the page past the screen edge. */
+  main .grid:not([class^="grid-cols-"], [class*=" grid-cols-"], [class*="grid-flow-col"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  /* A wide table scrolls by itself instead of being cut off. */
+  main table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  main table th {
+    white-space: nowrap;
+  }
+  main table :is(th, td):first-child {
+    min-width: 11rem;
+  }
+  main table td span.rounded-full {
+    white-space: nowrap;
+  }
+  body > footer {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
