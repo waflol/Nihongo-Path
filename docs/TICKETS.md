@@ -74,6 +74,7 @@
 | NP-409 | Bấm thử làm đề theo phần thật + xem kết quả trên trình duyệt (đã bỏ phần ngân hàng / đề ngẫu nhiên) | P4-JLPT-07 (`[~]`) | Chrome Live + mobile 375 px |
 | NP-501, 502 | 429 khi request song song ở lượt cuối; reset kỳ và `ALLOW` chưa thử live | P5-QUOTA-01…06 (`[x]`) | Vượt hạn mức → 429; đổi gói có hiệu lực (đạt 26/11) |
 | NP-114, 115 | `done-partial`: test gửi lại batch với Mongo thật, `pnpm -r build` và bấm thử trình duyệt | — (`plan-fsrs-6.md`) | Vitest 11+14 đạt; tsc sạch |
+| NP-122 | Từ vựng Super Goi (giáo trình + chuyên ngành): 105 bộ / 7.149 thẻ đã nhập ở `DRAFT`; còn xin phép tác giả → publish, bấm thử trình duyệt, kiểm dung lượng Atlas | — (ngoài checklist; [ADR-vocab-source](./adr/ADR-vocab-source.md)) | Commit `023ba0c`; 87 test đạt; chủ sản phẩm chốt giữ nháp 01/12 |
 | NP-1004, 1005, 1006, 1007, 1008, 1009, 1012 | Grammar Super Honki: giới hạn preview 400 KB, tên bài giáo trình, mobile/TTS, publish hàng loạt & audit | P11 (`2d9e8fc`, `a1744c5`) | Đã import 630 mẫu, publish 99 mẫu N5 |
 | NP-027 | Thử Antigravity CLI với tài khoản Google thật | `plans/plan-antigravity-cli.md` §3 | Gọi `agy` thật qua đăng nhập dùng chung |
 | NP-117 | Bấm thử `/admin/ui-kit` ở 375 px, chế độ sáng, tài khoản USER | — (`plan-ui-kit.md`) | Chrome desktop admin đã đạt |
@@ -179,7 +180,8 @@ Plan chi tiết: [plans/plan-exam-by-source.md](./plans/plan-exam-by-source.md) 
 |---|---|---|
 | NP-801 | ADR provider + benchmark chi phí (P8-KAIWA-01) | Q-04 ⏸. NP-103 đã có hạ tầng benchmark |
 | NP-802 | Phiên hội thoại, chủ đề/cấp độ, phản hồi sau lượt (P8-KAIWA-02/03/06) | NP-801 |
-| NP-803 | Quota phút/tháng, timeout, đo chi phí + UI (P8-KAIWA-04/05, P8-UI-01) | NP-501, NP-802 |
+| NP-803 | Quota phút/tháng, timeout, đo chi phí + nối API (P8-KAIWA-04/05) | NP-501, NP-802 |
+| NP-804 | UI AI Kaiwa — Lobby, Video Call (có Ẩn script) & Chat Phản hồi (P8-UI-01) — [plan-kaiwa-ui.md](./plans/plan-kaiwa-ui.md) | Không chặn (mock adapter); nối API sau NP-802/803 |
 
 ### P9 — Thanh toán (chỉ sandbox)
 | Ticket | Cụm task | Chặn bởi |

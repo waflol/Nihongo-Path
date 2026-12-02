@@ -41,6 +41,7 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-119](./NP-119.md) | todo | - | Tài liệu giao diện: primitive components/ui + token trạng thái + nhóm Nguyên tố |
 | [NP-120](./NP-120.md) | done | - | Tài liệu giao diện: theo dõi đồng bộ style (ui-kit:audit/check + trang Đồng bộ) |
 | [NP-121](./NP-121.md) | todo | - | Tài liệu giao diện: đổi dần file cũ về chuẩn theo số liệu audit |
+| [NP-122](./NP-122.md) | partial | - | Từ vựng Super Goi theo giáo trình và chuyên ngành → 105 bộ thẻ chung (DRAFT) |
 | [NP-401](./NP-401.md) | partial | P4 | Schema câu hỏi/đề/attempt, tách đáp án khỏi payload (P4-EXAM-01…03, P4-SEC-01) |
 | [NP-402](./NP-402.md) | partial | P4 | API làm bài: bắt đầu/nộp, hết giờ phía server, xáo trộn, chấm điểm (P4-EXAM-04…06) |
 | [NP-403](./NP-403.md) | partial | P4 | Xem lại lỗi + thống kê (P4-EXAM-07/08, P4-UI-02) |
@@ -73,7 +74,8 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-709](./NP-709.md) | todo | P7 | Shadowing: phụ đề từ YouTube & tự sinh phụ đề/dịch bằng AI (hạn mức gói) |
 | [NP-801](./NP-801.md) | blocked | P8 | ADR provider + benchmark chi phí (P8-KAIWA-01) |
 | [NP-802](./NP-802.md) | todo | P8 | Phiên hội thoại, chủ đề/cấp độ, phản hồi sau lượt (P8-KAIWA-02/03/06) |
-| [NP-803](./NP-803.md) | todo | P8 | Quota phút/tháng, timeout, đo chi phí + UI (P8-KAIWA-04/05, P8-UI-01) |
+| [NP-803](./NP-803.md) | todo | P8 | Quota phút/tháng, timeout, đo chi phí + nối API (P8-KAIWA-04/05) |
+| [NP-804](./NP-804.md) | todo | P8 | UI AI Kaiwa — Lobby, Video Call (có Ẩn script) & Chat Phản hồi (P8-UI-01) |
 | [NP-901](./NP-901.md) | blocked | P9 | ADR payment + schema plan/subscription/payment (P9-BILL-01…04) |
 | [NP-902](./NP-902.md) | todo | P9 | Checkout sandbox + webhook ký/idempotent + đồng bộ entitlement (P9-BILL-05…07) |
 | [NP-903](./NP-903.md) | todo | P9 | Vòng đời gói, chặn production khi chưa duyệt, trang giá + trang gói của tôi |
