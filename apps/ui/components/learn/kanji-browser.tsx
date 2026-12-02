@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { levelStyle } from "./level-select";
+import { KanjiDrawer } from "./kanji-drawer";
 import { KanjiGroups } from "./kanji-groups";
 import { MasteryLegend, masteryLabel, masteryStyle, useKanjiMastery } from "./kanji-mastery";
 import { KANJI_LEVELS, splitHanViet, type KanjiPage } from "./kanji-types";
@@ -28,6 +29,7 @@ export function KanjiBrowser({
   const [data, setData] = useState<KanjiPage | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [error, setError] = useState(false);
+  const [openChar, setOpenChar] = useState<string | null>(null);
   const mastery = useKanjiMastery();
 
   useEffect(() => {
@@ -162,28 +164,25 @@ export function KanjiBrowser({
           items={data?.items ?? []}
           loading={!data && !error}
           mastery={mastery}
-          href={(k) => `/learn/kanji/${encodeURIComponent(k.char)}`}
+          onOpen={(k) => setOpenChar(k.char)}
         />
       ) : (
         <>
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 min-[1900px]:grid-cols-10">
+      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
         {data?.items.map((k) => (
-          <Link
+          <button
             key={k.char}
-            href={`/learn/kanji/${encodeURIComponent(k.char)}`}
-            className="group rounded-3xl border-2 border-[var(--border)] bg-[var(--background-1)] p-4 text-center transition duration-200 hover:-translate-y-1 hover:bg-[var(--layer-hover)] hover:shadow-xl"
+            type="button"
+            onClick={() => setOpenChar(k.char)}
+            className="group rounded-xl border-2 border-[var(--border)] bg-[var(--background-1)] px-1 py-2 text-center transition hover:bg-[var(--layer-hover)]"
             style={{ ...levelStyle(k.level), ...masteryStyle(mastery, k.char) }}
             title={masteryLabel(mastery, k.char)}
           >
-            <div lang="ja" className="font-serif text-5xl leading-tight text-[var(--foreground)] transition group-hover:scale-110">{k.char}</div>
-            <div className="mt-1 text-xs font-semibold uppercase text-[var(--accent)]">
+            <div lang="ja" className="font-serif text-3xl leading-tight text-[var(--foreground)]">{k.char}</div>
+            <div className="mt-0.5 truncate text-[11px] font-semibold uppercase text-[var(--accent)]">
               {splitHanViet(k.hanViet).join(" · ") || "—"}
             </div>
-            <div className="mt-1 truncate text-xs text-[var(--muted-foreground)]">
-              {[...k.onyomi.slice(0, 1), ...k.kunyomi.slice(0, 1)].join(" · ")}
-            </div>
-            <div className="mx-auto mt-2 w-fit rounded-full bg-[color-mix(in_srgb,var(--lv)_16%,transparent)] px-2 text-[10px] font-bold text-[color-mix(in_srgb,var(--lv)_80%,var(--foreground))]">{k.level}</div>
-          </Link>
+          </button>
         ))}
       </div>
 
@@ -200,6 +199,7 @@ export function KanjiBrowser({
       )}
         </>
       )}
+      <KanjiDrawer char={openChar} onClose={() => setOpenChar(null)} />
     </div>
   );
 }

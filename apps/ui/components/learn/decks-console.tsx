@@ -60,6 +60,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  const [showForm, setShowForm] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newLevel, setNewLevel] = useState("");
@@ -163,6 +164,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
     setNewTitle("");
     setNewLevel("");
     setNewCategory("");
+    setShowForm(false);
     refetch();
   }
 
@@ -222,6 +224,14 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
         <Heading className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
           Bộ flashcard
         </Heading>
+        <button
+          type="button"
+          onClick={() => setShowForm(true)}
+          aria-haspopup="dialog"
+          className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
+        >
+          + Tạo bộ thẻ
+        </button>
       </div>
 
       {error && (
@@ -234,29 +244,53 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
       )}
 
       {/* Create a personal deck */}
+      {showForm && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setShowForm(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setShowForm(false);
+        }}
+      >
       <form
         onSubmit={createDeck}
-        className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-deck-title"
+        className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--background)] p-6 shadow-xl"
       >
-        <h2 className="text-sm font-semibold text-[var(--foreground)]">
-          Tạo bộ thẻ mới
-        </h2>
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+        <div className="flex items-center justify-between">
+          <h2 id="create-deck-title" className="text-base font-semibold text-[var(--foreground)]">
+            Tạo bộ thẻ mới
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowForm(false)}
+            aria-label="Đóng"
+            className="rounded-lg px-2 text-xl leading-none text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          >
+            ×
+          </button>
+        </div>
+        <div className="mt-4 flex flex-col gap-3">
           <label className="grow text-sm">
             <span className="text-[var(--muted-foreground)]">Tên bộ thẻ</span>
             <input
               required
+              autoFocus
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               className={`mt-1 ${inputClass}`}
               placeholder="Từ vựng N5"
             />
           </label>
-          <div className="w-full shrink-0 text-sm sm:w-auto">
+          <div className="w-full text-sm">
             <span className="text-[var(--muted-foreground)]">Cấp độ</span>
             <LevelSelect value={newLevel} onChange={(lv) => setNewLevel(lv)} />
           </div>
-          <label className="w-full sm:w-44 text-sm">
+          <label className="w-full text-sm">
             <span className="text-[var(--muted-foreground)]">Phân loại</span>
             <input
               value={newCategory}
@@ -280,11 +314,13 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
           </button>
         </div>
       </form>
+      </div>
+      )}
 
       <CategoryFilter decks={ownList} value={catFilter} onChange={setCatFilter} />
 
       {/* Deck list */}
-      <div className="mt-6 grid items-start gap-3 xl:grid-cols-2 min-[1900px]:grid-cols-3 [&>p]:col-span-full">
+      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] items-start gap-3 [&>p]:col-span-full">
         {loading && (
           <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
             Đang tải…
@@ -321,11 +357,11 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                 if (e.target === e.currentTarget && e.key === "Enter") router.push(`/learn/decks/${deck._id}`);
               }}
               style={levelStyle(deck.level ?? "")}
-              className="h-full cursor-pointer rounded-3xl border border-l-4 border-[var(--border)] border-l-[var(--lv)] bg-[var(--background-1)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--lv)_10%,transparent),transparent_45%)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--lv)]"
+              className="h-full cursor-pointer rounded-2xl border border-l-4 border-[var(--border)] border-l-[var(--lv)] bg-[var(--background-1)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--lv)_10%,transparent),transparent_45%)] p-4 transition hover:-translate-y-0.5 hover:border-[var(--lv)]"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--foreground)]">
+              <div className="flex flex-col gap-2">
+                <div className="min-w-0">
+                  <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold text-[var(--foreground)]">
                     <Link href={`/learn/decks/${deck._id}`} className="hover:text-[var(--primary)] hover:underline">
                       {deck.title}
                     </Link>
@@ -345,19 +381,19 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                     )}
                   </h3>
                   {deck.summary && (
-                    <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                    <p className="mt-1 line-clamp-2 text-xs text-[var(--muted-foreground)]">
                       {deck.summary}
                     </p>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <a
                     href={`/api/flashcards/decks/${deck._id}/export`}
                     download
                     title="Xuất CSV — tải toàn bộ thẻ của bộ này (nhập lại được)"
                     aria-label="Xuất CSV"
-                    className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
+                    className="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
                   >
                     <Icon name="download" />
                   </a>
@@ -365,7 +401,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                     <RetryExamplesButton
                       deckId={deck._id}
                       iconOnly
-                      className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
+                      className="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
                       onChanged={() => void reloadDecks("/api/flashcards/decks", setDecks)}
                     />
                   )}
@@ -373,7 +409,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                       href={`/learn/study?deck=${deck._id}`}
                       title="Học"
                       aria-label="Học"
-                      className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+                      className="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
                     >
                       <Icon name="play" />
                     </Link>
@@ -383,7 +419,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                       disabled={resettingId === deck._id}
                       title="Đặt lại tiến độ học — mọi thẻ thành thẻ mới (thẻ vẫn giữ nguyên)"
                       aria-label="Đặt lại tiến độ"
-                      className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
+                      className="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
                     >
                       <Icon name="reset" className={"size-4" + (resettingId === deck._id ? " animate-spin" : "")} />
                     </button>
@@ -394,7 +430,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                       disabled={deletingId === deck._id}
                       title="Xoá"
                       aria-label="Xoá"
-                      className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--destructive)] text-[var(--destructive)] hover:bg-[#fef2f2] disabled:opacity-60"
+                      className="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--destructive)] text-[var(--destructive)] hover:bg-[#fef2f2] disabled:opacity-60"
                     >
                       <Icon name="trash" />
                     </button>
@@ -403,7 +439,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
               </div>
 
               {/* Progress (P3-UI-03: số thẻ mới/đến hạn) */}
-              <dl className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--muted-foreground)] [&>div]:rounded-full [&>div]:bg-[var(--layer-hover)] [&>div]:px-3 [&>div]:py-1">
+              <dl className="mt-2 flex flex-wrap gap-1.5 text-xs text-[var(--muted-foreground)] [&>div]:rounded-full [&>div]:bg-[var(--layer-hover)] [&>div]:px-2.5 [&>div]:py-0.5">
                 <div>
                   <dt className="inline">Tổng thẻ: </dt>
                   <dd className="inline font-semibold text-[var(--foreground)]">

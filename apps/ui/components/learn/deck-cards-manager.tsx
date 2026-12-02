@@ -1,5 +1,6 @@
 "use client";
 
+import { isCatalogDeck } from "@/lib/deck-catalog";
 import { hasJaMarkup, stripJaMarkup } from "@/lib/grammar-markup";
 import { JaMarkup } from "@/components/learn/furigana";
 import { deckPillar, PILLAR_NOUN } from "@/components/learn/pillar-nav";
@@ -196,8 +197,9 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
       window.localStorage.setItem(pillar === "kanji" ? "deck-view-kanji" : "deck-view", v);
     } catch {}
   }
-  // Hand edits to a default deck would be overwritten by the next sync, so it is read-only.
-  const isSystem = Boolean(deck?.systemKey);
+  // Hand edits to a default deck (grammar / kanji) would be overwritten by the next sync, so it is
+  // read-only. Textbook / industry decks are imported once and never overwritten, so admins edit them.
+  const isSystem = Boolean(deck?.systemKey) && !isCatalogDeck(deck ?? {});
   const canWrite = !isSystem && (mode === "admin" || (deck !== null && !deck.shared));
   const showHanViet = pillar === "kanji" || (pillar === "vocab" && hanVietPref);
   const [rechecking, setRechecking] = useState<ReviewField | "readingBack" | null>(null);

@@ -16,7 +16,8 @@ function Kun({ value }: { value: string }) {
   );
 }
 
-export function KanjiDetail({ char }: { char: string }) {
+/** `embedded`: shown inside a popup — no back link, no page padding. */
+export function KanjiDetail({ char, embedded = false }: { char: string; embedded?: boolean }) {
   const [k, setK] = useState<KanjiItem | null>(null);
   const [missing, setMissing] = useState(false);
 
@@ -38,10 +39,12 @@ export function KanjiDetail({ char }: { char: string }) {
   );
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
-      <Link href="/learn/kanji" className="text-sm text-[var(--muted-foreground)] hover:underline">
-        ← Danh sách kanji
-      </Link>
+    <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 py-8 sm:px-6"}>
+      {!embedded && (
+        <Link href="/learn/kanji" className="text-sm text-[var(--muted-foreground)] hover:underline">
+          ← Danh sách kanji
+        </Link>
+      )}
       <div className="mt-4 grid grid-cols-1 gap-8 md:grid-cols-2">
         <div>
           <div className="text-8xl leading-none text-[var(--foreground)]">{k.char}</div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { KanjiDrawer } from "./kanji-drawer";
 import { MasteryLegend, masteryLabel, masteryStyle, useKanjiMastery } from "./kanji-mastery";
 import { KANJI_LEVELS, splitHanViet } from "./kanji-types";
 
@@ -56,6 +57,7 @@ export function KanjiFamilies() {
   const [query, setQuery] = useState("");
   const [families, setFamilies] = useState<Family[] | null>(null);
   const [error, setError] = useState(false);
+  const [openChar, setOpenChar] = useState<string | null>(null);
   const mastery = useKanjiMastery();
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export function KanjiFamilies() {
     back.delete("f");
     return shell(
       <>
+        <KanjiDrawer char={openChar} onClose={() => setOpenChar(null)} />
         <Link href={`/learn/kanji/families?${back}`} className="text-sm text-[var(--muted-foreground)] hover:underline">
           ← Gia đình Kanji
         </Link>
@@ -126,15 +129,16 @@ export function KanjiFamilies() {
                 );
                 const box = "rounded-2xl border-2 border-[var(--border)] p-4 text-center";
                 return m.level ? (
-                  <Link
+                  <button
                     key={m.char}
-                    href={`/learn/kanji/${encodeURIComponent(m.char)}`}
+                    type="button"
+                    onClick={() => setOpenChar(m.char)}
                     className={`${box} bg-[var(--background-1)] transition-colors hover:bg-[var(--layer-hover)]`}
                     style={masteryStyle(mastery, m.char)}
                     title={masteryLabel(mastery, m.char)}
                   >
                     {inner}
-                  </Link>
+                  </button>
                 ) : (
                   <div key={m.char} className={`${box} border-dashed opacity-60`}>
                     {inner}
