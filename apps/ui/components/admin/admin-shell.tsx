@@ -126,16 +126,6 @@ const NAV: NavItem[] = [
     ),
   },
   {
-    href: "/admin/reading-overrides",
-    label: "Từ vựng đã học",
-    desc: "Từ được sửa tay hoặc Bỏ qua — AI kiểm tra sẽ bỏ qua",
-    icon: (
-      <svg {...iconProps}>
-        <path d="M4 6h10M4 12h7M4 18h10M17 8l3 3-6 6h-3v-3z" />
-      </svg>
-    ),
-  },
-  {
     href: "/admin/content",
     label: "Nội dung học",
     desc: "Giáo trình, từ vựng, ngữ pháp",
