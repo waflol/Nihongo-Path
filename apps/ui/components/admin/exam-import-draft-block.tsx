@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useConfirm } from "@/components/learn/use-confirm";
 import { MONDAI_LABELS } from "@/components/learn/exam-sectioned";
 import { FormattedText, PassageText, stripFormat } from "../rich-text";
 import { type StarControls, starParts, StarSentence } from "../star-sentence";
@@ -36,6 +37,11 @@ const PARSED_BY = {
  * The AI's answer to one question (index `no - 1`; `answer` 0 = none). `filled` = the AI wrote it
  * into an empty answer and the reviewer has not checked it yet. Never stored: publish carries answers.
  */
+export interface AiNote {
+  warn: boolean;
+  lines: string[];
+}
+
 export interface Suggestion {
   answer: number;
   why: string;
@@ -90,6 +96,10 @@ export function DraftBlock({
   setAnswers,
   suggestions,
   setSuggestions,
+  suggesting,
+  onSuggest,
+  aiNote,
+  setAiNote,
   onChanged,
   onDone,
   onEditingChange,
@@ -103,12 +113,18 @@ export function DraftBlock({
   setAnswers: (a: number[]) => void;
   suggestions: Suggestion[];
   setSuggestions: (s: Suggestion[]) => void;
+  /** The AI is solving this block — it keeps running when the reviewer moves to another block. */
+  suggesting: boolean;
+  onSuggest: () => void;
+  aiNote: AiNote | null;
+  setAiNote: (n: AiNote | null) => void;
   onChanged: () => Promise<void>;
   /** The block was published or discarded. */
   onDone: (text: string) => void;
   onEditingChange: (editing: boolean) => void;
   onStep: (d: -1 | 1) => void;
 }) {
+  const { confirm, dialog } = useConfirm();
   const questions = questionsOf(draft);
   const stimuli = draft.parsed?.stimuli ?? [];
   const [raw, setRaw] = useState(draft.status === "error");
@@ -119,8 +135,6 @@ export function DraftBlock({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [suggesting, setSuggesting] = useState(false);
-  const [aiNote, setAiNote] = useState<{ warn: boolean; lines: string[] } | null>(null);
   const rows = useRef<(HTMLLIElement | null)[]>([]);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
   /** 聴解: the question whose picture is being cut out of the page (its position), and the outcome. */
@@ -194,51 +208,6 @@ export function DraftBlock({
         }
       : null;
 
-  /** The AI solves the block: it fills only empty answers (a printed key is never overwritten). */
-  async function suggest() {
-    setSuggesting(true);
-    setError(null);
-    setAiNote(null);
-    const res = await fetch(`/api/exam-import?suggest=${draft._id}`, { method: "POST" }).catch(() => null);
-    setSuggesting(false);
-    if (!res?.ok) {
-      setError(res ? await errorOf(res) : "Không kết nối được máy chủ");
-      return;
-    }
-    const got = ((await res.json().catch(() => null)) as { suggestions?: { answer?: number; why?: string }[] } | null)?.suggestions ?? [];
-    const next = [...answers];
-    const marks: Suggestion[] = Array.from({ length: Math.max(0, ...questions.map((q) => q.no)) }, () => ({ answer: 0, why: "", filled: false }));
-    let filled = 0;
-    const differ: string[] = [];
-    const none: string[] = [];
-    for (const q of questions) {
-      const s = got[q.no - 1];
-      const a = Number(s?.answer);
-      const label = String(q.printedNo ?? q.no);
-      if (!Number.isInteger(a) || a < 1 || a > q.options.length) {
-        none.push(label);
-        continue;
-      }
-      const had = answers[q.no - 1] ?? 0;
-      const fill = !(had > 0);
-      if (fill) {
-        next[q.no - 1] = a;
-        filled += 1;
-      } else if (had !== a) {
-        differ.push(`${label} (đang ${had}, AI ${a})`);
-      }
-      marks[q.no - 1] = { answer: a, why: typeof s?.why === "string" ? s.why : "", filled: fill };
-    }
-    setAnswers(next);
-    setSuggestions(marks);
-    const lines: string[] = [];
-    if (filled > 0) lines.push(`AI gợi ý ${filled} câu còn trống — đối chiếu lại trước khi xuất bản.`);
-    if (differ.length > 0) lines.push(`AI chọn khác đáp án đã có ở câu ${differ.join(", ")}.`);
-    if (none.length > 0) lines.push(`AI không đưa ra đáp án cho câu ${none.join(", ")}.`);
-    if (lines.length === 0) lines.push("AI chọn giống mọi đáp án đã có.");
-    setAiNote({ warn: differ.length > 0 || none.length > 0, lines });
-  }
-
   async function save(instruction: string, newStimuli: EditStimulus[], newQuestions: EditQuestion[]) {
     setSaving(true);
     setSaveError(null);
@@ -271,8 +240,8 @@ export function DraftBlock({
   }
 
   async function act(kind: "publish" | "discard") {
-    if (kind === "discard" && !window.confirm("Loại khối này? Khối này sẽ không vào đề.")) return;
-    if (kind === "publish" && unchecked > 0 && !window.confirm(`Còn ${unchecked} câu dùng đáp án AI gợi ý chưa đối chiếu. Vẫn xuất bản?`)) return;
+    if (kind === "discard" && !(await confirm({ title: "Loại khối này?", message: "Khối này sẽ không vào đề.", confirmLabel: "Loại" }))) return;
+    if (kind === "publish" && unchecked > 0 && !(await confirm({ title: "Vẫn xuất bản?", message: `Còn ${unchecked} câu dùng đáp án AI gợi ý chưa đối chiếu.`, confirmLabel: "Xuất bản", tone: "primary" }))) return;
     setBusy(true);
     setError(null);
     const res = await fetch(`/api/exam-import?${kind}=${draft._id}`, {
@@ -340,6 +309,7 @@ export function DraftBlock({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-page-open={pageOpen || undefined}>
+      {dialog}
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--sheet-rule)] bg-[var(--sheet)] px-4 py-2.5 max-sm:gap-x-2 max-sm:px-3 max-sm:py-2">
         <div className={`min-w-0 flex-1 basis-64 ${pageOpen ? "max-sm:hidden" : ""}`}>
           <h2 className="truncate text-base font-semibold text-[var(--sheet-ink)]">
@@ -362,8 +332,8 @@ export function DraftBlock({
           <button
             type="button"
             className={deskButton}
-            disabled={busy || suggesting}
-            onClick={() => void suggest()}
+            disabled={busy || suggesting || suggestions.length > 0}
+            onClick={onSuggest}
             title="AI giải các câu của khối và điền vào câu còn trống — đáp án đã có không bị thay"
           >
             {suggesting ? (
@@ -376,7 +346,7 @@ export function DraftBlock({
             )}
           </button>
         )}
-        {open && !editing && (
+        {(open || draft.status === "published") && !editing && (
           <button type="button" className={deskButton} disabled={busy || suggesting} onClick={() => setEditing(true)}>
             Chỉnh sửa
           </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useConfirm } from "@/components/learn/use-confirm";
 import { ErrorChart, EVAL_VIZ_CSS, HeatmapChart, seriesColor, TaskBarsChart } from "@/components/admin/eval-charts";
 import { LevelLineChart, SpeedScatterChart } from "@/components/admin/eval-mui-charts";
 
@@ -406,13 +407,14 @@ export function AiEvalConsole() {
 // ── Runs ─────────────────────────────────────────────────────────────────
 
 function RunsTab({ runs, reload, openReport, onNew }: { runs: Run[]; reload: () => Promise<void>; openReport: (id: string) => void; onNew: () => void }) {
+  const { confirm, dialog } = useConfirm();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [openProgress, setOpenProgress] = useState<string | null>(null);
   const active = runs.find((r) => r.status === "running");
   // Oldest first: position 1 starts next.
   const queue = runs.filter((r) => r.status === "queued").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   async function act(id: string, what: "cancel" | "resume" | "apply-ranking" | "delete") {
-    if (what === "delete" && !confirm("Xoá lần chạy này cùng toàn bộ kết quả và lịch sử duyệt của nó?")) return;
+    if (what === "delete" && !(await confirm({ title: "Xoá lần chạy này?", message: "Toàn bộ kết quả và lịch sử duyệt của nó sẽ bị xoá.", confirmLabel: "Xoá" }))) return;
     const r = what === "delete" ? await api(`${API}/runs/${id}`, { method: "DELETE" }) : await api<{ updated?: unknown[] }>(`${API}/runs/${id}/${what}`, { method: "POST" });
     setMsg(
       r.ok
@@ -460,6 +462,7 @@ function RunsTab({ runs, reload, openReport, onNew }: { runs: Run[]; reload: () 
 
   return (
     <div className="flex flex-col gap-5">
+      {dialog}
       {active && <RunProgressPanel runId={active.id} onDone={reload} />}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

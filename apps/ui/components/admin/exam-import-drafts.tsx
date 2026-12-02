@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useConfirm } from "@/components/learn/use-confirm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnswerFileDialog, mergeGiven, type GivenAnswers } from "./exam-import-answer-file";
-import { DraftBlock, type Suggestion, uncheckedAi } from "./exam-import-draft-block";
+import { type AiNote, DraftBlock, type Suggestion, uncheckedAi } from "./exam-import-draft-block";
 import { RenameField } from "./exam-import-rename";
 import {
   deskButton,
@@ -42,6 +44,8 @@ const PROGRESS: BlockState[] = ["published", "ready", "missing", "error", "disca
 
 /** Review screen of one exam-PDF import (NP-407): check each 問題 block, type the printed answers, publish or discard. */
 export function ExamImportDrafts({ jobId }: { jobId: string }) {
+  const { confirm, dialog } = useConfirm();
+  const router = useRouter();
   const [job, setJob] = useState<Job | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [filter, setFilter] = useState<"open" | "all">("open");
@@ -51,6 +55,18 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
   const [answersById, setAnswersById] = useState<Record<string, number[]>>({});
   /** AI-suggested answers per draft, kept here so their marks survive switching blocks (never stored). */
   const [suggestById, setSuggestById] = useState<Record<string, Suggestion[]>>({});
+  /** Blocks the AI is solving right now: the request outlives the block on screen. */
+  const [suggestingIds, setSuggestingIds] = useState<Set<string>>(new Set());
+  const [aiNoteById, setAiNoteById] = useState<Record<string, AiNote>>({});
+  /** The popup that says a suggestion run finished (or failed). */
+  const [popup, setPopup] = useState<{ ok: boolean; title: string; lines: string[]; draft: Draft } | null>(null);
+  const answersRef = useRef(answersById);
+  answersRef.current = answersById;
+  useEffect(() => {
+    if (!popup) return;
+    const t = window.setTimeout(() => setPopup(null), 12000);
+    return () => window.clearTimeout(t);
+  }, [popup]);
   const [answerFileOpen, setAnswerFileOpen] = useState(false);
   const [bulk, setBulk] = useState<{ busy: boolean; ok: boolean; text: string; published?: Published } | null>(null);
   const [selected, setSelected] = useState<{ id: string; index: number }>({ id: "", index: 0 });
@@ -140,14 +156,14 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
   const canRename = !!job && job.status !== "running" && !all.some((d) => d.status === "published");
 
   /** Unsaved edits are lost when the block changes, so ask first. */
-  function leaveEditor(): boolean {
-    if (editing.current && !window.confirm("Bỏ phần chỉnh sửa chưa lưu của khối này?")) return false;
+  async function leaveEditor(): Promise<boolean> {
+    if (editing.current && !(await confirm({ title: "Bỏ chỉnh sửa chưa lưu?", message: "Phần chỉnh sửa chưa lưu của khối này sẽ mất.", confirmLabel: "Bỏ" }))) return false;
     editing.current = false;
     return true;
   }
-  function select(d: Draft) {
+  async function select(d: Draft) {
     setListOpen(false);
-    if (d._id === currentId || !leaveEditor()) return;
+    if (d._id === currentId || !(await leaveEditor())) return;
     setSelected({ id: d._id, index: d.blockIndex });
   }
   function step(dir: -1 | 1) {
@@ -157,14 +173,14 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
 
   async function publishSitting(name: string) {
     const ready = readyOf(name);
-    if (ready.length === 0 || !leaveEditor()) return;
+    if (ready.length === 0 || !(await leaveEditor())) return;
     const withAi = ready.filter((d) => uncheckedAi(d, answersById[d._id], suggestById[d._id]) > 0).length;
     const aiNote = withAi > 0 ? `\n${withAi} khối còn đáp án AI gợi ý chưa đối chiếu.` : "";
     const open = all.filter((d) => d.sitting === name && isOpen(d)).length;
     const left = open > ready.length ? `\n${open - ready.length} khối chưa đủ điều kiện sẽ chưa vào đề.` : "";
     const practice = job?.kind === "practice";
     const what = practice ? `Xuất bản ${ready.length} khối và dựng bài luyện?` : `Xuất bản ${ready.length} khối của đề "${name}" và dựng đề thi?`;
-    if (!window.confirm(`${what}${left}${aiNote}`)) return;
+    if (!(await confirm({ title: what, message: `${left}${aiNote}`.trim() || "Các khối đủ điều kiện sẽ được xuất bản.", confirmLabel: "Xuất bản", tone: "primary" }))) return;
     setBulk({ busy: true, ok: true, text: `Đang xuất bản ${ready.length} khối…` });
     const res = await fetch(`/api/exam-import?publishExam=${jobId}`, {
       method: "POST",
@@ -189,6 +205,63 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
     await load();
   }
 
+  /** The AI solves a block: it fills only empty answers (a printed key is never overwritten). */
+  async function suggest(d: Draft) {
+    const id = d._id;
+    const title = `Khối ${d.blockIndex + 1}`;
+    const questions = questionsOf(d);
+    setSuggestingIds((s) => new Set(s).add(id));
+    setAiNoteById((m) => {
+      const { [id]: _gone, ...rest } = m;
+      return rest;
+    });
+    const res = await fetch(`/api/exam-import?suggest=${id}`, { method: "POST" }).catch(() => null);
+    setSuggestingIds((s) => {
+      const next = new Set(s);
+      next.delete(id);
+      return next;
+    });
+    if (!res?.ok) {
+      setPopup({ ok: false, title: `${title}: AI chưa gợi ý được`, lines: [res ? await errorOf(res) : "Không kết nối được máy chủ"], draft: d });
+      return;
+    }
+    const got = ((await res.json().catch(() => null)) as { suggestions?: { answer?: number; why?: string }[] } | null)?.suggestions ?? [];
+    const answers = answersRef.current[id] ?? [];
+    const next = [...answers];
+    const marks: Suggestion[] = Array.from({ length: Math.max(0, ...questions.map((q) => q.no)) }, () => ({ answer: 0, why: "", filled: false }));
+    let filled = 0;
+    const differ: string[] = [];
+    const none: string[] = [];
+    for (const q of questions) {
+      const s = got[q.no - 1];
+      const a = Number(s?.answer);
+      const label = String(q.printedNo ?? q.no);
+      if (!Number.isInteger(a) || a < 1 || a > q.options.length) {
+        none.push(label);
+        continue;
+      }
+      const had = answers[q.no - 1] ?? 0;
+      const fill = !(had > 0);
+      if (fill) {
+        next[q.no - 1] = a;
+        filled += 1;
+      } else if (had !== a) {
+        differ.push(`${label} (đang ${had}, AI ${a})`);
+      }
+      marks[q.no - 1] = { answer: a, why: typeof s?.why === "string" ? s.why : "", filled: fill };
+    }
+    setAnswersById((m) => ({ ...m, [id]: next }));
+    setSuggestById((m) => ({ ...m, [id]: marks }));
+    const lines: string[] = [];
+    if (filled > 0) lines.push(`AI gợi ý ${filled} câu còn trống — đối chiếu lại trước khi xuất bản.`);
+    if (differ.length > 0) lines.push(`AI chọn khác đáp án đã có ở câu ${differ.join(", ")}.`);
+    if (none.length > 0) lines.push(`AI không đưa ra đáp án cho câu ${none.join(", ")}.`);
+    if (lines.length === 0) lines.push("AI chọn giống mọi đáp án đã có.");
+    const warn = differ.length > 0 || none.length > 0;
+    setAiNoteById((m) => ({ ...m, [id]: { warn, lines } }));
+    setPopup({ ok: !warn, title: `${title}: AI đã gợi ý xong`, lines, draft: d });
+  }
+
   /** The answer file was stored on the drafts: put its answers on the desk the same way. */
   function applyAnswerFile(given: GivenAnswers[], overwrite: boolean, saved: number) {
     setAnswersById((m) => {
@@ -211,7 +284,7 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
 
   /** Re-read the kept PDF and add furigana / underlines to blocks nobody has formatted yet. */
   async function addMarks() {
-    if (!leaveEditor()) return;
+    if (!(await leaveEditor())) return;
     setBulk({ busy: true, ok: true, text: "Đang đọc lại PDF để bổ sung furigana, gạch chân… (có thể mất vài phút)" });
     const res = await fetch(`/api/exam-import?marks=${jobId}`, { method: "POST" }).catch(() => null);
     if (!res?.ok) {
@@ -245,12 +318,15 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
 
   return (
     <div className="exam-desk fixed inset-x-0 bottom-0 top-0 z-[45] flex flex-col text-[var(--sheet-ink)] lg:top-16 lg:z-40">
+      {dialog}
       <header className="border-b border-[var(--sheet-rule)] bg-[var(--sheet)] px-3 pb-2 pt-2 sm:px-4 sm:pt-2.5">
         <div className="flex items-center gap-2 max-sm:overflow-x-auto max-sm:[&>*]:shrink-0 max-sm:[&>*]:whitespace-nowrap max-sm:[&>*]:!px-2.5 sm:flex-wrap sm:gap-x-4">
           <Link
             href="/admin/exams/import"
             onClick={(e) => {
-              if (!leaveEditor()) e.preventDefault();
+              if (!editing.current) return;
+              e.preventDefault();
+              void leaveEditor().then((ok) => ok && router.push("/admin/exams/import"));
             }}
             className={deskButton}
           >
@@ -291,7 +367,7 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
             disabled={bulk?.busy || !all.some(isOpen)}
             title="Điền đáp án cả lần nhập từ một file theo cấu trúc đề (file mẫu CSV hoặc 問題1: 3 1 4 2)"
             onClick={() => {
-              if (leaveEditor()) setAnswerFileOpen(true);
+              void leaveEditor().then((ok) => ok && setAnswerFileOpen(true));
             }}
           >
             <span className="max-sm:hidden">Nhập file đáp án</span>
@@ -376,7 +452,8 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
                 aria-label="Lọc theo đề"
                 value={sittingFilter}
                 onChange={(e) => {
-                  if (leaveEditor()) setSittingFilter(e.target.value);
+                  const v = e.target.value;
+                  void leaveEditor().then((ok) => ok && setSittingFilter(v));
                 }}
                 className="w-full rounded-lg border border-[var(--sheet-rule)] bg-[var(--sheet)] px-2 py-1.5 text-sm"
               >
@@ -400,7 +477,7 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
                   type="button"
                   aria-pressed={filter === value}
                   onClick={() => {
-                    if (leaveEditor()) setFilter(value);
+                    void leaveEditor().then((ok) => ok && setFilter(value));
                   }}
                   className={`rounded-md py-1 ${filter === value ? "bg-[var(--sheet)] shadow-sm" : "text-[var(--muted-foreground)]"}`}
                 >
@@ -498,6 +575,15 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
               setAnswers={(a) => setAnswersById((m) => ({ ...m, [current._id]: a }))}
               suggestions={suggestById[current._id] ?? []}
               setSuggestions={(sg) => setSuggestById((m) => ({ ...m, [current._id]: sg }))}
+              suggesting={suggestingIds.has(current._id)}
+              onSuggest={() => void suggest(current)}
+              aiNote={aiNoteById[current._id] ?? null}
+              setAiNote={(n) =>
+                setAiNoteById((m) => {
+                  const { [current._id]: _gone, ...rest } = m;
+                  return n ? { ...rest, [current._id]: n } : rest;
+                })
+              }
               onChanged={load}
               onDone={(text) => setBulk({ busy: false, ok: true, text })}
               onEditingChange={(v) => {
@@ -512,6 +598,40 @@ export function ExamImportDrafts({ jobId }: { jobId: string }) {
           )}
         </main>
       </div>
+      {popup && (
+        <div
+          role={popup.ok ? "status" : "alert"}
+          className={`fixed bottom-4 right-4 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-xl border bg-[var(--sheet)] p-4 shadow-lg ${popup.ok ? "border-[var(--ok)]" : "border-[var(--warn)]"}`}
+        >
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="font-semibold text-[var(--sheet-ink)]">{popup.title}</p>
+              {popup.lines.map((l) => (
+                <p key={l} className="mt-1 text-[var(--muted-foreground)]">
+                  {l}
+                </p>
+              ))}
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-2 text-xs">
+              {popup.draft._id !== currentId && (
+                <button
+                  type="button"
+                  className="font-semibold text-[var(--primary)] underline underline-offset-2"
+                  onClick={() => {
+                    void select(popup.draft);
+                    setPopup(null);
+                  }}
+                >
+                  Xem khối {popup.draft.blockIndex + 1} →
+                </button>
+              )}
+              <button type="button" className="underline underline-offset-2" onClick={() => setPopup(null)}>
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {answerFileOpen && (
         <AnswerFileDialog
           jobId={jobId}

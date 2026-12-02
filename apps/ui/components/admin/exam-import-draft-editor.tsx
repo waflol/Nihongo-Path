@@ -3,7 +3,8 @@
 import { useCallback, useState } from "react";
 import { deskButton as btn, deskButtonPrimary as btnPrimary } from "./exam-import-draft-model";
 import { FuriganaPopover } from "./furigana-popover";
-import { pickFurigana, RichInput, TEXT_SIZES, type FuriganaPick } from "./rich-input";
+import { useConfirm } from "@/components/learn/use-confirm";
+import { alignSelection, insertTable, pickFurigana, RichInput, tableAction, type TableAction, TEXT_SIZES, type FuriganaPick } from "./rich-input";
 
 export interface EditStimulus {
   key: string;
@@ -63,6 +64,7 @@ export function DraftEditor({
   onSave: (instruction: string, stimuli: EditStimulus[], questions: EditQuestion[]) => void;
   onCancel: () => void;
 }) {
+  const { confirm, dialog } = useConfirm();
   const [instruction, setInstruction] = useState(initialInstruction);
   const [stimuli, setStimuli] = useState<EditStimulus[]>(initialStimuli);
   const [questions, setQuestions] = useState<EditQuestion[]>(initialQuestions);
@@ -85,16 +87,16 @@ export function DraftEditor({
     const n = Math.max(0, ...stimuli.map((s) => Number(s.key.slice(1)) || 0)) + 1;
     setStimuli((l) => [...l, { key: `s${n}`, kind, body: "" }]);
   }
-  function removeStimulus(key: string) {
-    if (!window.confirm("Xoá bài này? Các câu hỏi đang gắn với bài sẽ thành câu độc lập.")) return;
+  async function removeStimulus(key: string) {
+    if (!(await confirm({ title: "Xoá bài này?", message: "Các câu hỏi đang gắn với bài sẽ thành câu độc lập.", confirmLabel: "Xoá" }))) return;
     setStimuli((l) => l.filter((s) => s.key !== key));
     setQuestions((l) => l.map((q) => (q.stimulusKey === key ? { ...q, stimulusKey: "" } : q)));
   }
   function addQuestion(stimulusKey: string) {
     setQuestions((l) => [...l, { prompt: "", options: Array.from({ length: optionCount }, () => ""), stimulusKey, answer: 0 }]);
   }
-  function removeQuestion(i: number) {
-    if (!window.confirm(`Xoá câu ${i + 1}?`)) return;
+  async function removeQuestion(i: number) {
+    if (!(await confirm({ title: `Xoá câu ${i + 1}?`, message: "Không thể hoàn tác.", confirmLabel: "Xoá" }))) return;
     setQuestions((l) => l.filter((_, n) => n !== i));
   }
   function moveQuestion(i: number, d: -1 | 1) {
@@ -109,6 +111,8 @@ export function DraftEditor({
 
   // The toolbar keeps focus in the textarea (onMouseDown preventDefault) so the
   // browser's own undo stack and caret are used, exactly like a word processor.
+  const [tableRows, setTableRows] = useState("3");
+  const [tableCols, setTableCols] = useState("3");
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
   const exec = (cmd: "undo" | "redo" | "bold" | "italic" | "underline" | "fontSize", value?: string) =>
     document.execCommand(cmd, false, value);
@@ -132,6 +136,7 @@ export function DraftEditor({
 
   return (
     <div className="space-y-4 text-[var(--sheet-ink)]">
+      {dialog}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btn} onClick={() => setShowRaw(!showRaw)}>
           {showRaw ? "Ẩn text gốc" : "Xem text gốc để đối chiếu / sao chép"}
@@ -162,6 +167,60 @@ export function DraftEditor({
             Furigana<rt className="text-[0.6em]">ふりがな</rt>
           </ruby>
         </button>
+        <div role="group" aria-label="Căn hàng" className="flex items-center gap-1">
+          <span className="ml-1 text-xs text-[var(--muted-foreground)]">Căn hàng</span>
+          {(
+            [
+              ["left", "⇤ Trái", "Căn trái"],
+              ["center", "↔ Giữa", "Căn giữa"],
+              ["right", "⇥ Phải", "Căn phải"],
+            ] as const
+          ).map(([a, label, title]) => (
+            <button key={a} type="button" className={btn} onMouseDown={keepFocus} onClick={() => alignSelection(a)} title={`${title} dòng đang chọn`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label="Bảng" className="flex flex-wrap items-center gap-1">
+          <span className="ml-1 text-xs text-[var(--muted-foreground)]">Bảng</span>
+          <input
+            type="number"
+            min={1}
+            max={30}
+            value={tableRows}
+            onChange={(e) => setTableRows(e.target.value)}
+            aria-label="Số hàng"
+            title="Số hàng"
+            className="h-8 w-12 rounded-md border border-[var(--sheet-rule)] bg-[var(--sheet)] px-1 text-center text-xs"
+          />
+          <span className="text-xs text-[var(--muted-foreground)]">×</span>
+          <input
+            type="number"
+            min={1}
+            max={10}
+            value={tableCols}
+            onChange={(e) => setTableCols(e.target.value)}
+            aria-label="Số cột"
+            title="Số cột"
+            className="h-8 w-12 rounded-md border border-[var(--sheet-rule)] bg-[var(--sheet)] px-1 text-center text-xs"
+          />
+          <button type="button" className={btn} onMouseDown={keepFocus} onClick={() => insertTable(Number(tableRows), Number(tableCols))} title="Chèn bảng tại con trỏ">
+            ▦ Chèn bảng
+          </button>
+          {(
+            [
+              ["addRow", "+ Hàng", "Thêm hàng dưới ô đang chọn"],
+              ["addCol", "+ Cột", "Thêm cột bên phải ô đang chọn"],
+              ["delRow", "− Hàng", "Xoá hàng của ô đang chọn"],
+              ["delCol", "− Cột", "Xoá cột của ô đang chọn"],
+              ["delTable", "Xoá bảng", "Xoá cả bảng đang chọn"],
+            ] as [TableAction, string, string][]
+          ).map(([a, label, title]) => (
+            <button key={a} type="button" className={btn} onMouseDown={keepFocus} onClick={() => tableAction(a)} title={title}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div role="group" aria-label="Cỡ chữ" className="flex flex-wrap items-center gap-1">
           <span className="ml-1 text-xs text-[var(--muted-foreground)]">Cỡ chữ</span>
           {TEXT_SIZES.map((s) => (
