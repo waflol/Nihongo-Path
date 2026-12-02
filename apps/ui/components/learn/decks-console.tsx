@@ -12,6 +12,7 @@ import { emitSessionChanged } from "@/lib/session-events";
 import { ConfirmDialog } from "@/components/learn/confirm-dialog";
 import { Icon } from "@/components/learn/icons";
 import { LevelBadge, LevelSelect, levelStyle } from "@/components/learn/level-select";
+import { NewPerDay } from "@/components/learn/new-per-day";
 import { CategoryChip, CategoryFilter, deckCategories } from "@/components/learn/category-filter";
 import { DeckProcessing, RetryExamplesButton, reloadDecks, useDeckProgressPolling, type DeckExamples } from "@/components/learn/deck-processing";
 
@@ -224,14 +225,17 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
         <Heading className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
           Bộ flashcard
         </Heading>
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          aria-haspopup="dialog"
-          className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
-        >
-          + Tạo bộ thẻ
-        </button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {Heading === "h2" && <NewPerDay pillar="vocab" className="!m-0 !w-auto !max-w-none !p-0" />}
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            aria-haspopup="dialog"
+            className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
+          >
+            + Tạo bộ thẻ
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -320,7 +324,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
       <CategoryFilter decks={ownList} value={catFilter} onChange={setCatFilter} />
 
       {/* Deck list */}
-      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] items-start gap-3 [&>p]:col-span-full">
+      <div className="mt-6 flex flex-col gap-2">
         {loading && (
           <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
             Đang tải…
@@ -357,10 +361,10 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                 if (e.target === e.currentTarget && e.key === "Enter") router.push(`/learn/decks/${deck._id}`);
               }}
               style={levelStyle(deck.level ?? "")}
-              className="h-full cursor-pointer rounded-2xl border border-l-4 border-[var(--border)] border-l-[var(--lv)] bg-[var(--background-1)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--lv)_10%,transparent),transparent_45%)] p-4 transition hover:-translate-y-0.5 hover:border-[var(--lv)]"
+              className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-l-4 border-[var(--border)] border-l-[var(--lv)] bg-[var(--background-1)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--lv)_10%,transparent),transparent_45%)] px-4 py-3 transition hover:border-[var(--lv)]"
             >
-              <div className="flex flex-col gap-2">
-                <div className="min-w-0">
+              <div className="contents">
+                <div className="order-1 min-w-0 flex-1 basis-60">
                   <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold text-[var(--foreground)]">
                     <Link href={`/learn/decks/${deck._id}`} className="hover:text-[var(--primary)] hover:underline">
                       {deck.title}
@@ -387,7 +391,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="order-3 flex flex-wrap items-center gap-1.5">
                   <a
                     href={`/api/flashcards/decks/${deck._id}/export`}
                     download
@@ -439,7 +443,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
               </div>
 
               {/* Progress (P3-UI-03: số thẻ mới/đến hạn) */}
-              <dl className="mt-2 flex flex-wrap gap-1.5 text-xs text-[var(--muted-foreground)] [&>div]:rounded-full [&>div]:bg-[var(--layer-hover)] [&>div]:px-2.5 [&>div]:py-0.5">
+              <dl className="order-2 flex flex-wrap gap-1.5 text-xs text-[var(--muted-foreground)] [&>div]:rounded-full [&>div]:bg-[var(--layer-hover)] [&>div]:px-2.5 [&>div]:py-0.5">
                 <div>
                   <dt className="inline">Tổng thẻ: </dt>
                   <dd className="inline font-semibold text-[var(--foreground)]">
@@ -469,12 +473,14 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
               </dl>
 
               {deck.examples && (
-                <DeckProcessing
-                  examples={deck.examples}
-                  draft={deck.status === "DRAFT"}
-                  deckId={deck._id}
-                  onChanged={() => void reloadDecks("/api/flashcards/decks", setDecks)}
-                />
+                <div className="order-4 w-full">
+                  <DeckProcessing
+                    examples={deck.examples}
+                    draft={deck.status === "DRAFT"}
+                    deckId={deck._id}
+                    onChanged={() => void reloadDecks("/api/flashcards/decks", setDecks)}
+                  />
+                </div>
               )}
             </div>
           );

@@ -172,18 +172,18 @@ export function KanjiBrowser({
         />
       ) : (
         <>
-      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+      <div className="mt-6 grid grid-cols-5 gap-3 sm:grid-cols-6 md:grid-cols-10 xl:grid-cols-12">
         {data?.items.map((k) => (
           <button
             key={k.char}
             type="button"
             onClick={() => setOpenChar(k.char)}
-            className="group rounded-xl border-2 border-[var(--border)] bg-[var(--background-1)] px-1 py-2 text-center transition hover:bg-[var(--layer-hover)]"
+            className="group rounded-xl border-2 border-[var(--border)] bg-[var(--background-1)] px-1 py-3 text-center transition hover:bg-[var(--layer-hover)]"
             style={{ ...levelStyle(k.level), ...masteryStyle(mastery, k.char) }}
             title={masteryLabel(mastery, k.char)}
           >
-            <div lang="ja" className="font-serif text-3xl leading-tight text-[var(--foreground)]">{k.char}</div>
-            <div className="mt-0.5 truncate text-[11px] font-semibold uppercase text-[var(--accent)]">
+            <div lang="ja" className="font-serif text-4xl leading-tight text-[var(--foreground)]">{k.char}</div>
+            <div className="mt-1 line-clamp-2 min-h-[2.1em] px-0.5 text-[11px] font-semibold uppercase leading-tight text-[var(--accent)]">
               {splitHanViet(k.hanViet).join(" · ") || "—"}
             </div>
           </button>

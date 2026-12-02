@@ -1,4 +1,3 @@
-import { NewPerDay } from "@/components/learn/new-per-day";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { GrammarBrowser } from "@/components/learn/grammar-browser";
@@ -14,7 +13,6 @@ export default function GrammarPage() {
   return (
     <>
       <PillarNav pillar="grammar" />
-      <NewPerDay pillar="grammar" />
       <Suspense fallback={<p className="py-16 text-center text-sm text-[var(--muted-foreground)]">Đang tải…</p>}>
         <GrammarBrowser />
       </Suspense>

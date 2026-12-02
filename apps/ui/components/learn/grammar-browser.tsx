@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { GrammarDetail, JaText, type GrammarDetailData } from "@/components/learn/grammar-detail";
 import { SaveGrammarButton } from "@/components/learn/save-grammar-button";
+import { NewPerDay } from "@/components/learn/new-per-day";
 import { GrammarExplorer } from "@/components/learn/grammar-explorer";
 import { browseQuery, parseBrowseState, type BrowseState, type GrammarIndexItem } from "@/lib/grammar-catalog";
 
@@ -64,6 +65,7 @@ export function GrammarBrowser({ progress }: { progress?: ReactNode }) {
           items={items}
           state={state}
           onChange={change}
+          toolbar={<NewPerDay pillar="grammar" className="!m-0 !w-auto !max-w-none !p-0" />}
           renderRow={(item) => (
             <button type="button" onClick={() => { setDetail(null); setDetailError(false); setOpenId(item._id); }} className="flex w-full flex-col text-left gap-1 px-4 py-3 transition hover:bg-[var(--background)] sm:flex-row sm:items-baseline sm:gap-4">
               <span className="flex min-w-0 items-baseline gap-2 sm:w-1/2">

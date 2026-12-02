@@ -36,10 +36,12 @@ interface Props {
   sectionAction?: (items: GrammarIndexItem[]) => ReactNode;
   /** Controls shown next to the result count. */
   actions?: ReactNode;
+  /** Controls on the right of the view tabs (learner: new cards per day). */
+  toolbar?: ReactNode;
 }
 
 /** Browse grammar by level, theme, context or textbook; used by learners and admins. */
-export function GrammarExplorer({ items, state, onChange, renderRow, sectionAction, actions }: Props) {
+export function GrammarExplorer({ items, state, onChange, renderRow, sectionAction, actions, toolbar }: Props) {
   const view = VIEWS.find((v) => v.id === state.view)!;
   const selected = view.list.find((c) => c.id === state.id);
   const listing = state.view === "search" || !!selected;
@@ -49,7 +51,8 @@ export function GrammarExplorer({ items, state, onChange, renderRow, sectionActi
 
   return (
     <div>
-      <nav aria-label="Cách phân loại" className="flex gap-2 overflow-x-auto border-b border-[var(--border)] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-[var(--border)] pb-3">
+      <nav aria-label="Cách phân loại" className="flex gap-2 overflow-x-auto">
         {VIEWS.map((v) => (
           <button
             key={v.id}
@@ -62,6 +65,8 @@ export function GrammarExplorer({ items, state, onChange, renderRow, sectionActi
           </button>
         ))}
       </nav>
+      {toolbar}
+      </div>
 
       {!listing && (
         <div
@@ -159,6 +164,7 @@ export function GrammarExplorer({ items, state, onChange, renderRow, sectionActi
                 </div>
               );
             })()}
+            <div className="flex flex-wrap items-center gap-3">
             {state.view !== "level" && state.view !== "book" && (
               <div className="flex gap-2 overflow-x-auto">
                 {[{ id: "" }, ...LEVELS].map((l) => (
@@ -167,7 +173,7 @@ export function GrammarExplorer({ items, state, onChange, renderRow, sectionActi
               </div>
             )}
 
-            <label className="block">
+            <label className="block min-w-60 flex-1">
               <span className="sr-only">Tìm ngữ pháp</span>
               <input
                 value={state.q}
@@ -176,6 +182,7 @@ export function GrammarExplorer({ items, state, onChange, renderRow, sectionActi
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--background-1)] px-4 py-2.5 text-sm outline-none focus:border-[var(--primary)]"
               />
             </label>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">

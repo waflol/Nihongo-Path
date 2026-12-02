@@ -1,4 +1,3 @@
-import { NewPerDay } from "@/components/learn/new-per-day";
 import type { Metadata } from "next";
 import { DecksConsole } from "@/components/learn/decks-console";
 import { PillarNav } from "@/components/learn/pillar-nav";
@@ -13,7 +12,6 @@ export default function VocabPage() {
   return (
     <>
       <PillarNav pillar="vocab" />
-      <NewPerDay pillar="vocab" />
       <DecksConsole heading="h2" />
     </>
   );

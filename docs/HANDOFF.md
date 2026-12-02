@@ -719,3 +719,4 @@ Giai đoạn **đã xong trước** (đừng làm lại):
 - Định dạng chữ: bản nháp lưu `<b>` `<i>` `<u>` trong chuỗi (editor `admin/rich-input.tsx`, hiển thị `components/rich-text.tsx` — không chèn HTML); sửa được cả yêu cầu đề (`instruction`). `contentHashOf` bỏ qua thẻ.
 
 - UI học tập: bỏ banner `PillarHero` ở trang Từ vựng; `NewPerDay` (số thẻ mới/ngày) của Kanji nằm cùng dòng tiêu đề "Tra cứu chữ Hán" trong `kanji-browser.tsx`. Thêm trang `/learn/stats`, `admin/icon-button.tsx`. Chưa xem trình duyệt, chưa chạy tsc.
+- UI học tập (tiếp): lưới Kanji cột cố định (5/6/10/12, chia hết 60); `NewPerDay` của Từ vựng nằm cạnh "Tạo bộ thẻ", của Ngữ pháp qua prop `toolbar` của `GrammarExplorer`; bộ thẻ mỗi bộ 1 hàng. Chưa xem trình duyệt, chưa chạy tsc.
