@@ -20,7 +20,7 @@ async function fetchIndex(): Promise<GrammarIndexItem[] | null> {
 
 export function GrammarImportConsole() {
   const [items, setItems] = useState<GrammarIndexItem[] | null>(null);
-  const [state, setState] = useState<BrowseState>(() => parseBrowseState(new URLSearchParams()));
+  const [state, setState] = useState<BrowseState>(() => parseBrowseState(new URLSearchParams(), "search"));
   const [status, setStatus] = useState<Status>("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
