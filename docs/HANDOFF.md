@@ -4,6 +4,14 @@
 
 ---
 
+## Admin Nội dung học: nhóm ngữ pháp + popup tạo giáo trình (02/12/2026)
+
+- **Nhóm ngữ pháp:** collection `grammar_groups` {level, no, vi, ja}, tự dựng từ `groupNo/groupVi/groupJa` của các mẫu ở lần đọc đầu. `GET/POST/PATCH/DELETE /admin/content/grammar-groups`; đổi tên thì ghi đè bản sao trên mẫu, xoá thì `$unset` nhóm trên mẫu. Tab "Nhóm ngữ pháp" = `grammar-groups-panel.tsx`; trình sửa ngữ pháp chọn nhóm theo cấp độ (bỏ 3 ô nhập tay), "Không nhóm" gửi `groupNo: 0`.
+- **Giáo trình:** nút "+ Tạo mới" cùng hàng bộ lọc, form tạo/sửa là popup. Panel chủ đề/bối cảnh/nhóm dùng `IconButton` cho Sửa/Xoá.
+- **Chưa kiểm:** chưa bấm thử trên trình duyệt; typecheck và test `src/content` sạch.
+
+---
+
 ## Admin Nội dung học: chủ đề/bối cảnh quản lý được (02/12/2026)
 
 - **API:** collection `grammar_categories` (`schemas/grammar-category.schema.ts`), tự nạp mặc định (`grammar-categories.data.ts`) lần đọc đầu. `GET /content/grammar/categories` (công khai), `POST/PATCH/DELETE /admin/content/grammar-categories[/:id]`; slug sinh từ tên Việt, không đổi được; xoá thì `$pull` khỏi `themeIds/contextIds`. DTO ngữ pháp không còn `IsIn` theo enum cứng (bỏ `GRAMMAR_THEMES/CONTEXTS`).

@@ -214,8 +214,14 @@ const NAV: NavItem[] = [
   },
 ];
 
-function isActive(pathname: string, href: string) {
+function matches(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Only the most specific matching item is active (e.g. /admin/content/grammar-import is not also "Nội dung học"). */
+function isActive(pathname: string, href: string) {
+  if (!matches(pathname, href)) return false;
+  return !NAV.some((n) => n.href.length > href.length && matches(pathname, n.href));
 }
 
 /* Collapsed state of the desktop sidebar, remembered per browser. */

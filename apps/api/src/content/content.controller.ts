@@ -18,6 +18,8 @@ import { IsPublic } from "../auth/decorators/is-public.decorator.js";
 import {
   GrammarCategoryDto,
   GrammarCategoryUpdateDto,
+  GrammarGroupDto,
+  GrammarGroupUpdateDto,
   GrammarPointDto,
   GrammarPointUpdateDto,
   AdminContentQuery,
@@ -337,5 +339,35 @@ export class ContentController {
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteGrammarCategory(@Param("id") id: string) {
     return this.content.deleteGrammarCategory(id);
+  }
+
+  @ApiBearerAuth()
+  @Get("admin/content/grammar-groups")
+  @ContentAdmin()
+  grammarGroups() {
+    return this.content.listGrammarGroups();
+  }
+
+  @ApiBearerAuth()
+  @Post("admin/content/grammar-groups")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.CREATED)
+  createGrammarGroup(@Body() body: GrammarGroupDto) {
+    return this.content.createGrammarGroup(body);
+  }
+
+  @ApiBearerAuth()
+  @Patch("admin/content/grammar-groups/:id")
+  @ContentAdmin()
+  updateGrammarGroup(@Param("id") id: string, @Body() body: GrammarGroupUpdateDto) {
+    return this.content.updateGrammarGroup(id, body);
+  }
+
+  @ApiBearerAuth()
+  @Delete("admin/content/grammar-groups/:id")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  deleteGrammarGroup(@Param("id") id: string) {
+    return this.content.deleteGrammarGroup(id);
   }
 }

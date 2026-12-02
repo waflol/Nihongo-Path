@@ -9,6 +9,7 @@ import type { TextbookDocument } from "./schemas/textbook.schema.js";
 import type { UnitDocument } from "./schemas/unit.schema.js";
 import type { VocabularyDocument } from "./schemas/vocabulary.schema.js";
 import type { GrammarCategoryDocument, GrammarCategoryKind } from "./schemas/grammar-category.schema.js";
+import type { GrammarGroupDocument } from "./schemas/grammar-group.schema.js";
 import { DEFAULT_GRAMMAR_CATEGORIES } from "./grammar-categories.data.js";
 import { mapSuperHonkiSource } from "./grammar-source.js";
 import { grammarTextbookFilter } from "./grammar-filter.js";
@@ -149,6 +150,8 @@ export class ContentService {
     private readonly grammar: Model<GrammarPointDocument>,
     @InjectModel("GrammarCategory")
     private readonly category: Model<GrammarCategoryDocument>,
+    @InjectModel("GrammarGroup")
+    private readonly group: Model<GrammarGroupDocument>,
   ) {}
 
   private normalize(query: Partial<ContentQuery>): {
@@ -468,6 +471,48 @@ export class ContentService {
   async deleteGrammar(id: string): Promise<void> {
     const res = await this.grammar.deleteOne({ _id: objectId(id) }).exec();
     if (res.deletedCount === 0) throw new NotFoundException("Grammar point not found");
+  }
+
+  /** Groups by level and number; the first read derives them from the points that already carry one. */
+  async listGrammarGroups(): Promise<GrammarGroupDocument[]> {
+    if ((await this.group.estimatedDocumentCount().exec()) === 0) {
+      const rows = await this.grammar.aggregate<{ _id: { level: string; no: number }; vi?: string; ja?: string }>([
+        { $match: { groupNo: { $gt: 0 }, level: { $exists: true } } },
+        { $group: { _id: { level: "$level", no: "$groupNo" }, vi: { $first: "$groupVi" }, ja: { $first: "$groupJa" } } },
+      ]);
+      if (rows.length) {
+        await this.group
+          .insertMany(
+            rows.map((r) => ({ level: r._id.level, no: r._id.no, vi: r.vi || `Nhóm ${r._id.no}`, ja: r.ja ?? "" })),
+            { ordered: false },
+          )
+          .catch(() => undefined);
+      }
+    }
+    return this.group.find().sort({ level: -1, no: 1 }).exec();
+  }
+
+  async createGrammarGroup(input: { level: string; vi: string; ja?: string }): Promise<GrammarGroupDocument> {
+    await this.listGrammarGroups();
+    const last = await this.group.findOne({ level: input.level }).sort({ no: -1 }).exec();
+    return this.group.create({ level: input.level, no: (last?.no ?? 0) + 1, vi: input.vi, ja: input.ja ?? "" });
+  }
+
+  /** Renaming also rewrites the copy kept on each grammar point of the group. */
+  async updateGrammarGroup(id: string, input: { vi?: string; ja?: string }): Promise<GrammarGroupDocument> {
+    const doc = await this.group.findByIdAndUpdate(objectId(id), omitUndefined(input), { new: true, runValidators: true }).exec();
+    if (!doc) throw new NotFoundException("Group not found");
+    await this.grammar.updateMany({ level: doc.level, groupNo: doc.no }, { groupVi: doc.vi, groupJa: doc.ja }).exec();
+    return doc;
+  }
+
+  /** Deleting leaves its points ungrouped. */
+  async deleteGrammarGroup(id: string): Promise<void> {
+    const doc = await this.group.findByIdAndDelete(objectId(id)).exec();
+    if (!doc) throw new NotFoundException("Group not found");
+    await this.grammar
+      .updateMany({ level: doc.level, groupNo: doc.no }, { $unset: { groupNo: "", groupVi: "", groupJa: "" } })
+      .exec();
   }
 
   /** Themes and contexts in display order; the defaults are seeded the first time. */

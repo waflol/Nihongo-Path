@@ -172,7 +172,8 @@ export function GrammarImportConsole() {
         <a href="/admin/content" className="text-sm text-[var(--primary)]">← Nội dung</a>
       </div>
 
-      <label className="mt-4 flex items-center gap-2 text-sm text-[var(--foreground)]">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <label className="flex items-center gap-2 text-sm text-[var(--foreground)]">
         Trạng thái
         <select value={status} onChange={(e) => { setStatus(e.target.value as Status); setSelected(new Set()); }} className="rounded-lg border border-[var(--border)] bg-[var(--background-1)] px-3 py-2 text-sm">
           <option value="">Tất cả</option>
@@ -180,6 +181,8 @@ export function GrammarImportConsole() {
           <option value="PUBLISHED">Đã publish</option>
         </select>
       </label>
+      <a href="/admin/content/grammar/new" className={`${button} bg-[var(--primary)] text-[var(--primary-foreground)]`}>+ Tạo mới</a>
+      </div>
 
       {message && <p role="status" className="mt-4 rounded-xl bg-[var(--background-1)] p-3 text-sm">{message}</p>}
       {!items && !message && <p className="py-12 text-center text-sm text-[var(--muted-foreground)]">Đang tải…</p>}

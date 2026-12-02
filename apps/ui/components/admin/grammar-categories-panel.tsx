@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { IconButton } from "@/components/admin/icon-button";
 import { useConfirm } from "@/components/learn/use-confirm";
 import { reloadGrammarCategories } from "@/lib/use-grammar-categories";
 
@@ -153,12 +154,12 @@ function Section({
               <>
                 <span className="flex-1 text-[var(--foreground)]">{row.vi}</span>
                 <span lang="ja" className="text-[var(--muted-foreground)]">{row.ja}</span>
-                <button type="button" onClick={() => setEditing({ id: row._id, vi: row.vi, ja: row.ja ?? "" })} className={button}>
-                  Sửa
-                </button>
-                <button type="button" onClick={() => void onDelete(row)} className={`${button} text-[#b91c1c]`}>
-                  Xoá
-                </button>
+                <IconButton label="Sửa" onClick={() => setEditing({ id: row._id, vi: row.vi, ja: row.ja ?? "" })}>
+                  <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                </IconButton>
+                <IconButton label="Xoá" tone="danger" onClick={() => void onDelete(row)}>
+                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                </IconButton>
               </>
             )}
           </li>

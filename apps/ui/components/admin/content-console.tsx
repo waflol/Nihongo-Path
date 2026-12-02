@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNo
 import Link from "next/link";
 import { IconButton } from "@/components/admin/icon-button";
 import { GrammarCategoriesPanel } from "@/components/admin/grammar-categories-panel";
+import { GrammarGroupsPanel } from "@/components/admin/grammar-groups-panel";
 import { GrammarEditor } from "@/components/admin/grammar-editor";
 import { GrammarDetail, type GrammarDetailData } from "@/components/learn/grammar-detail";
 import { JaMarkup } from "@/components/learn/furigana";
@@ -19,7 +20,7 @@ import { JaMarkup } from "@/components/learn/furigana";
  * API (non-admin caller) surfaces as an error banner (T-P2-04).
  */
 
-export type ContentKind = "textbooks" | "grammar" | "categories";
+export type ContentKind = "textbooks" | "grammar" | "categories" | "groups";
 
 interface Item {
   _id: string;
@@ -44,6 +45,7 @@ function parseLevels(value: string | undefined): string[] {
 const KINDS: { key: ContentKind; label: string; fields: string[] }[] = [
   { key: "textbooks", label: "Giáo trình", fields: ["title", "level", "status"] },
   { key: "categories", label: "Chủ đề & Bối cảnh", fields: [] },
+  { key: "groups", label: "Nhóm ngữ pháp", fields: [] },
   { key: "grammar", label: "Ngữ pháp", fields: ["label", "meaning", "level", "status"] },
 ];
 
@@ -96,6 +98,8 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
   const [statusFilter, setStatusFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
+  // The "Tạo …" popup; editing a row opens the same popup via `form.__id`.
+  const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   // Bumped after create/delete to re-run the fetch effect.
@@ -124,7 +128,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
   }, [searchInput]);
 
   useEffect(() => {
-    if (kind === "categories") return;
+    if (kind === "categories" || kind === "groups") return;
     let cancelled = false;
 
     (async () => {
@@ -176,7 +180,13 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
     setStatusFilter("");
     setItems([]);
     setForm({});
+    setCreating(false);
     setError(null);
+  }
+
+  function closeForm() {
+    setForm({});
+    setCreating(false);
   }
 
   const editingId = form.__id ?? null;
@@ -207,7 +217,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
       return;
     }
     if (res.ok) {
-      setForm({});
+      closeForm();
       refetch();
     } else {
       const data = (await res.json().catch(() => null)) as { message?: string } | null;
@@ -408,6 +418,8 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
 
       {kind === "categories" ? (
         <GrammarCategoriesPanel />
+      ) : kind === "groups" ? (
+        <GrammarGroupsPanel />
       ) : (
       <>
       {/* Grammar points carry much more than the generic fields: use the full editor. */}
@@ -423,13 +435,21 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
             }}
           />
         </div>
-      ) : kind === "grammar" ? null : (
+      ) : kind === "grammar" || !(creating || editingId) ? null : (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        onClick={closeForm}
+        role="dialog"
+        aria-modal="true"
+        aria-label={editingId ? "Sửa bản ghi" : "Tạo mới"}
+      >
       <form
         onSubmit={submit}
-        className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5 shadow-2xl"
       >
         <h2 className="text-sm font-semibold text-[var(--foreground)]">
-          {editingId ? "Sửa bản ghi" : `Tạo ${spec.label.toLowerCase()}`}
+          {editingId ? "Sửa bản ghi" : "Tạo mới"}
         </h2>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {spec.fields
@@ -501,17 +521,16 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
                 ? "Lưu thay đổi"
                 : "Tạo mới"}
           </button>
-          {editingId && (
             <button
               type="button"
-              onClick={() => setForm({})}
+              onClick={closeForm}
               className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
             >
-              Huỷ sửa
+              Huỷ
             </button>
-          )}
         </div>
       </form>
+      </div>
       )}
 
       {/* Browse toolbar: search / level / status filters + result count */}
@@ -559,6 +578,18 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
           >
             + Tạo ngữ pháp
           </Link>
+        )}
+        {kind === "textbooks" && (
+          <button
+            type="button"
+            onClick={() => {
+              setForm({});
+              setCreating(true);
+            }}
+            className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:opacity-90"
+          >
+            + Tạo mới
+          </button>
         )}
       </div>
 
@@ -731,6 +762,7 @@ function placeholderFor(kind: ContentKind, field: string): string {
     textbooks: { title: "Tên giáo trình", level: "N5" },
     grammar: { label: "は / が", meaning: "nhấn đề tài" },
     categories: {},
+    groups: {},
   };
   return map[kind][field] ?? "";
 }

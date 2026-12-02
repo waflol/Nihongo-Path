@@ -538,3 +538,38 @@ export class GrammarCategoryUpdateDto {
   @MaxLength(120)
   ja?: string;
 }
+
+export class GrammarGroupDto {
+  @ApiProperty({ example: "N5" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(10)
+  level: string;
+
+  @ApiProperty({ description: "Vietnamese name" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  vi: string;
+
+  @ApiPropertyOptional({ description: "Japanese name" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  ja?: string;
+}
+
+export class GrammarGroupUpdateDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  vi?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  ja?: string;
+}

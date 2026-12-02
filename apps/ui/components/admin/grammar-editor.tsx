@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { GrammarDetail, type GrammarDetailData, type GrammarExample } from "@/components/learn/grammar-detail";
 import { useConfirm } from "@/components/learn/use-confirm";
+import type { GrammarGroup } from "@/components/admin/grammar-groups-panel";
 import { useGrammarCategories } from "@/lib/use-grammar-categories";
 import { BOOKS, LEVELS, type Category } from "@/lib/grammar-catalog";
 
@@ -103,7 +104,7 @@ function toPayload(f: Form) {
     textbookRefs: f.textbookRefs.filter((r) => r.unitId.trim()),
     themeIds: f.themeIds,
     contextIds: f.contextIds,
-    ...(f.groupNo ? { groupNo: Number(f.groupNo) } : {}),
+    groupNo: f.groupNo ? Number(f.groupNo) : 0,
     groupJa: f.groupJa.trim(),
     groupVi: f.groupVi.trim(),
   };
@@ -161,6 +162,17 @@ const without = <T,>(list: T[], index: number) => list.filter((_, i) => i !== in
 /** Without `id` it creates a new point (and `onSaved` gets the new id). */
 export function GrammarEditor({ id, onClose, onSaved }: { id?: string; onClose: () => void; onSaved: (id: string) => void }) {
   const { themes, contexts } = useGrammarCategories();
+  const [groups, setGroups] = useState<GrammarGroup[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void fetch("/api/admin/content/grammar-groups", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<GrammarGroup[]>) : []))
+      .catch(() => [])
+      .then((g) => alive && setGroups(g));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [doc, setDoc] = useState<Doc | null>(() => (id ? null : ({} as Doc)));
   const [form, setForm] = useState<Form | null>(() => (id ? null : toForm({} as Doc)));
   const [error, setError] = useState("");
@@ -313,11 +325,22 @@ export function GrammarEditor({ id, onClose, onSaved }: { id?: string; onClose: 
             <Chips options={themes} value={form.themeIds} onChange={(themeIds) => set({ themeIds })} />
             <p className="text-sm text-[var(--muted-foreground)]">Bối cảnh</p>
             <Chips options={contexts} value={form.contextIds} onChange={(contextIds) => set({ contextIds })} />
-            <div className="grid gap-3 sm:grid-cols-[6rem_1fr_1fr]">
-              <Field label="Nhóm số"><input type="number" min={0} value={form.groupNo} onChange={(e) => set({ groupNo: e.target.value })} className={input} /></Field>
-              <Field label="Tên nhóm (Việt)">{text("groupVi")}</Field>
-              <Field label="Tên nhóm (Nhật)">{text("groupJa")}</Field>
-            </div>
+            <Field label="Nhóm" hint={form.level ? `trong ${form.level}` : "chọn cấp độ trước"}>
+              <select
+                value={form.groupNo}
+                onChange={(e) => {
+                  const g = groups.find((x) => x.level === form.level && String(x.no) === e.target.value);
+                  set({ groupNo: e.target.value, groupVi: g?.vi ?? "", groupJa: g?.ja ?? "" });
+                }}
+                className={input}
+              >
+                <option value="">Không nhóm</option>
+                {groups.filter((g) => g.level === form.level).map((g) => <option key={g._id} value={String(g.no)}>{g.no}. {g.vi}</option>)}
+                {form.groupNo && !groups.some((g) => g.level === form.level && String(g.no) === form.groupNo) && (
+                  <option value={form.groupNo}>{form.groupNo}. {form.groupVi || "Nhóm cũ"}</option>
+                )}
+              </select>
+            </Field>
             <p className="text-sm text-[var(--muted-foreground)]">Giáo trình</p>
             {form.textbookRefs.map((ref, i) => (
               <div key={i} className="flex flex-wrap items-end gap-2">
@@ -337,7 +360,7 @@ export function GrammarEditor({ id, onClose, onSaved }: { id?: string; onClose: 
       )}
 
       {error && <p role="alert" className="rounded-lg border border-[var(--destructive)] px-4 py-3 text-sm text-[var(--destructive)]">{error}</p>}
-      <div className="sticky bottom-0 flex gap-2 border-t border-[var(--border)] bg-[var(--background)] py-3">
+      <div className="sticky bottom-0 flex gap-2 border-t border-[var(--border)] bg-[var(--background-1)] py-3">
         <button type="button" disabled={saving} onClick={() => void save()} className="rounded-lg bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60">{saving ? "Đang lưu…" : "Lưu thay đổi"}</button>
         <button type="button" onClick={onClose} className={ghost}>Huỷ</button>
       </div>
