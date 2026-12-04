@@ -1,0 +1,893 @@
+{
+ "added": [
+  {
+   "key": "n5-tachi",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/tachi.html",
+   "level": "N5",
+   "label": "～たち",
+   "meaning": "Các ~; ~ và những người cùng nhóm"
+  },
+  {
+   "key": "n5-ni-modorimasu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/ni-modorimasu.html",
+   "level": "N5",
+   "label": "～に戻ります",
+   "meaning": "Quay lại…"
+  },
+  {
+   "key": "n5-i-adj-ku",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/i-adj-ku.html",
+   "level": "N5",
+   "label": "い-Adjく V",
+   "meaning": "Dạng trạng từ của tính từ い"
+  },
+  {
+   "key": "n5-na-adj-ni",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/na-adj-ni.html",
+   "level": "N5",
+   "label": "な-Adjに V",
+   "meaning": "Dạng trạng từ của tính từ な"
+  },
+  {
+   "key": "n5-ga-dekimasu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/ga-dekimasu.html",
+   "level": "N5",
+   "label": "～ができます",
+   "meaning": "Có thể làm gì"
+  },
+  {
+   "key": "n5-vru-koto",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/vru-koto.html",
+   "level": "N5",
+   "label": "V ること～",
+   "meaning": "Danh từ hóa động từ"
+  },
+  {
+   "key": "n5-keredo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/keredo.html",
+   "level": "N5",
+   "label": "～けれど、～",
+   "meaning": "Dù… nhưng…"
+  },
+  {
+   "key": "n5-keredomo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/keredomo.html",
+   "level": "N5",
+   "label": "～。けれども、～",
+   "meaning": "Tuy nhiên…"
+  },
+  {
+   "key": "n5-shikashi",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/shikashi.html",
+   "level": "N5",
+   "label": "～。しかし、～",
+   "meaning": "Tuy nhiên…"
+  },
+  {
+   "key": "n5-demo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/demo.html",
+   "level": "N5",
+   "label": "～。でも、～",
+   "meaning": "Nhưng mà…"
+  },
+  {
+   "key": "n5-dakara",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dakara.html",
+   "level": "N5",
+   "label": "だから、～",
+   "meaning": "Vì vậy…"
+  },
+  {
+   "key": "n5-soshite",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/soshite.html",
+   "level": "N5",
+   "label": "そして、～",
+   "meaning": "Và rồi…"
+  },
+  {
+   "key": "n5-sorekara",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/sorekara.html",
+   "level": "N5",
+   "label": "それから、～",
+   "meaning": "Sau đó…"
+  },
+  {
+   "key": "n5-dewa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dewa.html",
+   "level": "N5",
+   "label": "～。では、～",
+   "meaning": "Vậy thì…"
+  },
+  {
+   "key": "n5-soredewa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/soredewa.html",
+   "level": "N5",
+   "label": "～。それでは、～",
+   "meaning": "Vậy thì…"
+  },
+  {
+   "key": "n5-soreja",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/soreja.html",
+   "level": "N5",
+   "label": "～。それじゃ、～",
+   "meaning": "Thế thì…"
+  },
+  {
+   "key": "n5-ja-well-then-so",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/ja-well-then-so.html",
+   "level": "N5",
+   "label": "～。じゃ、～",
+   "meaning": "Thế nhé…"
+  },
+  {
+   "key": "n5-hotondo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/hotondo.html",
+   "level": "N5",
+   "label": "ほとんど～",
+   "meaning": "Hầu như, gần như"
+  },
+  {
+   "key": "n5-daitai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/daitai.html",
+   "level": "N5",
+   "label": "だいたい～",
+   "meaning": "Đại khái, phần lớn"
+  },
+  {
+   "key": "n5-taitei",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/taitei.html",
+   "level": "N5",
+   "label": "たいてい～",
+   "meaning": "Thường, đa số"
+  },
+  {
+   "key": "n5-maamaa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/maamaa.html",
+   "level": "N5",
+   "label": "まあまあ～",
+   "meaning": "Tạm được, bình thường"
+  },
+  {
+   "key": "n5-mousugu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/mousugu.html",
+   "level": "N5",
+   "label": "もうすぐ～",
+   "meaning": "Sắp, sắp sửa"
+  },
+  {
+   "key": "n5-suguni",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/suguni.html",
+   "level": "N5",
+   "label": "すぐに～",
+   "meaning": "Ngay lập tức"
+  },
+  {
+   "key": "n5-sakki",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/sakki.html",
+   "level": "N5",
+   "label": "さっき～",
+   "meaning": "Lúc nãy"
+  },
+  {
+   "key": "n5-dare",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dare.html",
+   "level": "N5",
+   "label": "だれ～",
+   "meaning": "Ai"
+  },
+  {
+   "key": "n5-dareka",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dareka.html",
+   "level": "N5",
+   "label": "だれか～",
+   "meaning": "Ai đó"
+  },
+  {
+   "key": "n5-daredemo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/daredemo.html",
+   "level": "N5",
+   "label": "だれでも～",
+   "meaning": "Ai cũng"
+  },
+  {
+   "key": "n5-daremo-masen",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/daremo-masen.html",
+   "level": "N5",
+   "label": "だれも～ません",
+   "meaning": "Không ai cả"
+  },
+  {
+   "key": "n5-dokoka",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dokoka.html",
+   "level": "N5",
+   "label": "どこか～",
+   "meaning": "Ở đâu đó"
+  },
+  {
+   "key": "n5-dokodemo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dokodemo.html",
+   "level": "N5",
+   "label": "どこでも～",
+   "meaning": "Ở đâu cũng"
+  },
+  {
+   "key": "n5-dokonimo-masen",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dokonimo-masen.html",
+   "level": "N5",
+   "label": "どこにも～ません",
+   "meaning": "Không ở đâu cả"
+  },
+  {
+   "key": "n5-dokohemo-masen",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dokohemo-masen.html",
+   "level": "N5",
+   "label": "どこへも～ません",
+   "meaning": "Không đi đâu cả"
+  },
+  {
+   "key": "n5-dokomo-masen",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dokomo-masen.html",
+   "level": "N5",
+   "label": "どこも～ません",
+   "meaning": "Không nơi nào"
+  },
+  {
+   "key": "n5-donata",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/donata.html",
+   "level": "N5",
+   "label": "どなた～",
+   "meaning": "Vị nào (lịch sự)"
+  },
+  {
+   "key": "n5-doredemo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/doredemo.html",
+   "level": "N5",
+   "label": "どれでも～",
+   "meaning": "Bất kỳ cái nào"
+  },
+  {
+   "key": "n5-nani",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/nani.html",
+   "level": "N5",
+   "label": "なに～",
+   "meaning": "Cái gì"
+  },
+  {
+   "key": "n5-nanika",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/nanika.html",
+   "level": "N5",
+   "label": "なにか～",
+   "meaning": "Cái gì đó"
+  },
+  {
+   "key": "n5-nanimo-masen",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/nanimo-masen.html",
+   "level": "N5",
+   "label": "なにも～ません",
+   "meaning": "Không gì cả"
+  },
+  {
+   "key": "n5-nan",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/nan.html",
+   "level": "N5",
+   "label": "なん～",
+   "meaning": "Cái gì (dạng biến thể)"
+  },
+  {
+   "key": "n5-nande",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/nande.html",
+   "level": "N5",
+   "label": "なんで～",
+   "meaning": "Tại sao"
+  },
+  {
+   "key": "n5-nandemo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/nandemo.html",
+   "level": "N5",
+   "label": "なんでも～",
+   "meaning": "Cái gì cũng"
+  },
+  {
+   "key": "n5-nanto-iimasu-ka",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/nanto-iimasu-ka.html",
+   "level": "N5",
+   "label": "～なんと言いますか",
+   "meaning": "Gọi là gì nhỉ"
+  },
+  {
+   "key": "n5-dou-iimasu-ka",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dou-iimasu-ka.html",
+   "level": "N5",
+   "label": "～どう言いますか",
+   "meaning": "Nói thế nào"
+  },
+  {
+   "key": "n5-dou-shimasu-ka",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/dou-shimasu-ka.html",
+   "level": "N5",
+   "label": "～どうしますか",
+   "meaning": "Làm sao bây giờ"
+  },
+  {
+   "key": "n5-itsudemo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/itsudemo.html",
+   "level": "N5",
+   "label": "いつでも～",
+   "meaning": "Bất cứ khi nào"
+  },
+  {
+   "key": "n5-itsuka",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/itsuka.html",
+   "level": "N5",
+   "label": "いつか～",
+   "meaning": "Một ngày nào đó"
+  },
+  {
+   "key": "n5-ikutsu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/ikutsu.html",
+   "level": "N5",
+   "label": "いくつ～",
+   "meaning": "Bao nhiêu (cái, tuổi)"
+  },
+  {
+   "key": "n5-ha-taihen-desu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/ha-taihen-desu.html",
+   "level": "N5",
+   "label": "～はたいへんです",
+   "meaning": "Rất vất vả, khó khăn"
+  },
+  {
+   "key": "n5-tabun",
+   "url": "https://www.vnjpclub.com/ngu-phap-n5/tabun.html",
+   "level": "N5",
+   "label": "たぶん",
+   "meaning": "Có lẽ, chắc là"
+  },
+  {
+   "key": "n4-chuu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/chuu.html",
+   "level": "N4",
+   "label": "～中",
+   "meaning": "Đang… / trong lúc…"
+  },
+  {
+   "key": "n4-naku-naru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/naku-naru.html",
+   "level": "N4",
+   "label": "～なくなる",
+   "meaning": "Không còn ~ nữa"
+  },
+  {
+   "key": "n4-dakara-n4",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/dakara-n4.html",
+   "level": "N4",
+   "label": "文A。だから 文B。",
+   "meaning": "Vì thế, cho nên"
+  },
+  {
+   "key": "n4-nai-koto-ni-suru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/nai-koto-ni-suru.html",
+   "level": "N4",
+   "label": "～ないことにする",
+   "meaning": "Quyết định không…"
+  },
+  {
+   "key": "n4-nai-koto-ni-naru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/nai-koto-ni-naru.html",
+   "level": "N4",
+   "label": "～ないことになる",
+   "meaning": "Thành ra không…"
+  },
+  {
+   "key": "n4-tara-ikaga-desu-ka",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/tara-ikaga-desu-ka.html",
+   "level": "N4",
+   "label": "～たらいかがですか",
+   "meaning": "Nếu… thì sao? (lịch sự)"
+  },
+  {
+   "key": "n4-sashiageru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/sashiageru.html",
+   "level": "N4",
+   "label": "～をさしあげる",
+   "meaning": "Biếu, dâng (khiêm nhường cho người trên)"
+  },
+  {
+   "key": "n4-te-sashiageru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/te-sashiageru.html",
+   "level": "N4",
+   "label": "～てさしあげる",
+   "meaning": "Làm cho (kính trọng)"
+  },
+  {
+   "key": "n4-tteiu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/tteiu.html",
+   "level": "N4",
+   "label": "～っていう",
+   "meaning": "Gọi là…, nói là…"
+  },
+  {
+   "key": "n4-sonna",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/sonna.html",
+   "level": "N4",
+   "label": "そんな～",
+   "meaning": "Như vậy…, kiểu đó…"
+  },
+  {
+   "key": "n4-douiu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/douiu.html",
+   "level": "N4",
+   "label": "どういう～",
+   "meaning": "… như thế nào?"
+  },
+  {
+   "key": "n4-konna-sonna-anna",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/konna-sonna-anna.html",
+   "level": "N4",
+   "label": "こんな／そんな／あんな",
+   "meaning": "~ như thế này; ~ như thế đó; ~ như thế kia"
+  },
+  {
+   "key": "n4-soretomo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n4/soretomo.html",
+   "level": "N4",
+   "label": "～？それとも～？",
+   "meaning": "…? Hay là …?"
+  },
+  {
+   "key": "n3-toiu-no-wa-1",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/toiu-no-wa-1.html",
+   "level": "N3",
+   "label": "～。というのは～。",
+   "meaning": "Vì, lý do là"
+  },
+  {
+   "key": "n3-youni-shimashou",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/youni-shimashou.html",
+   "level": "N3",
+   "label": "～ようにしましょう",
+   "meaning": "Hãy cố gắng…"
+  },
+  {
+   "key": "n3-tsumori-de",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/tsumori-de.html",
+   "level": "N3",
+   "label": "〜つもりで",
+   "meaning": "Với ý định, định làm"
+  },
+  {
+   "key": "n3-kurai-wa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/kurai-wa.html",
+   "level": "N3",
+   "label": "～くらいは～",
+   "meaning": "Ít nhất thì, chí ít"
+  },
+  {
+   "key": "n3-temo-shikata-ga-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/temo-shikata-ga-nai.html",
+   "level": "N3",
+   "label": "～ても仕方がない",
+   "meaning": "Dù có ~ cũng chẳng ích gì"
+  },
+  {
+   "key": "n3-muki",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/muki.html",
+   "level": "N3",
+   "label": "～向き",
+   "meaning": "Phù hợp với ~; hợp để ~"
+  },
+  {
+   "key": "n3-kikkake-de",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/kikkake-de.html",
+   "level": "N3",
+   "label": "～きっかけで",
+   "meaning": "Từ một dịp ~ mà bắt đầu; nhờ chuyện ~ mà"
+  },
+  {
+   "key": "n3-no-hanashi-de-wa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/no-hanashi-de-wa.html",
+   "level": "N3",
+   "label": "～の話では",
+   "meaning": "Theo lời ~ thì; theo chuyện ~ kể thì"
+  },
+  {
+   "key": "n3-mama-ni-suru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/mama-ni-suru.html",
+   "level": "N3",
+   "label": "～ままにする",
+   "meaning": "Cứ để nguyên ~; giữ ở trạng thái ~"
+  },
+  {
+   "key": "n3-to-wa-omoenai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/to-wa-omoenai.html",
+   "level": "N3",
+   "label": "～とは思えない",
+   "meaning": "Khó mà tin là ~; không thấy có thể cho là ~"
+  },
+  {
+   "key": "n3-ki-ga-suru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/ki-ga-suru.html",
+   "level": "N3",
+   "label": "～気がする",
+   "meaning": "Có cảm giác là ~; hình như ~"
+  },
+  {
+   "key": "n3-de-ippai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/de-ippai.html",
+   "level": "N3",
+   "label": "Nでいっぱいだ",
+   "meaning": "Đầy ~, tràn ngập ~"
+  },
+  {
+   "key": "n3-keikou-ga-aru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/keikou-ga-aru.html",
+   "level": "N3",
+   "label": "～傾向がある",
+   "meaning": "Có xu hướng ~; thường có khuynh hướng ~"
+  },
+  {
+   "key": "n3-naosu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n3/naosu.html",
+   "level": "N3",
+   "label": "～直す",
+   "meaning": "Làm lại; làm lại cho đúng hoặc tốt hơn"
+  },
+  {
+   "key": "n2-toiumo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/toiumo.html",
+   "level": "N2",
+   "label": "～というのも",
+   "meaning": "Bởi vì…, lý do là…"
+  },
+  {
+   "key": "n2-mo-nande-mo-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/mo-nande-mo-nai.html",
+   "level": "N2",
+   "label": "～もなんでもない",
+   "meaning": "Không hề…, chẳng… chút nào"
+  },
+  {
+   "key": "n2-toiu-no-ka",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/toiu-no-ka.html",
+   "level": "N2",
+   "label": "～というのか",
+   "meaning": "Ý là…, có thể gọi là…?"
+  },
+  {
+   "key": "n2-to-iu-mono-wa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/to-iu-mono-wa.html",
+   "level": "N2",
+   "label": "～というものは",
+   "meaning": "Nói đến ~ thì; ~ vốn là thứ"
+  },
+  {
+   "key": "n2-kara-naru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/kara-naru.html",
+   "level": "N2",
+   "label": "～からなる",
+   "meaning": "Gồm có ~; được cấu thành từ ~"
+  },
+  {
+   "key": "n2-ni-mukete",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/ni-mukete.html",
+   "level": "N2",
+   "label": "～に向けて",
+   "meaning": "Hướng tới ~; nhằm chuẩn bị cho ~"
+  },
+  {
+   "key": "n2-wo-taishou-ni",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/wo-taishou-ni.html",
+   "level": "N2",
+   "label": "～を対象に",
+   "meaning": "Lấy ~ làm đối tượng; dành cho ~"
+  },
+  {
+   "key": "n2-ru-koto-no-nai-you-ni",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/ru-koto-no-nai-you-ni.html",
+   "level": "N2",
+   "label": "～ることのないように",
+   "meaning": "Để không…, tránh…"
+  },
+  {
+   "key": "n2-no-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/no-nai.html",
+   "level": "N2",
+   "label": "~のない~",
+   "meaning": "Không có…, thiếu…"
+  },
+  {
+   "key": "n2-ru-tokiri-ga-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/ru-tokiri-ga-nai.html",
+   "level": "N2",
+   "label": "～るときりがない",
+   "meaning": "Càng… càng không dứt"
+  },
+  {
+   "key": "n2-toiu-noni",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/toiu-noni.html",
+   "level": "N2",
+   "label": "～というのに",
+   "meaning": "Vậy mà…, thế mà…"
+  },
+  {
+   "key": "n2-toiu-noda",
+   "url": "https://www.vnjpclub.com/ngu-phap-n2/toiu-noda.html",
+   "level": "N2",
+   "label": "～というのだ",
+   "meaning": "Là như vậy, chính là…"
+  },
+  {
+   "key": "n1-nani-ni-shiro",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/nani-ni-shiro.html",
+   "level": "N1",
+   "label": "何にしろ／いずれにしろ",
+   "meaning": "Dù là ~ đi nữa; dù sao đi nữa"
+  },
+  {
+   "key": "n1-kare-kare",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/kare-kare.html",
+   "level": "N1",
+   "label": "～かれ～かれ",
+   "meaning": "Dù ít hay nhiều"
+  },
+  {
+   "key": "n1-tomo-tomo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/tomo-tomo.html",
+   "level": "N1",
+   "label": "～とも～とも",
+   "meaning": "Không thể kết luận rõ…"
+  },
+  {
+   "key": "n1-ya-shinai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/ya-shinai.html",
+   "level": "N1",
+   "label": "～やしない",
+   "meaning": "Tuyệt đối không… (mỉa mai)"
+  },
+  {
+   "key": "n1-te-mademo",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/te-mademo.html",
+   "level": "N1",
+   "label": "～てまでも",
+   "meaning": "Dù phải… vẫn…"
+  },
+  {
+   "key": "n1-bun-ni-wa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/bun-ni-wa.html",
+   "level": "N1",
+   "label": "～分には",
+   "meaning": "Nếu chỉ ~ thì; trong phạm vi ~ thì"
+  },
+  {
+   "key": "n1-ru-shimatsu-da",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/ru-shimatsu-da.html",
+   "level": "N1",
+   "label": "～る始末だ",
+   "meaning": "Cuối cùng thì… (kết xấu)"
+  },
+  {
+   "key": "n1-koto-kono-ue-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/koto-kono-ue-nai.html",
+   "level": "N1",
+   "label": "～ことこの上ない",
+   "meaning": "~ vô cùng, không gì hơn"
+  },
+  {
+   "key": "n1-tameshi-ga-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/tameshi-ga-nai.html",
+   "level": "N1",
+   "label": "～ためしがない",
+   "meaning": "Chưa từng có chuyện ~, chưa bao giờ ~"
+  },
+  {
+   "key": "n1-oboe-wa-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/oboe-wa-nai.html",
+   "level": "N1",
+   "label": "～覚えはない",
+   "meaning": "Không nhớ đã ~; không có lý do gì phải bị ~"
+  },
+  {
+   "key": "n1-bakiriga-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/bakiriga-nai.html",
+   "level": "N1",
+   "label": "～ばきりがない",
+   "meaning": "Vô số…"
+  },
+  {
+   "key": "n1-tarakiriga-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/tarakiriga-nai.html",
+   "level": "N1",
+   "label": "～たらきりがない",
+   "meaning": "Kể ra thì vô số"
+  },
+  {
+   "key": "n1-towa-kurabe-mono-ni-naranai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/towa-kurabe-mono-ni-naranai.html",
+   "level": "N1",
+   "label": "～とは比べものにならない",
+   "meaning": "Không thể so với…"
+  },
+  {
+   "key": "n1-to-ittemo-kagon-dewa-nai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/to-ittemo-kagon-dewa-nai.html",
+   "level": "N1",
+   "label": "～といっても過言ではない",
+   "meaning": "Nói rằng ~ cũng không quá lời"
+  },
+  {
+   "key": "n1-to-ittara-ari-wa-shinai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/to-ittara-ari-wa-shinai.html",
+   "level": "N1",
+   "label": "～といったらありはしない",
+   "meaning": "… vô cùng (chê)"
+  },
+  {
+   "key": "n1-to-ittara-aryashina",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/to-ittara-aryashina.html",
+   "level": "N1",
+   "label": "～といったらありゃしない",
+   "meaning": "… vô cùng (khẩu ngữ)"
+  },
+  {
+   "key": "n1-dake-dewa-sumanai",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/dake-dewa-sumanai.html",
+   "level": "N1",
+   "label": "～だけではすまない",
+   "meaning": "Không chỉ…"
+  },
+  {
+   "key": "n1-akatsuki-niwa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/akatsuki-niwa.html",
+   "level": "N1",
+   "label": "～あかつきには",
+   "meaning": "Khi ~ thành hiện thực thì; một khi ~ thành công thì"
+  },
+  {
+   "key": "n1-atte-koso",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/atte-koso.html",
+   "level": "N1",
+   "label": "Nあってこそ",
+   "meaning": "Chính nhờ có ~ mới"
+  },
+  {
+   "key": "n1-ni-kamakete",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/ni-kamakete.html",
+   "level": "N1",
+   "label": "～にかまけて",
+   "meaning": "Mải ~ mà bỏ bê; bận ~ nên lơ là"
+  },
+  {
+   "key": "n1-ni-iwasereba",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/ni-iwasereba.html",
+   "level": "N1",
+   "label": "～に言わせれば",
+   "meaning": "Theo quan điểm của…"
+  },
+  {
+   "key": "n1-kara-iwasereba",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/kara-iwasereba.html",
+   "level": "N1",
+   "label": "～から言わせれば",
+   "meaning": "Nếu hỏi… thì…"
+  },
+  {
+   "key": "n1-wo-zentei-toshite",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/wo-zentei-toshite.html",
+   "level": "N1",
+   "label": "～を前提として",
+   "meaning": "Với tiền đề…"
+  },
+  {
+   "key": "n1-wo-zentei-ni-shite",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/wo-zentei-ni-shite.html",
+   "level": "N1",
+   "label": "～を前提にして",
+   "meaning": "Lấy… làm điều kiện"
+  },
+  {
+   "key": "n1-zentei-de",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/zentei-de.html",
+   "level": "N1",
+   "label": "～前提で",
+   "meaning": "Trên cơ sở…"
+  },
+  {
+   "key": "n1-mo-ai-matte",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/mo-ai-matte.html",
+   "level": "N1",
+   "label": "～も相まって",
+   "meaning": "Cộng thêm…"
+  },
+  {
+   "key": "n1-wo-hete",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/wo-hete.html",
+   "level": "N1",
+   "label": "～を経て",
+   "meaning": "Trải qua…"
+  },
+  {
+   "key": "n1-mo-kanete",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/mo-kanete.html",
+   "level": "N1",
+   "label": "～も兼ねて",
+   "meaning": "Kiêm luôn…"
+  },
+  {
+   "key": "n1-toiu-mono",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/toiu-mono.html",
+   "level": "N1",
+   "label": "～というもの",
+   "meaning": "Thật sự là…"
+  },
+  {
+   "key": "n1-zume",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/zume.html",
+   "level": "N1",
+   "label": "～づめ",
+   "meaning": "Liên tục ~, suốt thời gian chỉ ~"
+  },
+  {
+   "key": "n1-ni-yorazu",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/ni-yorazu.html",
+   "level": "N1",
+   "label": "～によらず",
+   "meaning": "Không phụ thuộc…"
+  },
+  {
+   "key": "n1-you-ni-yotte-wa",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/you-ni-yotte-wa.html",
+   "level": "N1",
+   "label": "～ようによっては",
+   "meaning": "Tùy cách ~ mà có thể"
+  },
+  {
+   "key": "n1-te-miseru",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/te-miseru.html",
+   "level": "N1",
+   "label": "～てみせる",
+   "meaning": "Sẽ làm cho xem"
+  },
+  {
+   "key": "n1-beku-shite",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/beku-shite.html",
+   "level": "N1",
+   "label": "～べくして",
+   "meaning": "~ là điều tất yếu; có lý do nên mới ~"
+  },
+  {
+   "key": "n1-nagara-no",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/nagara-no.html",
+   "level": "N1",
+   "label": "～ながらの～",
+   "meaning": "Vốn dĩ…"
+  },
+  {
+   "key": "n1-hyoushi-ni",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/hyoushi-ni.html",
+   "level": "N1",
+   "label": "～拍子に",
+   "meaning": "Đúng lúc ~ thì bất ngờ; do ~ mà lỡ"
+  },
+  {
+   "key": "n1-magire-ni",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/magire-ni.html",
+   "level": "N1",
+   "label": "～まぎれに",
+   "meaning": "Trong cơn ~; vì quá ~ mà làm liều"
+  },
+  {
+   "key": "n1-wo-sakai-ni-shite",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/wo-sakai-ni-shite.html",
+   "level": "N1",
+   "label": "～を境にして",
+   "meaning": "Kể từ…"
+  },
+  {
+   "key": "n1-ni-itatta",
+   "url": "https://www.vnjpclub.com/ngu-phap-n1/ni-itatta.html",
+   "level": "N1",
+   "label": "～に至った",
+   "meaning": "Dẫn đến…"
+  }
+ ]
+}

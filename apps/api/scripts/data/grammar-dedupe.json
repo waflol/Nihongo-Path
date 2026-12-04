@@ -1,0 +1,350 @@
+{
+ "remove": [
+  {
+   "id": "6b1278408edbf3ec759a37c1",
+   "label": "ですか",
+   "level": "N5",
+   "status": "DRAFT",
+   "keep": "6b0817685fe8725b34fe6274",
+   "keepLabel": "～は～ですか"
+  },
+  {
+   "id": "6b12784a8edbf3ec759a3843",
+   "label": "の中で～が一番",
+   "level": "N5",
+   "status": "DRAFT",
+   "keep": "6b0817685fe8725b34fe62a2",
+   "keepLabel": "～の中[なか]で～がいちばん～"
+  },
+  {
+   "id": "6b1278468edbf3ec759a380b",
+   "label": "まるで～よう",
+   "level": "N3",
+   "status": "DRAFT",
+   "keep": "6b0817685fe8725b34fe63a1",
+   "keepLabel": "まるで／ちょうど（～ようだ／～みたいだ）"
+  },
+  {
+   "id": "6b1278428edbf3ec759a37df",
+   "label": "いくら～ても",
+   "level": "N3",
+   "status": "DRAFT",
+   "keep": "6b0817685fe8725b34fe63a5",
+   "keepLabel": "どんなに／いくら／たとえ（～ても／～でも）"
+  },
+  {
+   "id": "6b1278428edbf3ec759a37dc",
+   "label": "以上 / 上は",
+   "level": "N2",
+   "status": "PUBLISHED",
+   "keep": "6b0817685fe8725b34fe63ee",
+   "keepLabel": "～以上[いじょう](は)"
+  },
+  {
+   "id": "6b1278468edbf3ec759a380d",
+   "label": "ますように",
+   "level": "N3",
+   "status": "DRAFT",
+   "keep": "6b0817685fe8725b34fe6380",
+   "keepLabel": "～ように（期待[きたい]・目的[もくてき]）"
+  },
+  {
+   "id": "6b127b898edbf3ec759a392e",
+   "label": "～に〜ない／に～られない",
+   "level": "N2",
+   "status": "DRAFT",
+   "keep": "6b127b898edbf3ec759a392d",
+   "keepLabel": "ようにも～ない"
+  },
+  {
+   "id": "6b127fc68edbf3ec759a39de",
+   "label": "さっき～",
+   "level": "N5",
+   "status": "DRAFT",
+   "keep": "6b12784b8edbf3ec759a3859",
+   "keepLabel": "さっき"
+  },
+  {
+   "id": "6b127fc78edbf3ec759a39f7",
+   "label": "たぶん",
+   "level": "N5",
+   "status": "DRAFT",
+   "keep": "6b12784e8edbf3ec759a387b",
+   "keepLabel": "たぶん"
+  },
+  {
+   "id": "6b12784f8edbf3ec759a3888",
+   "label": "てこそ",
+   "level": "N1",
+   "status": "PUBLISHED",
+   "keep": "6b12784f8edbf3ec759a388e",
+   "keepLabel": "てこそ"
+  },
+  {
+   "id": "6b1278458edbf3ec759a380a",
+   "label": "ままに",
+   "level": "N1",
+   "status": "DRAFT",
+   "keep": "6b1278458edbf3ec759a3809",
+   "keepLabel": "ままに"
+  },
+  {
+   "id": "6b127b8d8edbf3ec759a395c",
+   "label": "～というか~というか",
+   "level": "N1",
+   "status": "DRAFT",
+   "keep": "6b127b898edbf3ec759a3930",
+   "keepLabel": "～というか～というか"
+  },
+  {
+   "id": "6b1278458edbf3ec759a3808",
+   "label": "まで",
+   "level": "N3",
+   "status": "DRAFT",
+   "keep": "6b0817685fe8725b34fe636b",
+   "keepLabel": "まで"
+  },
+  {
+   "id": "6b12784d8edbf3ec759a386b",
+   "label": "それで",
+   "level": "N2",
+   "status": "DRAFT",
+   "keep": "6b12784d8edbf3ec759a386a",
+   "keepLabel": "それで"
+  },
+  {
+   "id": "6b1278478edbf3ec759a3821",
+   "label": "なかなか",
+   "level": "N3",
+   "status": "DRAFT",
+   "keep": "6b1278478edbf3ec759a3822",
+   "keepLabel": "なかなか"
+  }
+ ],
+ "confusable": [
+  {
+   "a": "6b0817685fe8725b34fe6366",
+   "aLabel": "でも（ví dụ cực đoan）",
+   "b": "6b0817685fe8725b34fe6369",
+   "bLabel": "も（ví dụ cực đoan）",
+   "note": "Cùng nghĩa 'ngay cả … cũng', khác ở từ đi kèm (でも / も / さえ)."
+  },
+  {
+   "a": "6b0817685fe8725b34fe6366",
+   "aLabel": "でも（ví dụ cực đoan）",
+   "b": "6b0817685fe8725b34fe636a",
+   "bLabel": "さえ（ví dụ cực đoan）",
+   "note": "Cùng nghĩa 'ngay cả … cũng', khác ở từ đi kèm (でも / も / さえ)."
+  },
+  {
+   "a": "6b0817685fe8725b34fe6369",
+   "aLabel": "も（ví dụ cực đoan）",
+   "b": "6b0817685fe8725b34fe636a",
+   "bLabel": "さえ（ví dụ cực đoan）",
+   "note": "Cùng nghĩa 'ngay cả … cũng', khác ở từ đi kèm (でも / も / さえ)."
+  },
+  {
+   "a": "6b0817685fe8725b34fe637c",
+   "aLabel": "～(かの)ようだ／～のようだ／～(かの)ように／～のように（ví von）",
+   "b": "6b0817685fe8725b34fe637d",
+   "bLabel": "～ように（giống như, đại khái như nhau）",
+   "note": "Đều là 'giống như': ようだ nghiêng về suy đoán/so sánh, みたいだ thân mật hơn, まるで nhấn mạnh phép so sánh."
+  },
+  {
+   "a": "6b0817685fe8725b34fe637c",
+   "aLabel": "～(かの)ようだ／～のようだ／～(かの)ように／～のように（ví von）",
+   "b": "6b0817685fe8725b34fe63a1",
+   "bLabel": "まるで／ちょうど（～ようだ／～みたいだ）",
+   "note": "Đều là 'giống như': ようだ nghiêng về suy đoán/so sánh, みたいだ thân mật hơn, まるで nhấn mạnh phép so sánh."
+  },
+  {
+   "a": "6b0817685fe8725b34fe637c",
+   "aLabel": "～(かの)ようだ／～のようだ／～(かの)ように／～のように（ví von）",
+   "b": "6b0817685fe8725b34fe63b3",
+   "bLabel": "～のようだ／～みたいだ（giống như）",
+   "note": "Đều là 'giống như': ようだ nghiêng về suy đoán/so sánh, みたいだ thân mật hơn, まるで nhấn mạnh phép so sánh."
+  },
+  {
+   "a": "6b0817685fe8725b34fe637d",
+   "aLabel": "～ように（giống như, đại khái như nhau）",
+   "b": "6b0817685fe8725b34fe63a1",
+   "bLabel": "まるで／ちょうど（～ようだ／～みたいだ）",
+   "note": "Đều là 'giống như': ようだ nghiêng về suy đoán/so sánh, みたいだ thân mật hơn, まるで nhấn mạnh phép so sánh."
+  },
+  {
+   "a": "6b0817685fe8725b34fe637d",
+   "aLabel": "～ように（giống như, đại khái như nhau）",
+   "b": "6b0817685fe8725b34fe63b3",
+   "bLabel": "～のようだ／～みたいだ（giống như）",
+   "note": "Đều là 'giống như': ようだ nghiêng về suy đoán/so sánh, みたいだ thân mật hơn, まるで nhấn mạnh phép so sánh."
+  },
+  {
+   "a": "6b0817685fe8725b34fe63a1",
+   "aLabel": "まるで／ちょうど（～ようだ／～みたいだ）",
+   "b": "6b0817685fe8725b34fe63b3",
+   "bLabel": "～のようだ／～みたいだ（giống như）",
+   "note": "Đều là 'giống như': ようだ nghiêng về suy đoán/so sánh, みたいだ thân mật hơn, まるで nhấn mạnh phép so sánh."
+  },
+  {
+   "a": "6b1278468edbf3ec759a3817",
+   "aLabel": "もし～たなら",
+   "b": "6b1278468edbf3ec759a3818",
+   "bLabel": "もし～としても",
+   "note": "Đều là giả định 'nếu/giả sử', khác nhau ở mức độ giả định và cách nối."
+  },
+  {
+   "a": "6b1278468edbf3ec759a3817",
+   "aLabel": "もし～たなら",
+   "b": "6b1278478edbf3ec759a3819",
+   "bLabel": "もしも～なら",
+   "note": "Đều là giả định 'nếu/giả sử', khác nhau ở mức độ giả định và cách nối."
+  },
+  {
+   "a": "6b1278468edbf3ec759a3818",
+   "aLabel": "もし～としても",
+   "b": "6b1278478edbf3ec759a3819",
+   "bLabel": "もしも～なら",
+   "note": "Đều là giả định 'nếu/giả sử', khác nhau ở mức độ giả định và cách nối."
+  },
+  {
+   "a": "6b0817685fe8725b34fe6456",
+   "aLabel": "～なり",
+   "b": "6b0817685fe8725b34fe646f",
+   "bLabel": "～なり～なり",
+   "note": "なり: vừa … thì lập tức; なり～なり: … hay … gì đó (nêu ví dụ lựa chọn)."
+  },
+  {
+   "a": "6b0817685fe8725b34fe64a0",
+   "aLabel": "～(よ)うが／～(よ)うと",
+   "b": "6b0817685fe8725b34fe64a1",
+   "bLabel": "～(よ)うが～まいが",
+   "note": "(よ)うが～: dù có … thì cũng; ～(よ)うが～まいが: dù có hay không."
+  },
+  {
+   "a": "6b12783e8edbf3ec759a37ab",
+   "aLabel": "ばかりか～も",
+   "b": "6b12783f8edbf3ec759a37b7",
+   "bLabel": "だけでなく",
+   "note": "Đều là 'không chỉ … mà còn'; ばかりか trang trọng hơn, だけでなく dùng rộng hơn."
+  },
+  {
+   "a": "6b1278468edbf3ec759a3812",
+   "aLabel": "み",
+   "b": "6b12784b8edbf3ec759a3857",
+   "bLabel": "さ",
+   "note": "み và さ đều danh từ hóa tính từ; さ chỉ mức độ đo được, み chỉ cảm giác chủ quan."
+  },
+  {
+   "a": "6b12784a8edbf3ec759a3841",
+   "aLabel": "のが下手",
+   "b": "6b12784a8edbf3ec759a3847",
+   "bLabel": "のが上手",
+   "note": "Cặp đối nghĩa: giỏi (上手) và kém (下手) khi làm việc gì."
+  },
+  {
+   "a": "6b12784b8edbf3ec759a3850",
+   "aLabel": "おまけに",
+   "b": "6b12784c8edbf3ec759a3863",
+   "bLabel": "しかも",
+   "note": "おまけに thêm một điều (thường bất lợi) vào điều trước; しかも thêm điều cùng chiều, nhấn mạnh."
+  },
+  {
+   "a": "6b127b898edbf3ec759a3930",
+   "aLabel": "～というか～というか",
+   "b": "6b127b8d8edbf3ec759a395b",
+   "bLabel": "～というか",
+   "note": "～というか nêu một cách gọi; ～というか～というか nêu hai cách gọi đều đúng."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62c7",
+   "aLabel": "～たら",
+   "b": "6b0817685fe8725b34fe62c9",
+   "bLabel": "もし～たら",
+   "note": "～たら nói điều kiện/'sau khi xong'; もし～たら nhấn mạnh giả định chưa xảy ra."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62d8",
+   "aLabel": "～し、～し（列挙・理由）",
+   "b": "6b0817685fe8725b34fe62f8",
+   "bLabel": "～て／～ので（原因・理由）",
+   "note": "～し liệt kê/nêu thêm lý do; ～ので nêu nguyên nhân khách quan."
+  },
+  {
+   "a": "6b0817685fe8725b34fe6281",
+   "aLabel": "～に～ます（時間）",
+   "b": "6b0817685fe8725b34fe6288",
+   "bLabel": "～で～ます（場所）",
+   "note": "に chỉ thời điểm; で chỉ nơi diễn ra hành động."
+  },
+  {
+   "a": "6b0817685fe8725b34fe6294",
+   "aLabel": "～から（理由）",
+   "b": "6b0817685fe8725b34fe62f8",
+   "bLabel": "～て／～ので（原因・理由）",
+   "note": "から nêu lý do chủ quan; ので nêu nguyên nhân khách quan; て chỉ nguyên nhân dẫn đến cảm xúc/kết quả."
+  },
+  {
+   "a": "6b0817685fe8725b34fe6294",
+   "aLabel": "～から（理由）",
+   "b": "6b0817685fe8725b34fe62f9",
+   "bLabel": "～て（原因）",
+   "note": "から nêu lý do chủ quan; ので nêu nguyên nhân khách quan; て chỉ nguyên nhân dẫn đến cảm xúc/kết quả."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62f8",
+   "aLabel": "～て／～ので（原因・理由）",
+   "b": "6b0817685fe8725b34fe62f9",
+   "bLabel": "～て（原因）",
+   "note": "から nêu lý do chủ quan; ので nêu nguyên nhân khách quan; て chỉ nguyên nhân dẫn đến cảm xúc/kết quả."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62a7",
+   "aLabel": "～ています（進行）",
+   "b": "6b0817685fe8725b34fe62de",
+   "bLabel": "～てあります",
+   "note": "～ている (đang làm/trạng thái) khác ～てある (trạng thái do ai đó đã chủ ý làm sẵn)."
+  },
+  {
+   "a": "6b0817685fe8725b34fe629c",
+   "aLabel": "～だけ",
+   "b": "6b0817685fe8725b34fe62d6",
+   "bLabel": "～は～が・～も・～しか",
+   "note": "だけ: chỉ (khẳng định); しか～ない: ngoài ra không còn (phủ định, hàm ý ít)."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62e3",
+   "aLabel": "～つもりです",
+   "b": "6b0817685fe8725b34fe62e2",
+   "bLabel": "～(よ)うと思っています",
+   "note": "～(よ)うと思う: ý định tức thời; つもり: dự định đã có; 予定: kế hoạch đã sắp xếp."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62e3",
+   "aLabel": "～つもりです",
+   "b": "6b0817685fe8725b34fe62e4",
+   "bLabel": "～予定です",
+   "note": "～(よ)うと思う: ý định tức thời; つもり: dự định đã có; 予定: kế hoạch đã sắp xếp."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62e4",
+   "aLabel": "～予定です",
+   "b": "6b0817685fe8725b34fe62e2",
+   "bLabel": "～(よ)うと思っています",
+   "note": "～(よ)うと思う: ý định tức thời; つもり: dự định đã có; 予定: kế hoạch đã sắp xếp."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62c7",
+   "aLabel": "～たら",
+   "b": "6b0817685fe8725b34fe62ee",
+   "bLabel": "～ば（条件形）",
+   "note": "～たら: điều kiện, 'sau khi'; ～ば: điều kiện thể hiện quan hệ tất yếu hoặc giả định."
+  },
+  {
+   "a": "6b0817685fe8725b34fe62ec",
+   "aLabel": "～あとで",
+   "b": "6b0817685fe8725b34fe630c",
+   "bLabel": "～たばかりです",
+   "note": "～あとで: sau khi (nối hai hành động); ～たばかり: vừa mới xong (cảm giác gần)."
+  }
+ ]
+}

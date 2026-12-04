@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SaveGrammarButton } from "@/components/learn/save-grammar-button";
+import { GrammarReportButton } from "@/components/learn/grammar-report-button";
 import { GrammarDetail, type GrammarDetailData } from "@/components/learn/grammar-detail";
 import { API_BASE_URL } from "@/lib/api";
 
@@ -33,6 +34,9 @@ async function AsyncGrammarDetailPage({ params }: { params: Promise<{ id: string
       <article className="mt-5 rounded-3xl border border-[var(--border)] bg-[var(--background-1)] p-6 sm:p-10">
         <GrammarDetail item={item} />
         <SaveGrammarButton grammarId={item._id} />
+        <div className="mt-3">
+          <GrammarReportButton grammarId={item._id} label={item.label} meaning={item.meaning} />
+        </div>
       </article>
     </main>
   );

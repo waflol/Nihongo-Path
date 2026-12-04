@@ -4,6 +4,52 @@
 
 ---
 
+## Gộp mẫu trùng + liên kết mẫu dễ nhầm (04/12/2026)
+
+- `apps/api/scripts/dedupe-grammar.mjs [--write]`, dữ liệu `scripts/data/grammar-dedupe.json`: xoá 15 bản trùng (13 nháp + 2 đã duyệt: N2 `以上/上は`, N1 `てこそ`; chỉ xoá khi không thẻ ghi nhớ nào trỏ tới, link `compareWith` trỏ tới bản bị xoá được chuyển sang bản giữ), thêm 64 liên kết `compareWith` hai chiều cho các cặp dễ nhầm (でも/も/さえ, ようだ/みたいだ/まるで, から/ので/て, ている/てある, つもり/予定…). Sao lưu bản xoá: `data/grammar/backup-dedupe-*.ejson` (gitignored).
+- Không coi là trùng: cặp cùng nhãn khác cấp (N3 vs N2 của superhonki, vd に対して) vì nghĩa/ví dụ được tách theo cấp có chủ đích.
+
+---
+
+## Phân loại chủ đề/bối cảnh + nút báo lỗi ngữ pháp (04/12/2026)
+
+- `apps/api/scripts/classify-grammar-categories.mjs [--write]`: điền `themeIds/contextIds` cho 483 mẫu nháp nhập từ jlptvietnam/tiengnhatdongian/vnjpclub bằng luật từ khoá (chủ đề: chỉ xét dòng nghĩa, tối đa 2; bối cảnh: N5/N4 hội thoại, N3 hội thoại, N2/N1 văn bản, trừ khi giải thích nêu rõ văn nói/viết/báo/văn học). **202 mẫu không khớp luật nên chưa có chủ đề** — admin gán tay; vài mẫu có thể sai (heuristic). Sao lưu: `data/grammar/backup-categories-*.json` (gitignored; khôi phục = đặt lại mảng rỗng).
+- Nút "⚑ Báo lỗi ngữ pháp này" (`components/learn/grammar-report-button.tsx`, đặt ở `app/learn/grammar/[id]/page.tsx`): gửi `POST /api/feedback` nguồn `grammar`, `targetId` = id mẫu; hiện ở hộp thư phản hồi admin và "Báo lỗi & góp ý của tôi". Chưa typecheck/bấm thử trên trình duyệt.
+
+---
+
+## Đối chiếu vnjpclub.com N5–N1 (04/12/2026)
+
+- Quy tắc người dùng: mẫu đã có với nghĩa giống → giữ nguyên (không đổi trạng thái); chưa có → thêm **DRAFT**. 127 mẫu mới (N5 49, N4 13, N3 14, N2 12, N1 39), `sourceProvider: vnjpclub`, chỉ có nhãn + nghĩa (từ trang mục lục công khai), **chưa có cấu trúc/giải thích/ví dụ**: trang bài của vnjpclub trả nội dung đã xáo trộn cho script (và 429 khi gọi dồn) nên không lấy chi tiết. Admin tự bổ sung.
+- Script `apps/api/scripts/seed-grammar-vnjpclub.mjs [--write]`, dữ liệu `scripts/data/vnjpclub-grammar.json`. Khớp mẫu có sẵn do tôi đọc tay + tự động theo kana/nghĩa (có thể sót mẫu viết bằng chữ Hán, vd 及び).
+- Bỏ qua 4 bài tổng quan/liệt kê (Tổng hợp ngữ pháp N5 dễ nhầm, 自動詞・他動詞, tổng hợp N4, N3 dễ nhầm).
+
+---
+
+## Duyệt chéo 2 trang (04/12/2026)
+
+- Quy tắc: mẫu có ở cả jlptvietnam và tiengnhatdongian và giải thích giống → PUBLISHED. 50 mẫu nháp do jlptvietnam thêm (mà tiengnhatdongian cũng có) đã duyệt; 8 mẫu giải thích quá rộng/khác phạm vi để nháp: に, に/へ, はどうですか, まだ, のが下手, ということは, の上では, にしろ～にしろ (N-level theo DB).
+- Để nháp chờ duyệt tay: 8 mẫu trên; 89 mẫu superhonki nháp mà chỉ tiengnhatdongian có; 77 mẫu tiengnhatdongian thêm mới; 221 mẫu jlptvietnam thêm mới mà tiengnhatdongian không có; 4 mẫu lệch nghĩa (docs/grammar-review-tiengnhatdongian.md).
+- Backup trạng thái: `apps/api/data/grammar/backup-both-sites-status-*.json` (gitignored).
+
+---
+
+## Đối chiếu ngữ pháp tiengnhatdongian.com (04/12/2026)
+
+- 456 mục ở 5 trang series N5–N1 của `tiengnhatdongian.com/tong-hop-toan-bo-ngu-phap/`; 335 mục khớp mẫu có sẵn (kể cả bản nháp jlptvietnam), 40 bài tổng quan/chia thể bị bỏ, 77 mẫu mới → **DRAFT** (`sourceProvider: tiengnhatdongian`, ví dụ có furigana, cách dùng, cấu trúc). Mẫu khớp **không** đổi trạng thái (147 mẫu còn nháp; muốn duyệt chạy `--publish`).
+- Script `apps/api/scripts/seed-grammar-tiengnhatdongian.mjs [--write] [--publish]`, dữ liệu `scripts/data/tiengnhatdongian-grammar.json`. Danh sách cần người kiểm: `docs/grammar-review-tiengnhatdongian.md` (4 cặp lệch nghĩa, 24 cặp lệch cấp độ).
+- Khớp do tôi đọc tay (cả khi chữ Hán/kana khác nhau), có thể sót ở mẫu nhiều nghĩa.
+
+---
+
+## Đối chiếu ngữ pháp jlptvietnam.com (04/12/2026)
+
+- Nguồn: 652 mẫu (7 trang) ở `jlptvietnam.com/danh-sach-ngu-phap-tieng-nhat`. Đối chiếu tay theo nghĩa: 373 mẫu trùng (372 mẫu trong dự án) → **PUBLISHED** (326 mẫu vừa chuyển từ DRAFT); 279 mẫu chưa có → thêm **DRAFT** (`sourceProvider: jlptvietnam`, `sourceUrl`, ví dụ/cách dùng lấy từ trang chi tiết, chưa có furigana/nhóm/chủ đề).
+- Script idempotent: `apps/api/scripts/seed-grammar-jlptvietnam.mjs [--write]`, dữ liệu `scripts/data/jlptvietnam-grammar.json`. Bản sao trạng thái cũ: `apps/api/data/grammar/backup-jlptvietnam-status-*.ejson` (gitignored).
+- Chưa làm: admin rà 279 bản nháp (thêm furigana, nhóm, chủ đề); một số cặp trùng nghĩa khớp theo phán đoán, có thể sai ở mẫu nhiều nghĩa.
+
+---
+
 ## Đề thi: trình soạn đoạn văn, giải thích, kết quả theo phần (02/12/2026)
 
 - **Trình soạn (`rich-input.tsx`, `exam-import-draft-editor.tsx`):** căn hàng (dấu đầu dòng `<left|center|right>`), bảng (mỗi hàng một dòng `<tr><td>a<td=center>b`, xuống dòng trong ô = `<br>`), danh sách `・ - 1.` (Enter tự nối dấu), nút sáng theo định dạng tại con trỏ, bấm lại để tắt. Mọi thẻ mới phải có mặt ở `rich-text.tsx` (`TAG`) và 3 regex lược thẻ ở API (`mondai.ts`, `import/suggest.ts`, `import/marks.ts`). Khối đã xuất bản sửa được: `updateDraft` ghi lại ngân hàng câu hỏi + dựng lại đề.
