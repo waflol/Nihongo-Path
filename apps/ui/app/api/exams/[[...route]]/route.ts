@@ -12,7 +12,7 @@ import { getSession } from "@/lib/session";
  * `/api/exams/attempts`, `/api/exams/attempts/:id` (GET / PATCH /
  * POST submit), `/api/exams/stats`.
  */
-async function forward(request: NextRequest, route: string[]): Promise<NextResponse> {
+async function forward(request: NextRequest, route?: string[]): Promise<NextResponse> {
   const session = await getSession();
   if (!session.authenticated || !session.accessToken) {
     return NextResponse.json({ error: "Không đăng nhập" }, { status: 401 });
@@ -20,7 +20,7 @@ async function forward(request: NextRequest, route: string[]): Promise<NextRespo
 
   const hasBody = request.method !== "GET" && request.method !== "DELETE";
   const url = new URL(request.url);
-  const target = `${API_BASE_URL}/exams/${route.join("/")}${url.search}`;
+  const target = `${API_BASE_URL}/exams${(route?.length ? "/" : "")}${(route ?? []).join("/")}${url.search}`;
 
   const upstream = await fetch(target, {
     method: request.method.toUpperCase() as "GET" | "POST" | "PATCH" | "DELETE",
@@ -51,7 +51,7 @@ async function forward(request: NextRequest, route: string[]): Promise<NextRespo
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ route: string[] }> },
+  { params }: { params: Promise<{ route?: string[] }> },
 ) {
   const { route } = await params;
   return forward(request, route);
@@ -59,7 +59,7 @@ export async function GET(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ route: string[] }> },
+  { params }: { params: Promise<{ route?: string[] }> },
 ) {
   const { route } = await params;
   return forward(request, route);
@@ -67,7 +67,7 @@ export async function POST(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ route: string[] }> },
+  { params }: { params: Promise<{ route?: string[] }> },
 ) {
   const { route } = await params;
   return forward(request, route);
@@ -75,7 +75,7 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ route: string[] }> },
+  { params }: { params: Promise<{ route?: string[] }> },
 ) {
   const { route } = await params;
   return forward(request, route);
