@@ -196,9 +196,6 @@ export interface SavedVocabCard {
 /** Most cards one bulk "áp dụng / bỏ qua tất cả" request settles. */
 const BULK_REVIEW_MAX = 5000;
 
-/** `group:gp:*` decks are no longer generated (replaced by theme decks); keep leftovers out of every list. */
-const NOT_RETIRED = { $not: /^group:/ };
-
 @Injectable()
 export class FlashcardsService implements OnModuleInit {
   constructor(
@@ -334,7 +331,7 @@ export class FlashcardsService implements OnModuleInit {
         .sort({ _id: -1 })
         .exec(),
       this.deck
-        .find({ shared: true, status: "PUBLISHED", systemKey: NOT_RETIRED })
+        .find({ shared: true, status: "PUBLISHED" })
         .sort({ _id: -1 })
         .exec(),
     ]);
@@ -906,7 +903,7 @@ export class FlashcardsService implements OnModuleInit {
    */
   async adminListSharedDecks(): Promise<DeckView[]> {
     const shared = await this.deck
-      .find({ shared: true, systemKey: NOT_RETIRED })
+      .find({ shared: true })
       .sort({ _id: -1 })
       .exec();
     const ids = shared.map((d) => d._id);
