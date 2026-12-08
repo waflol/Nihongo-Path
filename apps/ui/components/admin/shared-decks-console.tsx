@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/learn/icons";
+import { DeckPickerDialog } from "@/components/learn/course-section";
 import { groupByCategory, isCatalogDeck } from "@/lib/deck-catalog";
 import { LevelBadge, LevelSelect } from "@/components/learn/level-select";
 import { CategoryChip, CategoryFilter, deckCategories } from "@/components/learn/category-filter";
@@ -55,8 +56,8 @@ const PILLAR_TEXT = {
 
 /**
  * Shared decks of one pillar. Vocabulary decks are created and imported here;
- * kanji and grammar decks are provisioned by the system sync, so those can only
- * be edited, published or deleted. `embedded` drops the page chrome.
+ * grammar decks can be created and filled with grammar points here (besides the
+ * system ones); kanji decks come only from the system sync. `embedded` drops the page chrome.
  */
 export function SharedDecksConsole({
   pillar = "vocab",
@@ -78,6 +79,8 @@ export function SharedDecksConsole({
 
   // Create-deck form.
   const [creating, setCreating] = useState(false);
+  // Grammar: the deck being filled, and the published points offered to it.
+  const [filling, setFilling] = useState<{ deck: SharedDeck; points: { _id: string; title: string; level?: string }[] } | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [newLevel, setNewLevel] = useState("");
   const [newCategory, setNewCategory] = useState("");
@@ -148,6 +151,7 @@ export function SharedDecksConsole({
         category: newCategory.trim() || undefined,
         summary: newSummary || undefined,
         status: "DRAFT",
+        pillar: pillar === "grammar" ? "grammar" : undefined,
       }),
     }).catch(() => null);
     setCreating(false);
@@ -167,6 +171,37 @@ export function SharedDecksConsole({
     setNewCategory("");
     setNewSummary("");
     refetch();
+  }
+
+  async function openGrammarPicker(deck: SharedDeck) {
+    setError(null);
+    const res = await fetch("/api/admin/content/grammar/browse", { cache: "no-store" }).catch(() => null);
+    if (!res?.ok) {
+      setError("Không tải được danh sách ngữ pháp");
+      return;
+    }
+    const all = (await res.json()) as { _id: string; label: string; meaning?: string; level?: string; status: string }[];
+    setFilling({
+      deck,
+      points: all
+        .filter((p) => p.status === "PUBLISHED")
+        .map((p) => ({ _id: p._id, title: p.meaning ? `${p.label} — ${p.meaning}` : p.label, level: p.level })),
+    });
+  }
+
+  async function addGrammar(grammarIds: string[]): Promise<boolean> {
+    if (!filling) return false;
+    const res = await fetch(`/api/flashcards/admin/decks/${filling.deck._id}/grammar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ grammarIds }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setError("Thêm mẫu ngữ pháp thất bại");
+      return false;
+    }
+    refetch();
+    return true;
   }
 
   async function updateDeck(
@@ -242,6 +277,15 @@ export function SharedDecksConsole({
   return (
     <div className={embedded ? "mt-6 w-full" : "mx-auto w-full max-w-6xl px-4 py-8 sm:px-6"}>
       {dialog}
+      {filling && (
+        <DeckPickerDialog
+          courseTitle={filling.deck.title}
+          noun="mẫu ngữ pháp"
+          decks={filling.points}
+          onAdd={addGrammar}
+          onClose={() => setFilling(null)}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {embedded ? (
           <h2 className="text-lg font-semibold text-[var(--foreground)]">{PILLAR_TEXT[pillar].title}</h2>
@@ -272,8 +316,8 @@ export function SharedDecksConsole({
         </p>
       )}
 
-      {/* Create a shared deck (vocabulary only) */}
-      {pillar === "vocab" && <form
+      {/* Create a shared deck (kanji decks are system-made) */}
+      {pillar !== "kanji" && <form
         onSubmit={createDeck}
         className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-5"
       >
@@ -430,14 +474,22 @@ export function SharedDecksConsole({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  <Link
+                  {pillar === "vocab" ? (<Link
                     href={`/admin/import?deck=${deck._id}`}
                     title="Nhập file"
                     aria-label="Nhập file"
                     className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
                   >
                     <Icon name="upload" />
-                  </Link>
+                  </Link>) : pillar === "grammar" && !deck.systemKey ? (
+                    <button
+                      type="button"
+                      onClick={() => void openGrammarPicker(deck)}
+                      className="inline-flex h-9 items-center rounded-lg border border-[var(--border)] px-3 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+                    >
+                      + Mẫu ngữ pháp
+                    </button>
+                  ) : null}
                   <a
                     href={`/api/flashcards/admin/decks/${deck._id}/export`}
                     download

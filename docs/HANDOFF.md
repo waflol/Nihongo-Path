@@ -4,6 +4,14 @@
 
 ---
 
+## Bộ thẻ từ vựng / ngữ pháp tách quản lý (08/12/2026)
+
+- Từ vựng: `/admin/decks` (bộ + giáo trình `pillar: vocab`). Ngữ pháp: Nội dung học → tab "Bộ thẻ ngữ pháp" (tạo bộ, "+ Mẫu ngữ pháp" qua `POST /flashcards/admin/decks/:id/grammar`, giáo trình `pillar: grammar`). Bộ hệ thống (`systemKey`) không nhận mẫu thêm tay. Người học thấy giáo trình ngữ pháp ở `/learn/grammar`.
+- 8 bộ `group:gp:*` cũ (99 thẻ, 0 tiến độ) **chỉ bị ẩn** khỏi danh sách bộ ở API (`NOT_RETIRED`), vẫn còn trong DB: lệnh xoá bị chặn quyền, chờ người dùng quyết.
+- Đã kiểm: vitest flashcards+users 86/86; typecheck chỉ còn lỗi cũ. Chưa bấm thử trên trình duyệt.
+
+---
+
 ## Giáo trình chứa nhiều bộ thẻ (08/12/2026)
 
 - Collection `flashcardcourses` (`flashcards/schemas/course.schema.ts`): `title, summary, level, user (null = giáo trình chung), decks[]`. Giáo trình giữ danh sách bộ, nên một bộ nằm được trong nhiều giáo trình. Khác với `Textbook` của admin.

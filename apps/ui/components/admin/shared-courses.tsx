@@ -26,10 +26,16 @@ interface Deck {
 }
 
 /**
- * Admin: shared courses (giáo trình) made of shared vocabulary decks. Learners
+ * Admin: shared courses (giáo trình) made of shared decks of one kind. Learners
  * see a course once at least one of its decks is published.
  */
-export function SharedCourses() {
+export function SharedCourses({
+  pillar = "vocab",
+  embedded = false,
+}: {
+  pillar?: "vocab" | "grammar";
+  embedded?: boolean;
+}) {
   const { confirm, dialog } = useConfirm();
   const [courses, setCourses] = useState<Course[]>([]);
   const [decks, setDecks] = useState<Deck[]>([]);
@@ -54,13 +60,13 @@ export function SharedCourses() {
         setError("Không tải được giáo trình");
         return;
       }
-      setCourses(c as Course[]);
-      setDecks((d as Deck[]).filter((x) => (x.pillar ?? "vocab") === "vocab"));
+      setCourses((c as Course[]).filter((x) => (x.pillar ?? "vocab") === pillar));
+      setDecks((d as Deck[]).filter((x) => (x.pillar ?? "vocab") === pillar));
     })();
     return () => {
       cancelled = true;
     };
-  }, [version]);
+  }, [version, pillar]);
 
   async function write(path: string, method: "POST" | "PATCH" | "DELETE", body?: object): Promise<boolean> {
     setError(null);
@@ -77,7 +83,7 @@ export function SharedCourses() {
     return true;
   }
 
-  const save = ({ id, ...body }: CourseDraft) => write(id ? `/${id}` : "", id ? "PATCH" : "POST", body);
+  const save = ({ id, ...body }: CourseDraft) => write(id ? `/${id}` : "", id ? "PATCH" : "POST", id ? body : { ...body, pillar });
 
   async function remove(course: Course) {
     const ok = await confirm({
@@ -91,7 +97,7 @@ export function SharedCourses() {
   const byId = new Map(decks.map((d) => [d._id, d]));
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6">
+    <section className={embedded ? "mt-6 w-full" : "mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6"}>
       {dialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-[var(--foreground)]">Giáo trình chung</h2>

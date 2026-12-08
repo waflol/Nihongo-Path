@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNo
 import Link from "next/link";
 import { IconButton } from "@/components/admin/icon-button";
 import { GrammarCategoriesPanel } from "@/components/admin/grammar-categories-panel";
+import { SharedCourses } from "@/components/admin/shared-courses";
 import { SharedDecksConsole } from "@/components/admin/shared-decks-console";
 import { GrammarGroupsPanel } from "@/components/admin/grammar-groups-panel";
 import { GrammarEditor } from "@/components/admin/grammar-editor";
@@ -423,7 +424,10 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
       ) : kind === "groups" ? (
         <GrammarGroupsPanel />
       ) : kind === "decks" ? (
-        <SharedDecksConsole pillar="grammar" embedded />
+        <>
+          <SharedCourses pillar="grammar" embedded />
+          <SharedDecksConsole pillar="grammar" embedded />
+        </>
       ) : (
       <>
       {/* Grammar points carry much more than the generic fields: use the full editor. */}

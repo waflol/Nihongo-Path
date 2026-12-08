@@ -18,6 +18,10 @@ export class FlashcardCourse {
   @Prop({ type: String, trim: true, default: "" })
   level?: string;
 
+  /** A course holds one kind of deck; grammar courses are shared only. */
+  @Prop({ type: String, enum: ["vocab", "grammar"], default: "vocab" })
+  pillar: "vocab" | "grammar";
+
   @Prop({ type: Types.ObjectId, ref: "User", default: null })
   user?: Types.ObjectId | null;
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { GrammarCourses } from "@/components/learn/grammar-courses";
 import { GrammarBrowser } from "@/components/learn/grammar-browser";
 import { PillarNav } from "@/components/learn/pillar-nav";
 
@@ -13,6 +14,7 @@ export default function GrammarPage() {
   return (
     <>
       <PillarNav pillar="grammar" />
+      <GrammarCourses />
       <Suspense fallback={<p className="py-16 text-center text-sm text-[var(--muted-foreground)]">Đang tải…</p>}>
         <GrammarBrowser />
       </Suspense>

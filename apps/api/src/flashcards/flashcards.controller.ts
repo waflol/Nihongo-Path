@@ -36,6 +36,7 @@ import { PART_TAGS } from "../import/parts-of-speech.js";
 import { ImageSuggestService } from "./image-suggest.service.js";
 import {
   CreateCardDto,
+  AddGrammarCardsDto,
   CourseDecksDto,
   CreateCourseDto,
   CreateDeckDto,
@@ -674,6 +675,13 @@ export class FlashcardsController {
     @Body() body: UpdateDeckDto,
   ) {
     return this.flashcards.updateDeck(caller, id, body);
+  }
+
+  @Post("admin/decks/:id/grammar")
+  @ContentAdmin()
+  @ApiOperation({ summary: "Add grammar points to a shared grammar deck (admin)" })
+  adminAddGrammar(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: AddGrammarCardsDto) {
+    return this.flashcards.addGrammarToDeck(caller, id, body.grammarIds);
   }
 
   @Delete("admin/decks/:id")

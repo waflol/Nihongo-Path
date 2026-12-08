@@ -11,6 +11,7 @@ export interface Course {
   summary?: string;
   level?: string;
   user?: string | null;
+  pillar?: "vocab" | "grammar";
   decks: string[];
 }
 
@@ -234,16 +235,18 @@ export function CourseFormDialog({
   );
 }
 
-/** Pick existing decks (search by name, filter by level) to put in a course. */
+/** Pick existing items (search by name, filter by level): decks for a course, grammar points for a deck. */
 export function DeckPickerDialog({
   courseTitle,
   decks,
+  noun = "bộ thẻ",
   onAdd,
   onClose,
 }: {
   courseTitle: string;
-  /** Decks not yet in the course. */
-  decks: { _id: string; title: string; level?: string; cardCount: number }[];
+  /** What can still be added. */
+  decks: { _id: string; title: string; level?: string; cardCount?: number }[];
+  noun?: string;
   onAdd: (deckIds: string[]) => Promise<boolean>;
   onClose: () => void;
 }) {
@@ -266,21 +269,21 @@ export function DeckPickerDialog({
   }
 
   return (
-    <Modal title={`Thêm bộ thẻ vào “${courseTitle}”`} onClose={onClose}>
+    <Modal title={`Thêm ${noun} vào “${courseTitle}”`} onClose={onClose}>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
         <input
           autoFocus
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="Tìm bộ thẻ"
+          aria-label={`Tìm ${noun}`}
           placeholder="Tìm theo tên…"
           className={inputClass}
         />
         <LevelSelect value={level} onChange={setLevel} />
         <ul className="max-h-72 overflow-y-auto rounded-xl border border-[var(--border)]">
           {shown.length === 0 && (
-            <li className="p-4 text-center text-sm text-[var(--muted-foreground)]">Không có bộ thẻ phù hợp.</li>
+            <li className="p-4 text-center text-sm text-[var(--muted-foreground)]">Không có {noun} phù hợp.</li>
           )}
           {shown.map((d) => (
             <li key={d._id}>
@@ -296,14 +299,16 @@ export function DeckPickerDialog({
                   {d.title}
                 </span>
                 {d.level && <LevelBadge level={d.level} />}
-                <span className="text-xs text-[var(--muted-foreground)]">{d.cardCount} thẻ</span>
+                {d.cardCount !== undefined && (
+                  <span className="text-xs text-[var(--muted-foreground)]">{d.cardCount} thẻ</span>
+                )}
               </label>
             </li>
           ))}
         </ul>
         {/* The API takes at most 200 decks in one request. */}
         <button type="submit" disabled={saving || picked.length === 0 || picked.length > 200} className={submitClass}>
-          {saving ? "Đang thêm…" : `Thêm ${picked.length} bộ`}
+          {saving ? "Đang thêm…" : `Thêm ${picked.length} ${noun}`}
         </button>
       </form>
     </Modal>

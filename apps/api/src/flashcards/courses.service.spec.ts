@@ -11,6 +11,7 @@ function setup(owned: boolean, visibleDecks = 1) {
     exists: vi.fn(() => exec(owned ? {} : null)),
     deleteOne: vi.fn(() => exec({})),
     updateOne: vi.fn(() => exec({})),
+    findById: vi.fn(() => exec({ pillar: "grammar" })),
   };
   const deck = { find: vi.fn(() => exec(Array.from({ length: visibleDecks }, () => ({ _id: id() })))) };
   return { svc: new CoursesService(course as never, deck as never), course, deck };
@@ -29,6 +30,12 @@ describe("CoursesService", () => {
     const { svc, course } = setup(true, 0);
     await expect(svc.addDecks(me, id(), [id()])).rejects.toThrow(/Deck not found/);
     expect(course.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("only takes decks of the course's own kind", async () => {
+    const { svc, deck } = setup(true);
+    await svc.addDecks(null, id(), [id()]);
+    expect(deck.find).toHaveBeenCalledWith(expect.objectContaining({ pillar: "grammar" }), { _id: 1 });
   });
 
   it("only lets a shared course take shared decks", async () => {

@@ -196,6 +196,9 @@ export interface SavedVocabCard {
 /** Most cards one bulk "áp dụng / bỏ qua tất cả" request settles. */
 const BULK_REVIEW_MAX = 5000;
 
+/** `group:gp:*` decks are no longer generated (replaced by theme decks); keep leftovers out of every list. */
+const NOT_RETIRED = { $not: /^group:/ };
+
 @Injectable()
 export class FlashcardsService implements OnModuleInit {
   constructor(
@@ -331,7 +334,7 @@ export class FlashcardsService implements OnModuleInit {
         .sort({ _id: -1 })
         .exec(),
       this.deck
-        .find({ shared: true, status: "PUBLISHED" })
+        .find({ shared: true, status: "PUBLISHED", systemKey: NOT_RETIRED })
         .sort({ _id: -1 })
         .exec(),
     ]);
@@ -387,6 +390,8 @@ export class FlashcardsService implements OnModuleInit {
     }
     const course = input.courseId && !shared ? await ownedCourseId(this.course, caller.sub, input.courseId) : undefined;
     const doc = await this.deck.create({
+      // Grammar decks are admin content; a learner's own deck is always vocabulary.
+      pillar: shared && input.pillar === "grammar" ? "grammar" : "vocab",
       title: input.title,
       summary: input.summary,
       level: input.level,
@@ -901,7 +906,7 @@ export class FlashcardsService implements OnModuleInit {
    */
   async adminListSharedDecks(): Promise<DeckView[]> {
     const shared = await this.deck
-      .find({ shared: true })
+      .find({ shared: true, systemKey: NOT_RETIRED })
       .sort({ _id: -1 })
       .exec();
     const ids = shared.map((d) => d._id);
@@ -1118,6 +1123,42 @@ export class FlashcardsService implements OnModuleInit {
       dedupeKey: key,
     });
     return { card: cardDoc, created: true };
+  }
+
+  /**
+   * Admin: put grammar points into a hand-made shared grammar deck. System
+   * decks are rewritten by the sync, so they are refused. Points already in the
+   * deck are skipped.
+   */
+  async addGrammarToDeck(caller: AuthUser, deckId: string, grammarIds: string[]): Promise<{ added: number }> {
+    const target = await this.getDeck(caller, deckId);
+    if (!target.shared || target.pillar !== "grammar" || target.systemKey) {
+      throw new BadRequestException("Chỉ thêm mẫu vào bộ ngữ pháp chung tự tạo");
+    }
+    const ids = grammarIds.filter((g) => Types.ObjectId.isValid(g)).map((g) => new Types.ObjectId(g));
+    const [points, existing, last] = await Promise.all([
+      this.grammar.find({ _id: { $in: ids }, status: "PUBLISHED" }).sort({ level: -1, sortOrder: 1, _id: 1 }).exec(),
+      this.card.find({ deck: target._id }, { grammar: 1 }).exec(),
+      this.card.findOne({ deck: target._id }).sort({ order: -1 }).exec(),
+    ]);
+    const have = new Set(existing.map((c) => String(c.grammar)));
+    let order = last?.order ?? 0;
+    const cards = points
+      .filter((p) => !have.has(String(p._id)))
+      .map((p) => ({
+        deck: target._id,
+        kind: "GRAMMAR" as const,
+        grammar: p._id,
+        front: p.label,
+        back: p.meaning || p.label,
+        order: ++order,
+        tags: p.level ? [p.level] : [],
+        examples: (p.examples ?? []).slice(0, 1).map((e) => ({ sentence: e.sentence, translation: e.translation ?? "" })),
+        origin: "import" as const,
+        dedupeKey: `grammar:${String(p._id)}`,
+      }));
+    if (cards.length) await this.card.insertMany(cards);
+    return { added: cards.length };
   }
 
   /** Same idempotent save for a grammar point (P3-CARD-04, spec §4.3). */

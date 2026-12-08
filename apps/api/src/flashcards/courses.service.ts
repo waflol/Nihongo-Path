@@ -11,6 +11,8 @@ export interface CourseInput {
   title?: string;
   summary?: string;
   level?: string;
+  /** Set once, on create. */
+  pillar?: "vocab" | "grammar";
 }
 
 const ownerFilter = (owner: CourseOwner) => ({ user: owner ? new Types.ObjectId(owner) : null });
@@ -47,6 +49,7 @@ export class CoursesService {
       title: input.title,
       summary: input.summary,
       level: input.level,
+      pillar: !owner && input.pillar === "grammar" ? "grammar" : "vocab",
       ...ownerFilter(owner),
     });
   }
@@ -77,7 +80,10 @@ export class CoursesService {
     const allowed = owner
       ? { $or: [{ shared: true, status: "PUBLISHED" }, { shared: false, ...ownerFilter(owner) }] }
       : { shared: true };
-    const found = await this.deck.find({ _id: { $in: ids }, ...allowed }, { _id: 1 }).exec();
+    const target = await this.course.findById(_id, { pillar: 1 }).exec();
+    // Legacy decks have no pillar and count as vocabulary.
+    const sameKind = { pillar: target?.pillar === "grammar" ? "grammar" : { $nin: ["grammar", "kanji"] } };
+    const found = await this.deck.find({ _id: { $in: ids }, ...allowed, ...sameKind }, { _id: 1 }).exec();
     if (found.length === 0 || found.length !== ids.length) throw new NotFoundException("Deck not found");
     await this.course.updateOne({ _id }, { $addToSet: { decks: { $each: found.map((d) => d._id) } } }).exec();
   }

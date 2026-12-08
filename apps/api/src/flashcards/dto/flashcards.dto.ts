@@ -53,6 +53,11 @@ export class CardExampleDto {
  */
 
 export class CreateCourseDto {
+  @ApiPropertyOptional({ enum: ["vocab", "grammar"] })
+  @IsOptional()
+  @IsIn(["vocab", "grammar"])
+  pillar?: "vocab" | "grammar";
+
   @ApiProperty()
   @IsString()
   @MinLength(1)
@@ -101,7 +106,21 @@ export class CourseDecksDto {
   deckIds: string[];
 }
 
+export class AddGrammarCardsDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  grammarIds: string[];
+}
+
 export class CreateDeckDto {
+  /** Admin only: make a shared grammar deck instead of a vocabulary one. */
+  @ApiPropertyOptional({ enum: ["vocab", "grammar"] })
+  @IsOptional()
+  @IsIn(["vocab", "grammar"])
+  pillar?: "vocab" | "grammar";
+
   /** Personal decks only: a course of mine to list the new deck in. */
   @ApiPropertyOptional()
   @IsOptional()
