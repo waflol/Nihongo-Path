@@ -38,6 +38,8 @@ import type { KanjiDocument } from "../content/schemas/kanji.schema.js";
 import type { VocabularyDocument } from "../content/schemas/vocabulary.schema.js";
 import type { GrammarPointDocument } from "../content/schemas/grammar-point.schema.js";
 import type { UserCardProgressDocument } from "../srs/schemas/progress.schema.js";
+import type { FlashcardCourse } from "./schemas/course.schema.js";
+import { ownedCourseId } from "./courses.service.js";
 
 /** Personal deck write input (the caller's own deck). */
 /** Which card field an import warning is about. */
@@ -102,6 +104,8 @@ export interface DeckWriteInput {
   lang?: string;
   /** `DRAFT` | `PUBLISHED` — validated by the DTO's `@IsIn` + the schema. */
   status?: DeckStatus;
+  /** Personal decks only; "" takes the deck out of its course. */
+  courseId?: string;
 }
 
 /** Trim examples and drop blank ones. */
@@ -163,6 +167,8 @@ export interface DeckView {
   shared: boolean;
   user: string | null;
   cardCount: number;
+  /** Course (giáo trình) holding this personal deck. */
+  course: string | null;
   /** Set while example sentences are being generated after an import. */
   examples: { total: number; done: number; paused: boolean } | null;
   /** The deck stays a draft until the examples are ready, then publishes. */
@@ -210,6 +216,7 @@ export class FlashcardsService implements OnModuleInit {
     @Optional() private readonly morph?: ReadingService,
     @Optional() @InjectModel("Kanji") private readonly kanji?: Model<KanjiDocument>,
     @Optional() @InjectModel("HanVietCheckLog") private readonly hvLog?: Model<HanVietCheckLogDocument>,
+    @Optional() @InjectModel("FlashcardCourse") private readonly course?: Model<FlashcardCourse>,
   ) {}
 
   /**
@@ -380,7 +387,9 @@ export class FlashcardsService implements OnModuleInit {
     if (shared && !this.isAdmin(caller)) {
       throw new ForbiddenException("Only admins create shared decks");
     }
+    const course = input.courseId && !shared ? await ownedCourseId(this.course, caller.sub, input.courseId) : undefined;
     return this.deck.create({
+      course,
       title: input.title,
       summary: input.summary,
       level: input.level,
@@ -413,6 +422,10 @@ export class FlashcardsService implements OnModuleInit {
     if (input.category !== undefined) update.category = input.category;
     if (input.lang !== undefined) update.lang = input.lang;
     if (input.status !== undefined) update.status = input.status;
+    // A course only holds its owner's personal decks; "" ungroups.
+    if (input.courseId !== undefined && !doc.shared) {
+      update.course = input.courseId ? await ownedCourseId(this.course, String(doc.user), input.courseId) : null;
+    }
     const res = await this.deck
       .findByIdAndUpdate(doc._id, update, { new: true, runValidators: true })
       .exec();
@@ -921,6 +934,7 @@ export class FlashcardsService implements OnModuleInit {
       shared: doc.shared,
       user: doc.user ? String(doc.user) : null,
       cardCount,
+      course: doc.course ? String(doc.course) : null,
       examples:
         (doc.exampleTotal ?? 0) > 0
           ? { total: doc.exampleTotal ?? 0, done: doc.exampleDone ?? 0, paused: doc.examplePaused ?? false }

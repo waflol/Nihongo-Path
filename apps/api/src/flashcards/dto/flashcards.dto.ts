@@ -52,7 +52,43 @@ export class CardExampleDto {
  * (`whitelist` + `forbidNonWhitelisted`) accepts them verbatim.
  */
 
+export class CreateCourseDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  title: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  summary?: string;
+}
+
+export class UpdateCourseDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  title?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  summary?: string;
+}
+
 export class CreateDeckDto {
+  /** Personal decks only: the course to put the deck in; "" takes it out. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  courseId?: string;
+
   @ApiProperty()
   @IsString()
   @MinLength(1)
@@ -96,6 +132,13 @@ export class CreateDeckDto {
 }
 
 export class UpdateDeckDto {
+  /** Personal decks only: the course to put the deck in; "" takes it out. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  courseId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

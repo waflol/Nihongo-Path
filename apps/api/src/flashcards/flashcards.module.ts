@@ -30,6 +30,8 @@ import { HanVietCheckLog, HanVietCheckLogSchema } from "./schemas/han-viet-check
 import { CardReport, CardReportSchema } from "./schemas/card-report.schema.js";
 import { CardReportsService } from "./card-reports.service.js";
 import { SystemDecksService } from "./system-decks.service.js";
+import { FlashcardCourse, FlashcardCourseSchema } from "./schemas/course.schema.js";
+import { CoursesService } from "./courses.service.js";
 
 /**
  * Personal-deck + save-a-word surface (P3-CARD-01..04).
@@ -54,6 +56,7 @@ export function buildFlashcardsModule(): DynamicModule {
       buildAiModule(),
       MongooseModule.forFeature([
         { name: FlashcardDeck.name, schema: FlashcardDeckSchema },
+        { name: FlashcardCourse.name, schema: FlashcardCourseSchema },
         { name: Flashcard.name, schema: FlashcardSchema },
         { name: UserCardProgress.name, schema: UserCardProgressSchema },
         { name: Vocabulary.name, schema: VocabularySchema },
@@ -76,6 +79,7 @@ export function buildFlashcardsModule(): DynamicModule {
       ExerciseQuestionsService,
       CardReportsService,
       SystemDecksService,
+      CoursesService,
     ],
     exports: [SystemDecksService],
   };

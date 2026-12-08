@@ -34,6 +34,7 @@ function setup(user: { role: string; passwordHash?: string | null } | null) {
     shadowingProgress as never, // shadowingProgress
     gone() as never, // shadowingLesson
     gone() as never, // shadowingPlaylist
+    gone() as never, // course
   );
   return { svc, userModel, shadowingProgress, caller: { sub: id.toString(), role: "USER" as const, lang: "vi" } };
 }

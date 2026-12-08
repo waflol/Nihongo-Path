@@ -14,6 +14,7 @@ import type { AuthUser } from "../auth/auth.types.js";
 import { verifyPassword } from "../common/password.js";
 import { Flashcard } from "../flashcards/schemas/card.schema.js";
 import { CardReport } from "../flashcards/schemas/card-report.schema.js";
+import { FlashcardCourse } from "../flashcards/schemas/course.schema.js";
 import { FlashcardDeck } from "../flashcards/schemas/deck.schema.js";
 import { HanVietCheckLog } from "../flashcards/schemas/han-viet-check-log.schema.js";
 import { PdfJobPage, PdfJobRecord } from "../import/schemas/pdf-job.schema.js";
@@ -92,6 +93,7 @@ export class AccountDeletionService {
     @InjectModel(ShadowingProgress.name) private readonly shadowingProgress: Model<ShadowingProgress>,
     @InjectModel(ShadowingLesson.name) private readonly shadowingLesson: Model<ShadowingLesson>,
     @InjectModel(ShadowingPlaylist.name) private readonly shadowingPlaylist: Model<ShadowingPlaylist>,
+    @InjectModel(FlashcardCourse.name) private readonly course: Model<FlashcardCourse>,
   ) {}
 
   /** Whether the self-service button / endpoint is allowed for this role. */
@@ -148,6 +150,7 @@ export class AccountDeletionService {
     }
 
     // 2. Everything else keyed by this user.
+    await this.course.deleteMany({ user: uid }).exec();
     const progress = (await this.progress.deleteMany({ user: uid }).exec()).deletedCount ?? 0;
     const sessions = (await this.study.deleteMany({ user: uid }).exec()).deletedCount ?? 0;
     const reports = (await this.report.deleteMany({ user: uid }).exec()).deletedCount ?? 0;

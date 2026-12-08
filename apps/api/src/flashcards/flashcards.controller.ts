@@ -29,16 +29,19 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator.js";
 import { Quota } from "../entitlements/decorators.js";
 import type { AuthUser } from "../auth/auth.types.js";
 import { FlashcardsService } from "./flashcards.service.js";
+import { CoursesService } from "./courses.service.js";
 import { lookalikeMap, lookalikeWords } from "../content/kanji-lookalikes.js";
 import { ReadingService } from "./reading.service.js";
 import { PART_TAGS } from "../import/parts-of-speech.js";
 import { ImageSuggestService } from "./image-suggest.service.js";
 import {
   CreateCardDto,
+  CreateCourseDto,
   CreateDeckDto,
   ImageSuggestQueryDto,
   ReadingQueryDto,
   UpdateCardDto,
+  UpdateCourseDto,
   UpdateDeckDto,
 } from "./dto/flashcards.dto.js";
 
@@ -165,6 +168,7 @@ export class FlashcardsController {
     private readonly questionBank: ExerciseQuestionsService,
     private readonly reports: CardReportsService,
     @InjectModel("Kanji") private readonly kanjiModel: Model<KanjiDocument>,
+    private readonly courses: CoursesService,
   ) {}
 
   /** The kanji already created for N5–N1, cached for 10 minutes. */
@@ -234,6 +238,32 @@ export class FlashcardsController {
   @ApiOperation({ summary: "Decks of mine whose example sentences are being generated (progress popup)" })
   exampleJobs(@CurrentUser() caller: AuthUser) {
     return this.flashcards.exampleJobs(caller);
+  }
+
+  @Get("courses")
+  @ApiOperation({ summary: "List my courses (giáo trình)" })
+  listCourses(@CurrentUser() caller: AuthUser) {
+    return this.courses.list(caller);
+  }
+
+  @Post("courses")
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: "Create a course" })
+  createCourse(@CurrentUser() caller: AuthUser, @Body() body: CreateCourseDto) {
+    return this.courses.create(caller, body);
+  }
+
+  @Patch("courses/:id")
+  @ApiOperation({ summary: "Rename my course" })
+  updateCourse(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: UpdateCourseDto) {
+    return this.courses.update(caller, id, body);
+  }
+
+  @Delete("courses/:id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete my course (its decks are kept)" })
+  deleteCourse(@CurrentUser() caller: AuthUser, @Param("id") id: string) {
+    return this.courses.remove(caller, id);
   }
 
   @Get("decks")

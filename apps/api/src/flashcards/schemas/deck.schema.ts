@@ -31,6 +31,10 @@ export class FlashcardDeck {
   @Prop({ type: Types.ObjectId, ref: "User" })
   user?: Types.ObjectId | null;
 
+  /** Personal decks only: the owner's course (giáo trình) holding this deck. */
+  @Prop({ type: Types.ObjectId, ref: "FlashcardCourse" })
+  course?: Types.ObjectId | null;
+
   /** `true` → admin-authored, visible to all signed-in users. */
   @Prop({ type: Boolean, default: false })
   shared: boolean;

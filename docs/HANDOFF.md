@@ -4,6 +4,15 @@
 
 ---
 
+## Giáo trình cá nhân chứa nhiều bộ thẻ (08/12/2026)
+
+- Người học tạo "giáo trình" ở trang Từ vựng: collection `flashcardcourses` (`flashcards/schemas/course.schema.ts`), bộ thẻ trỏ tới qua `deck.course` (mỗi bộ thuộc tối đa 1 giáo trình, chỉ bộ cá nhân). Khác với `Textbook` của admin.
+- API: `GET/POST /flashcards/courses`, `PATCH/DELETE /flashcards/courses/:id` (xoá giáo trình giữ nguyên bộ thẻ); `POST/PATCH decks` nhận `courseId` ("" = gỡ). Xoá tài khoản xoá luôn giáo trình.
+- UI: `decks-console.tsx` + `course-section.tsx`. Chưa có giáo trình dùng chung do admin tạo.
+- Đã kiểm: `vitest run src/flashcards src/users` 84/84; typecheck chỉ còn lỗi ở các spec srs/shadowing (không do thay đổi này). **Chưa bấm thử trên trình duyệt.**
+
+---
+
 ## AI Kaiwa (P8, NP-802/803/804) — commit code (08/12/2026)
 
 - API `apps/api/src/kaiwa/`, UI `app/learn/kaiwa/*`, `components/kaiwa/*`, `lib/kaiwa/*`, gateway `app/api/kaiwa/`.

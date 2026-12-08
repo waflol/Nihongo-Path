@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Flashcard, FlashcardSchema } from "../flashcards/schemas/card.schema.js";
 import { CardReport, CardReportSchema } from "../flashcards/schemas/card-report.schema.js";
+import { FlashcardCourse, FlashcardCourseSchema } from "../flashcards/schemas/course.schema.js";
 import { FlashcardDeck, FlashcardDeckSchema } from "../flashcards/schemas/deck.schema.js";
 import { HanVietCheckLog, HanVietCheckLogSchema } from "../flashcards/schemas/han-viet-check-log.schema.js";
 import { PdfJobPage, PdfJobPageSchema, PdfJobRecord, PdfJobRecordSchema } from "../import/schemas/pdf-job.schema.js";
@@ -45,6 +46,7 @@ export function buildUsersModule(): DynamicModule {
       // other modules register; Mongoose reuses the one compiled model).
       MongooseModule.forFeature([
         { name: FlashcardDeck.name, schema: FlashcardDeckSchema },
+        { name: FlashcardCourse.name, schema: FlashcardCourseSchema },
         { name: Flashcard.name, schema: FlashcardSchema },
         { name: CardReport.name, schema: CardReportSchema },
         { name: HanVietCheckLog.name, schema: HanVietCheckLogSchema },
