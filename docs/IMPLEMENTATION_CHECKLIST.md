@@ -4,7 +4,7 @@
 > duy nhất, phụ thuộc, file/module dự kiến, tiêu chí hoàn thành kiểm chứng được
 > và cách kiểm thử.
 >
-> **Ngày lập:** 30/10/2026. Cập nhật lần cuối: 30/11/2026. Danh sách ticket + tiến độ: [TICKETS.md](./TICKETS.md).
+> **Ngày lập:** 30/10/2026. Cập nhật lần cuối: 08/12/2026. Danh sách ticket + tiến độ: [TICKETS.md](./TICKETS.md).
 
 ---
 
@@ -457,8 +457,8 @@ Test case: `T-P6-01` … `T-P6-12`.
 | P7-SHADOW-07 | Chấm điểm AI trong chế độ luyện: hộp thoại đồng ý, `POST /shadowing/attempts` (audio chỉ trên RAM rồi xoá ngay), hạn mức theo gói `shadowing-score`, 4 điểm + lỗi từ + góp ý tiếng Việt | P7-SHADOW-02, P7-SHADOW-08, P5-QUOTA-04 | `src/shadowing/*`, `components/shadowing/*` | Phản hồi dễ hiểu, kèm ghi chú "không phải đánh giá tuyệt đối"; hết hạn mức gói → 429; provider lỗi → hoàn hạn mức | thử chưa đồng ý / hết hạn mức / provider lỗi | `[ ]` |
 | P7-SHADOW-04 | ~~Lưu bản ghi (tuỳ chọn, mặc định tắt) + retention + xoá audio bản ghi + xoá theo tài khoản~~ | — | — | — | — | `[—]` 30/11: bỏ theo Q-S4/Q-24 — không lưu audio người học trên server, chỉ giữ bản gần nhất trên máy khi luyện + cho tải về |
 | P7-SEC-01 | ~~Quyền truy cập bản ghi âm (chỉ chủ sở hữu + admin được duyệt)~~ | — | — | — | — | `[—]` 30/11: bỏ theo Q-S4/Q-24 — server không lưu file ghi âm người học (điểm lượt chấm chỉ trả cho chủ sở hữu ở P7-SHADOW-07) |
-| P7-SHADOW-09 | Nguồn video MVP: YouTube IFrame Player API + tải lên video/audio (admin `public` & người học `private`), kiểm quyền truy cập, hạn mức theo gói `shadowing-private-lessons` | P7-SHADOW-05, P5-QUOTA-04 | `src/shadowing/*`, `components/learn/shadowing-*` | YouTube nhúng không tải media; bài `private` của User A không lộ cho User B; xoá tài khoản xoá bài & file cá nhân | unit test + thử trình duyệt | `[ ]` |
-| P7-SHADOW-10 | Phụ đề tự động: lấy caption tiếng Nhật từ YouTube + AI STT sinh câu có mốc thời gian & dịch tiếng Việt cho video/audio tự đăng (job có tiến trình), hạn mức theo gói `shadowing-subtitles` | P7-SHADOW-09, P5-QUOTA-04 | `src/shadowing/*`, `src/ai/*` | YouTube lấy được phụ đề `ja`; video tự đăng sinh câu + dịch; hết hạn mức gói → 429 | unit test + thử trình duyệt | `[ ]` |
+| P7-SHADOW-09 | Nguồn video MVP: YouTube IFrame Player API + tải lên video/audio (admin `public` & người học `private`), kiểm quyền truy cập, hạn mức theo gói `shadowing-private-lessons` | P7-SHADOW-05, P5-QUOTA-04 | `src/shadowing/*`, `components/learn/shadowing-*` | YouTube nhúng không tải media; bài `private` của User A không lộ cho User B; xoá tài khoản xoá bài & file cá nhân | unit test + thử trình duyệt — làm một phần, xem [NP-708](./issues/NP-708.md) | `[~]` |
+| P7-SHADOW-10 | Phụ đề tự động: lấy caption tiếng Nhật từ YouTube + AI STT sinh câu có mốc thời gian & dịch tiếng Việt cho video/audio tự đăng (job có tiến trình), hạn mức theo gói `shadowing-subtitles` | P7-SHADOW-09, P5-QUOTA-04 | `src/shadowing/*`, `src/ai/*` | YouTube lấy được phụ đề `ja`; video tự đăng sinh câu + dịch; hết hạn mức gói → 429 | unit test + thử trình duyệt — làm một phần, xem [NP-709](./issues/NP-709.md) | `[~]` |
 | P7-DOC-01 | Cập nhật `database.md` cho analysis/shadowing | P7-ANALYZE-04, P7-SHADOW-05 | `docs/database.md` | Khớp code | đối chiếu | `[~]` shadowing xong 30/11 (`shadowing_lessons`, `shadowing_progress`); còn phần analysis |
 
 **Checkpoint P7:** build/lint/typecheck; phân tích 1 câu từ transcript → lưu card; luyện shadowing một bài từ đầu tới cuối.
@@ -473,13 +473,13 @@ Test case: `T-P7-01` … `T-P7-15`.
 | ID | Task | Phụ thuộc | File/module | Hoàn thành khi | Kiểm thử | TT |
 |---|---|---|---|---|---|---|
 | P8-KAIWA-01 | ADR provider + benchmark (chất lượng, độ trễ, chi phí/phiên) | P7-ANALYZE-06 | `docs/adr/ADR-kaiwa.md` | Tôi duyệt | người dùng xác nhận | `⏸` |
-| P8-KAIWA-02 | Phiên hội thoại: tạo, gửi lượt, lịch sử | P8-KAIWA-01, P2-AUTH-06 | `src/kaiwa/*` | Lưu phiên + lượt theo user | gọi API | `[ ]` |
-| P8-KAIWA-03 | Chọn chủ đề/cấp độ | P8-KAIWA-02 | `src/kaiwa/*` | Danh mục cấu hình được, không hard-code | xem config | `[ ]` |
-| P8-KAIWA-04 | Entitlement + quota (phút/tháng) | P8-KAIWA-02, P5-QUOTA-04 | `src/kaiwa/*` | Plan không có quyền → 403; hết phút → chặn | gọi API | `[ ]` |
-| P8-KAIWA-05 | Timeout, xử lý lỗi provider, đo chi phí mỗi phiên | P8-KAIWA-04 | `src/kaiwa/*` | Provider lỗi không làm hỏng phiên; chi phí ghi nhận | giả lập lỗi | `[ ]` |
-| P8-KAIWA-06 | Phản hồi sau lượt nói (sửa lỗi, gợi ý) | P8-KAIWA-02 | `src/kaiwa/*` | Có phản hồi dễ hiểu, không khẳng định tuyệt đối | thao tác UI | `[ ]` |
-| P8-UI-01 | Màn hình Kaiwa (chọn chủ đề, chat, trạng thái chờ/lỗi) | P8-KAIWA-04 | `app/learn/kaiwa/*` | Có loading/empty/error; không treo khi mất mạng | thao tác trình duyệt | `[ ]` |
-| P8-DOC-01 | Cập nhật `database.md` cho phiên/lượt Kaiwa | P8-KAIWA-02 | `docs/database.md` | Khớp code | đối chiếu | `[ ]` |
+| P8-KAIWA-02 | Phiên hội thoại: tạo, gửi lượt, lịch sử | P8-KAIWA-01, P2-AUTH-06 | `src/kaiwa/*` | Lưu phiên + lượt theo user | gọi API — code `300a334`, chưa kiểm đủ (08/12) | `[~]` |
+| P8-KAIWA-03 | Chọn chủ đề/cấp độ | P8-KAIWA-02 | `src/kaiwa/*` | Danh mục cấu hình được, không hard-code | xem config — code `300a334`, chưa kiểm đủ (08/12) | `[~]` |
+| P8-KAIWA-04 | Entitlement + quota (phút/tháng) | P8-KAIWA-02, P5-QUOTA-04 | `src/kaiwa/*` | Plan không có quyền → 403; hết phút → chặn | gọi API — code `300a334`, chưa kiểm đủ (08/12) | `[~]` |
+| P8-KAIWA-05 | Timeout, xử lý lỗi provider, đo chi phí mỗi phiên | P8-KAIWA-04 | `src/kaiwa/*` | Provider lỗi không làm hỏng phiên; chi phí ghi nhận | giả lập lỗi — code `300a334`, chưa kiểm đủ (08/12) | `[~]` |
+| P8-KAIWA-06 | Phản hồi sau lượt nói (sửa lỗi, gợi ý) | P8-KAIWA-02 | `src/kaiwa/*` | Có phản hồi dễ hiểu, không khẳng định tuyệt đối | thao tác UI — code `300a334`, chưa kiểm đủ (08/12) | `[~]` |
+| P8-UI-01 | Màn hình Kaiwa (chọn chủ đề, chat, trạng thái chờ/lỗi) | P8-KAIWA-04 | `app/learn/kaiwa/*` | Có loading/empty/error; không treo khi mất mạng | thao tác trình duyệt — code `300a334`, chưa kiểm đủ (08/12) | `[~]` |
+| P8-DOC-01 | Cập nhật `database.md` cho phiên/lượt Kaiwa | P8-KAIWA-02 | `docs/database.md` | Khớp code | đối chiếu — code `300a334`, chưa kiểm đủ (08/12) | `[~]` |
 
 **Checkpoint P8:** build/lint/typecheck; hội thoại 3 lượt + vượt quota bị chặn.
 Test case: `T-P8-01` … `T-P8-08`.

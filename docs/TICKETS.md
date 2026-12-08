@@ -1,7 +1,7 @@
 # Danh sách ticket & tiến độ — Nihongo Path
 
-> **Cập nhật:** 30/11/2026. Nguồn: [IMPLEMENTATION_CHECKLIST.md](./IMPLEMENTATION_CHECKLIST.md) (trạng thái từng task),
-> [OPEN_QUESTIONS.md](./OPEN_QUESTIONS.md) (quyết định đang chờ), `git log` đến `faf8074`, [HANDOFF.md](./HANDOFF.md).
+> **Cập nhật:** 08/12/2026. Nguồn: [IMPLEMENTATION_CHECKLIST.md](./IMPLEMENTATION_CHECKLIST.md) (trạng thái từng task),
+> [OPEN_QUESTIONS.md](./OPEN_QUESTIONS.md) (quyết định đang chờ), `git log` đến `300a334`, [HANDOFF.md](./HANDOFF.md).
 >
 > **Cách đọc trạng thái:** theo quy ước checklist §0.1. `✅` = checklist đã `[x]` có bằng chứng; `🟡` = `[~]` làm dở / chưa kiểm
 > chứng đủ; `⬜` = chưa làm; `⏸` = chờ chủ sản phẩm quyết định; `➕` = đã làm **ngoài** checklist gốc (có commit, chưa có tiêu chí nghiệm thu).
@@ -24,12 +24,12 @@
 | P4 | Exercises & Exams | 5 | 14 | 0 | 0 | 25% (+14 dở, 1 bỏ) |
 | P5 | Admin, Feedback, Entitlements | 11 | 3 | 0 | 0 | 79% (+3 dở) |
 | P6 | Media & STT | 0 | 0 | 14 | 1 | 0% |
-| P7 | Phân tích câu & Shadowing | 1 | 4 | 9 | 2 | 6% (+4 dở) |
-| P8 | AI Kaiwa | 0 | 0 | 7 | 1 | 0% |
+| P7 | Phân tích câu & Shadowing | 1 | 6 | 7 | 2 | 6% (+6 dở) |
+| P8 | AI Kaiwa | 0 | 7 | 0 | 1 | 0% (+7 dở) |
 | P9 | Thanh toán | 0 | 0 | 11 | 1 | 0% |
 | P10 | AdSense | 0 | 0 | 8 | 2 | 0% |
 | P11 | Production readiness | 0 | 0 | 12 | 1 | 0% |
-| **Tổng** | | **104** | **23** | **61** | **8** | **~53% xong** (104/197, 1 bỏ) |
+| **Tổng** | | **104** | **32** | **52** | **8** | **~53% xong** (104/197, 1 bỏ) |
 
 \* % = ✅ / tổng task của phase. Ô checklist có kèm ghi chú được đếm theo ký hiệu đầu ô.
 
@@ -81,6 +81,12 @@
 | NP-118 | Bổ sung tài liệu cho 27 component dùng ≥ 2 file | — (`plan-ui-kit.md`) | Đã có 38 mục, 17 demo |
 | NP-703 | Đo lệch lặp câu với bài `audio` thật (T-P7-11) + thử 375 px | P7-SHADOW-05 ✅, 01 🟡 | Đã chạy Chrome desktop với `tts` |
 | NP-704 | Ghi âm thật qua HTTPS (Chrome + Safari iOS), bài `audio` thật, 375 px, nút tải về (Q-S4) | P7-SHADOW-06 🟡, 02 🟡 | Network chỉ POST JSON (T-P7-15) |
+| NP-802 | Đã có `apps/api/src/kaiwa/*` (phiên, kịch bản, phản hồi); vitest 3/3 (04/12). Còn: typecheck, gọi API thật, ADR duyệt (NP-801). | P8-KAIWA-02/03/06, P8-DOC-01 | Gọi API: lưu phiên + lượt theo user |
+| NP-803 | Đã có code quota/timeout/chi phí; test timeout T-P8-02 đạt (04/12). Còn: test quota T-P8-01, 03–08, gọi API thật. | P8-KAIWA-04/05 | Vượt quota bị chặn; lỗi provider không hỏng phiên |
+| NP-804 | Đã dựng UI Lobby/Video/Chat/Báo cáo. Còn: typecheck/lint/build UI, bấm thử trên trình duyệt desktop + mobile. | P8-UI-01 | Typecheck/build + kiểm trên trình duyệt |
+| NP-119 | Kiểm tương phản, `Dialog` bằng bàn phím, `tsc`/eslint, `ui-kit:check` | — (`plan-ui-kit.md`) | Mục "Tiêu chí đóng" trong NP-119 |
+| NP-708 | Đo độ lệch (T-P7-16); video/audio tự đăng; hạn mức gói còn thiếu | P7-SHADOW-09 | T-P7-14, 16, 17 |
+| NP-709 | STT cho video/audio tự đăng, job bất đồng bộ, hạn mức gói | P7-SHADOW-10 | Mục "Tiêu chí đóng" trong NP-709 |
 
 ## 4. Đã làm ngoài checklist (➕)
 
@@ -122,7 +128,7 @@ Plan chi tiết: [plans/plan-ui-kit.md](./plans/plan-ui-kit.md). Trang admin là
 |---|---|---|---|
 | NP-117 | Khung `/admin/ui-kit` + 4 trang con, mục NAV, Tổng quan, Set up, Nền tảng (token đọc trực tiếp, tương phản) | 🟡 còn 375 px / chế độ sáng / tài khoản USER | — |
 | NP-118 | Danh mục component: 38 mục, 17 demo, "dùng ở N file" | 🟡 còn 27 component dùng ≥ 2 file chưa có tài liệu | NP-117 |
-| NP-119 | Primitive `components/ui/` + `--success`/`--warning` + sửa tương phản nút xoá + nhóm Nguyên tố | ✅ | NP-117 |
+| NP-119 | Primitive `components/ui/` + `--success`/`--warning` + sửa tương phản nút xoá + nhóm Nguyên tố | 🟡 chưa kiểm tiêu chí đóng | NP-117 |
 | NP-120 | Script `ui-kit:audit`/`ui-kit:check` + trang Đồng bộ style | ✅ | NP-117 |
 | NP-121 | Đổi dần file cũ về chuẩn (lần quét đầu: 1.290 chỗ lệch) | ⬜ | NP-120; NP-119 cho nút/hộp thoại |
 
@@ -170,8 +176,6 @@ Plan chi tiết: [plans/plan-exam-by-source.md](./plans/plan-exam-by-source.md) 
 | NP-705 | Interface `SpeechEvaluator` + adapter giả + adapter AI (Gemini Audio / Whisper+Mora) + benchmark + ADR (P7-SHADOW-03, 08) | — (Tôi duyệt ADR sau benchmark, Q-04) |
 | NP-706 | Chấm điểm AI trong chế độ luyện: consent, RAM-only (Q-S4), 4 điểm + lỗi từ, hạn mức theo gói (P7-SHADOW-07) | NP-704, NP-705 |
 | ~~NP-707~~ | ~~Lưu bản ghi (tuỳ chọn), tự xoá, quyền truy cập~~ — **đóng `wontfix` (30/11/2026, Q-S4)** | — |
-| NP-708 | Nguồn video MVP: YouTube IFrame + tải lên video/audio (admin & bài cá nhân) + hạn mức gói (P7-SHADOW-09) | NP-703 |
-| NP-709 | Phụ đề tự động: lấy caption YouTube + AI STT sinh câu & dịch tiếng Việt + hạn mức gói (P7-SHADOW-10) | NP-708 |
 
 > Shadowing sửa lại 30/11/2026 theo [plans/plan-shadowing.md](./plans/plan-shadowing.md) (tham khảo Corodomo + Q-S1…Q-S5): `NP-703`, `NP-704`, `NP-708`, `NP-709` **trong MVP**; `NP-705`→`NP-706` làm tiếp sau benchmark; `NP-707` đóng `wontfix`.
 
@@ -179,9 +183,6 @@ Plan chi tiết: [plans/plan-exam-by-source.md](./plans/plan-exam-by-source.md) 
 | Ticket | Cụm task | Chặn bởi |
 |---|---|---|
 | NP-801 | ADR provider + benchmark chi phí (P8-KAIWA-01) | Q-04 ⏸. NP-103 đã có hạ tầng benchmark |
-| NP-802 | Phiên hội thoại, chủ đề/cấp độ, phản hồi sau lượt (P8-KAIWA-02/03/06) | NP-801 |
-| NP-803 | Quota phút/tháng, timeout, đo chi phí + nối API (P8-KAIWA-04/05) | NP-501, NP-802 |
-| NP-804 | UI AI Kaiwa — Lobby, Video Call (có Ẩn script) & Chat Phản hồi (P8-UI-01) — [plan-kaiwa-ui.md](./plans/plan-kaiwa-ui.md) | Không chặn (mock adapter); nối API sau NP-802/803 |
 
 ### P9 — Thanh toán (chỉ sandbox)
 | Ticket | Cụm task | Chặn bởi |

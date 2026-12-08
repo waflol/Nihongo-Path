@@ -8,7 +8,7 @@
 
 - API `apps/api/src/kaiwa/`, UI `app/learn/kaiwa/*`, `components/kaiwa/*`, `lib/kaiwa/*`, gateway `app/api/kaiwa/`.
 - Đã kiểm (04/12): `vitest run src/kaiwa` 3/3 đạt.
-- **Chưa kiểm:** typecheck, trình duyệt, AI thật, quota (T-P8-01, 03–08). File NP-802/803/804 ghi `done` nhưng checklist P8 vẫn `[ ]`; ADR-kaiwa chưa được duyệt (NP-801 `blocked`).
+- **Chưa kiểm:** typecheck, trình duyệt, AI thật, quota (T-P8-01, 03–08). NP-802/803/804 đã hạ về `partial`, checklist P8 `[~]`; ADR-kaiwa chưa được duyệt (NP-801 `blocked`).
 
 ---
 

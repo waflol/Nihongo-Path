@@ -38,7 +38,7 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-116](./NP-116.md) | todo | - | SRS: đánh giá và tối ưu tham số FSRS-6 theo người học |
 | [NP-117](./NP-117.md) | partial | - | Tài liệu giao diện: khung /admin/ui-kit, Tổng quan, Set up, Nền tảng (token) |
 | [NP-118](./NP-118.md) | partial | - | Tài liệu giao diện: danh mục component đang dùng (demo, props, cách dùng, số chỗ dùng) |
-| [NP-119](./NP-119.md) | todo | - | Tài liệu giao diện: primitive components/ui + token trạng thái + nhóm Nguyên tố |
+| [NP-119](./NP-119.md) | partial | - | Tài liệu giao diện: primitive components/ui + token trạng thái + nhóm Nguyên tố |
 | [NP-120](./NP-120.md) | done | - | Tài liệu giao diện: theo dõi đồng bộ style (ui-kit:audit/check + trang Đồng bộ) |
 | [NP-121](./NP-121.md) | todo | - | Tài liệu giao diện: đổi dần file cũ về chuẩn theo số liệu audit |
 | [NP-122](./NP-122.md) | partial | - | Từ vựng Super Goi theo giáo trình và chuyên ngành → 105 bộ thẻ chung (DRAFT) |
@@ -70,12 +70,12 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-705](./NP-705.md) | todo | P7 | Shadowing: interface SpeechEvaluator, adapter giả, adapter AI, benchmark, ADR chọn phương án |
 | [NP-706](./NP-706.md) | todo | P7 | Shadowing: chấm điểm AI trong chế độ luyện (đồng ý, RAM-only, 4 điểm + lỗi từ, hạn mức gói) |
 | [NP-707](./NP-707.md) | wontfix | P7 | Shadowing: lưu bản ghi trên server, retention, quyền truy cập (đóng theo Q-S4) |
-| [NP-708](./NP-708.md) | todo | P7 | Shadowing: nguồn video MVP (YouTube IFrame + tải lên video/audio admin & cá nhân, hạn mức gói) |
-| [NP-709](./NP-709.md) | todo | P7 | Shadowing: phụ đề từ YouTube & tự sinh phụ đề/dịch bằng AI (hạn mức gói) |
+| [NP-708](./NP-708.md) | partial | P7 | Shadowing: nguồn video MVP (YouTube IFrame + tải lên video/audio admin & cá nhân, hạn mức gói) |
+| [NP-709](./NP-709.md) | partial | P7 | Shadowing: phụ đề từ YouTube & tự sinh phụ đề/dịch bằng AI (hạn mức gói) |
 | [NP-801](./NP-801.md) | blocked | P8 | ADR provider + benchmark chi phí (P8-KAIWA-01) |
-| [NP-802](./NP-802.md) | done | P8 | Phiên hội thoại, chủ đề/cấp độ, phản hồi sau lượt (P8-KAIWA-02/03/06) |
-| [NP-803](./NP-803.md) | done | P8 | Quota phút/tháng, timeout, đo chi phí + nối API (P8-KAIWA-04/05) |
-| [NP-804](./NP-804.md) | done | P8 | UI AI Kaiwa — Lobby, Video Call (có Ẩn script) & Chat Phản hồi (P8-UI-01) |
+| [NP-802](./NP-802.md) | partial | P8 | Phiên hội thoại, chủ đề/cấp độ, phản hồi sau lượt (P8-KAIWA-02/03/06) |
+| [NP-803](./NP-803.md) | partial | P8 | Quota phút/tháng, timeout, đo chi phí + nối API (P8-KAIWA-04/05) |
+| [NP-804](./NP-804.md) | partial | P8 | UI AI Kaiwa — Lobby, Video Call (có Ẩn script) & Chat Phản hồi (P8-UI-01) |
 | [NP-901](./NP-901.md) | blocked | P9 | ADR payment + schema plan/subscription/payment (P9-BILL-01…04) |
 | [NP-902](./NP-902.md) | todo | P9 | Checkout sandbox + webhook ký/idempotent + đồng bộ entitlement (P9-BILL-05…07) |
 | [NP-903](./NP-903.md) | todo | P9 | Vòng đời gói, chặn production khi chưa duyệt, trang giá + trang gói của tôi |
