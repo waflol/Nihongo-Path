@@ -25,12 +25,14 @@
 | Video Call — Split Studio (Video + Transcript) | [video-split-studio.jpg](./kaiwa-ui-preview/video-split-studio.jpg) |
 | Chat — Split Studio (2 cột: Chat + Phản hồi) | [chat-split-studio.jpg](./kaiwa-ui-preview/chat-split-studio.jpg) |
 | Chat — Focused Inline (1 cột + Sidebar) | [chat-focused-inline.jpg](./kaiwa-ui-preview/chat-focused-inline.jpg) |
+| Tổng kết & Chấm điểm sau phiên (IELTS × JLPT + Replay) | [summary-report.png](./kaiwa-ui-preview/summary-report.png) |
 
 ---
 
 ## 3. Đặc tả từng màn hình
 
 ### 3.1. Lobby (`/learn/kaiwa`)
+- **Thẻ nổi bật — Gọi tự do hằng ngày (Daily Companion):** 1 chạm gọi Video Call ngay không cần chọn kịch bản. Dùng kiến trúc **Memory + Persona** (không train model riêng): nạp `user_kaiwa_memory` + khung giờ (sáng/trưa/tối) + tóm tắt phiên trước để Sensei mở lời tự nhiên như bạn thân. Kèm nút **"Ký ức của Sensei"** (`KaiwaMemoryModal`) để người dùng xem, thêm thói quen hoặc xóa ký ức đã lưu.
 - **Header & Quota Card:** Tiêu đề *"AI Kaiwa — Luyện hội thoại tiếng Nhật"* + thẻ quota tháng (`usedMinutes / limitMinutes phút còn lại`, progress bar Indigo).
 - **Bộ lọc:**
   - Cấp độ JLPT: `Tất cả`, `N5`, `N4`, `N3`, `N2`, `N1`.
@@ -62,23 +64,48 @@
 
 ---
 
+### 3.4. Báo cáo & Chấm điểm sau phiên (`/learn/kaiwa/[sessionId]/summary`)
+Khi bấm **Kết thúc cuộc gọi** (hoặc xem lại từ *Phiên gần đây*), chuyển sang màn hình tổng kết gồm 3 phần:
+1. **Chấm điểm theo cấp độ JLPT (tiêu chí tương tự IELTS Speaking):**
+   - Hiển thị điểm tổng (thang `0–9.0` hoặc `0–100` quy đổi theo level JLPT mục tiêu) + nhận xét tổng quan.
+   - Bảng/biểu đồ 4 tiêu chí:
+     - **Độ trôi chảy & mạch lạc** *(Fluency & Coherence)*
+     - **Từ vựng** *(Lexical Resource)*
+     - **Ngữ pháp & độ chính xác** *(Grammatical Range & Accuracy)*
+     - **Phát âm & ngữ điệu** *(Pronunciation & Intonation)*
+2. **Phân tích lỗi sai chi tiết:**
+   - Danh sách các điểm chưa tự nhiên trong phiên: câu gốc của người học vs. câu tự nhiên hơn, gắn thẻ loại lỗi (`Ngữ pháp` / `Từ vựng` / `Ngữ điệu`), giải thích tiếng Việt ngắn gọn.
+   - **Lưu & liên kết SRS theo đúng loại:**
+     - **Từ vựng / Cụm từ gợi ý:** chip `+ Lưu từ vào SRS` → lưu vào hàng đợi ôn Từ vựng (`/learn/vocab/review`, gắn tag `AI Kaiwa` hoặc gom vào deck riêng trong `/learn/decks`).
+     - **Điểm ngữ pháp tương ứng:** chip `Ngữ pháp: <mẫu câu>` → mở thẳng bài học tương ứng tại `/learn/grammar/[id]` (nếu có trong kho) và/hoặc `+ Ôn SRS` đưa vào hàng đợi `/learn/grammar/review`.
+3. **Ghi âm cuộc hội thoại & Transcript dạng tin nhắn:**
+   - **Audio Player tổng:** Play/Pause, thanh tua (seekbar), tốc độ `0.8x / 1.0x / 1.25x`.
+   - **Transcript dạng bong bóng tin nhắn:** Sensei bên trái, Người học bên phải; click vào từng bong bóng để phát đúng đoạn ghi âm (`startMs–endMs`) tương ứng; đánh dấu nhẹ các bong bóng có góp ý lỗi sai; hỗ trợ bật/tắt Furigana & dịch tiếng Việt.
+
+---
+
 ## 4. Kiến trúc file & Hợp đồng dữ liệu (`apps/ui/`)
 
 ```text
 apps/ui/
 ├── app/learn/kaiwa/
-│   ├── page.tsx                  # Lobby chọn kịch bản & phiên gần đây
-│   └── [sessionId]/page.tsx      # Workspace hội thoại (video | chat)
+│   ├── page.tsx                  # Lobby chọn kịch bản, Daily Companion & phiên gần đây
+│   └── [sessionId]/
+│       ├── page.tsx              # Workspace hội thoại (video | chat)
+│       └── summary/page.tsx      # Báo cáo chấm điểm, phân tích lỗi & replay ghi âm
 ├── components/kaiwa/
 │   ├── KaiwaLobby.tsx
+│   ├── KaiwaMemoryModal.tsx      # Xem / thêm / xóa ký ức thói quen hằng ngày
 │   ├── KaiwaVideoStage.tsx       # Video Sensei, PiP, sóng âm, phụ đề / Ẩn script + Xem tạm
 │   ├── KaiwaCallControls.tsx     # Control dock (Mic, Cam, Ẩn script, Gợi ý, Kết thúc)
 │   ├── KaiwaChatPanel.tsx        # Luồng chat + blur khi Ẩn script
 │   ├── KaiwaFeedbackPanel.tsx    # Phản hồi sau lượt + Lưu SRS
+│   ├── KaiwaSummaryReport.tsx    # Điểm 4 tiêu chí kiểu IELTS theo JLPT + phân tích lỗi
+│   ├── KaiwaReplayTranscript.tsx # Audio player + Transcript dạng bong bóng tin nhắn
 │   ├── KaiwaQuotaBadge.tsx       # Hiển thị phút/tháng + cảnh báo gần/hết quota
 │   └── KaiwaErrorBanner.tsx      # Trạng thái lỗi / timeout / mất mạng + nút Thử lại
 └── lib/kaiwa/
-    ├── types.ts                  # Scenario, Session, Turn, TurnFeedback, QuotaStatus
+    ├── types.ts                  # Scenario, Session, Turn, UserKaiwaMemory, KaiwaScoreBreakdown, MistakeAnalysis, RecordedTurn
     └── client.ts                 # Mock adapter + interface sẵn sàng nối API NP-802/803
 ```
 

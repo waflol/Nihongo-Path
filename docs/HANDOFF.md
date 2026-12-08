@@ -4,6 +4,14 @@
 
 ---
 
+## AI Kaiwa (P8, NP-802/803/804) — commit code (08/12/2026)
+
+- API `apps/api/src/kaiwa/`, UI `app/learn/kaiwa/*`, `components/kaiwa/*`, `lib/kaiwa/*`, gateway `app/api/kaiwa/`.
+- Đã kiểm (04/12): `vitest run src/kaiwa` 3/3 đạt.
+- **Chưa kiểm:** typecheck, trình duyệt, AI thật, quota (T-P8-01, 03–08). File NP-802/803/804 ghi `done` nhưng checklist P8 vẫn `[ ]`; ADR-kaiwa chưa được duyệt (NP-801 `blocked`).
+
+---
+
 ## Gộp mẫu trùng + liên kết mẫu dễ nhầm (04/12/2026)
 
 - `apps/api/scripts/dedupe-grammar.mjs [--write]`, dữ liệu `scripts/data/grammar-dedupe.json`: xoá 15 bản trùng (13 nháp + 2 đã duyệt: N2 `以上/上は`, N1 `てこそ`; chỉ xoá khi không thẻ ghi nhớ nào trỏ tới, link `compareWith` trỏ tới bản bị xoá được chuyển sang bản giữ), thêm 64 liên kết `compareWith` hai chiều cho các cặp dễ nhầm (でも/も/さえ, ようだ/みたいだ/まるで, から/ので/て, ている/てある, つもり/予定…). Sao lưu bản xoá: `data/grammar/backup-dedupe-*.ejson` (gitignored).

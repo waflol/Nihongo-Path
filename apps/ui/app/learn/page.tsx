@@ -71,6 +71,7 @@ type ExamTile = {
 
 const EXAM_TILES: ExamTile[] = [
   { href: "/learn/shadowing", kanji: "声", title: "Shadowing", desc: "Nghe, phát lặp và nói theo câu tiếng Nhật." },
+  { href: "/learn/kaiwa", kanji: "話", title: "AI Kaiwa", desc: "Gọi video 1-1, luyện hội thoại tự nhiên và chấm điểm." },
 ];
 
 export default function LearnPage() {
@@ -175,6 +176,7 @@ export default function LearnPage() {
           <div className="sm:col-span-2">
             <ExamHubTile />
           </div>
+          <div className="flex flex-col gap-3">
           {EXAM_TILES.map((t) =>
             t.href ? (
               <Link
@@ -213,6 +215,7 @@ export default function LearnPage() {
               </div>
             ),
           )}
+          </div>
         </div>
       </div>
     </div>

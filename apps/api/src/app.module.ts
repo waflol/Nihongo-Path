@@ -21,6 +21,7 @@ import { buildSystemModule } from "./system/system.module.js";
 import { buildEvalModule } from "./eval/eval.module.js";
 import { buildNotificationsModule } from "./notifications/notifications.module.js";
 import { buildShadowingModule } from "./shadowing/shadowing.module.js";
+import { buildKaiwaModule } from "./kaiwa/kaiwa.module.js";
 
 /**
  * NOTE: the very first import (`./bootstrap/env.js`) loads `.env` /
@@ -74,6 +75,8 @@ import { buildShadowingModule } from "./shadowing/shadowing.module.js";
     buildNotificationsModule(),
     // Shadowing lessons + listen mode (P7, NP-703, docs/plans/plan-shadowing.md).
     buildShadowingModule(),
+    // AI Kaiwa (P8, NP-802/803, docs/plans/plan-kaiwa-ui.md).
+    buildKaiwaModule(),
   ],
   controllers: [AppController],
   providers: [AppService],

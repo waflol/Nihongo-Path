@@ -331,3 +331,14 @@ Chưa quyết định (thuộc chủ sản phẩm, xem [OPEN_QUESTIONS.md](./OPE
 | `auditlogs.actor`, `requestlogs.user` | **ẩn danh** (`$unset`), không xoá — còn giá trị bảo mật, tự hết hạn theo TTL (365 / 30 ngày) |
 
 Deck chia sẻ (`shared: true`) không bị đụng. Kết quả trả về số bản ghi đã xoá theo từng nhóm. Không dùng transaction nhưng các bước đều idempotent và `users` bị xoá **cuối cùng**: lỗi giữa chừng thì user còn nguyên, bấm xoá lại là chạy tiếp. Test: `account-deletion.service.spec.ts`; đã chạy thật qua API + gateway UI với tài khoản USER (xoá 1 deck, 3 thẻ). Chưa test sống ca SUPER_ADMIN (chỉ test đơn vị).
+
+---
+
+## P8 — AI Kaiwa (`kaiwa_sessions`, `kaiwa_memories`)
+
+- **`kaiwa_sessions`** (`apps/api/src/kaiwa/schemas/kaiwa-session.schema.ts`):
+  - `userId` (indexed), `scenarioId`, `level`, `mode` (`video | chat`), `status` (`active | completed`), `turns[]` (kèm `feedback` sau lượt), `scores` (4 tiêu chí kiểu IELTS theo JLPT), `durationSec`, `estimatedCostUsd`, `provider`.
+  - Index: `{ userId: 1, createdAt: -1 }`.
+- **`kaiwa_memories`** (`apps/api/src/kaiwa/schemas/kaiwa-memory.schema.ts`):
+  - `userId` (indexed), `fact`, `category` (`habit | goal | interest`).
+  - Index: `{ userId: 1, createdAt: -1 }`.

@@ -73,9 +73,9 @@ Mỗi file là một issue (ID `NP-nnn`); nguồn gốc và tiến độ tổng 
 | [NP-708](./NP-708.md) | todo | P7 | Shadowing: nguồn video MVP (YouTube IFrame + tải lên video/audio admin & cá nhân, hạn mức gói) |
 | [NP-709](./NP-709.md) | todo | P7 | Shadowing: phụ đề từ YouTube & tự sinh phụ đề/dịch bằng AI (hạn mức gói) |
 | [NP-801](./NP-801.md) | blocked | P8 | ADR provider + benchmark chi phí (P8-KAIWA-01) |
-| [NP-802](./NP-802.md) | todo | P8 | Phiên hội thoại, chủ đề/cấp độ, phản hồi sau lượt (P8-KAIWA-02/03/06) |
-| [NP-803](./NP-803.md) | todo | P8 | Quota phút/tháng, timeout, đo chi phí + nối API (P8-KAIWA-04/05) |
-| [NP-804](./NP-804.md) | todo | P8 | UI AI Kaiwa — Lobby, Video Call (có Ẩn script) & Chat Phản hồi (P8-UI-01) |
+| [NP-802](./NP-802.md) | done | P8 | Phiên hội thoại, chủ đề/cấp độ, phản hồi sau lượt (P8-KAIWA-02/03/06) |
+| [NP-803](./NP-803.md) | done | P8 | Quota phút/tháng, timeout, đo chi phí + nối API (P8-KAIWA-04/05) |
+| [NP-804](./NP-804.md) | done | P8 | UI AI Kaiwa — Lobby, Video Call (có Ẩn script) & Chat Phản hồi (P8-UI-01) |
 | [NP-901](./NP-901.md) | blocked | P9 | ADR payment + schema plan/subscription/payment (P9-BILL-01…04) |
 | [NP-902](./NP-902.md) | todo | P9 | Checkout sandbox + webhook ký/idempotent + đồng bộ entitlement (P9-BILL-05…07) |
 | [NP-903](./NP-903.md) | todo | P9 | Vòng đời gói, chặn production khi chưa duyệt, trang giá + trang gói của tôi |
