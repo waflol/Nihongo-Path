@@ -1,24 +1,34 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Types, type Model } from "mongoose";
-import type { AuthUser } from "../auth/auth.types.js";
 import { FlashcardCourse } from "./schemas/course.schema.js";
 import { FlashcardDeck } from "./schemas/deck.schema.js";
 
-/** The id of a course owned by `ownerId`, or 404. */
+/** Whose courses a call acts on: a user id, or `null` for the shared (admin) ones. */
+export type CourseOwner = string | null;
+
+export interface CourseInput {
+  title?: string;
+  summary?: string;
+  level?: string;
+}
+
+const ownerFilter = (owner: CourseOwner) => ({ user: owner ? new Types.ObjectId(owner) : null });
+
+/** The id of a course belonging to `owner`, or 404. */
 export async function ownedCourseId(
   courses: Model<FlashcardCourse> | undefined,
-  ownerId: string,
+  owner: CourseOwner,
   id: string,
 ): Promise<Types.ObjectId> {
   const found = Types.ObjectId.isValid(id)
-    ? await courses?.exists({ _id: id, user: new Types.ObjectId(ownerId) }).exec()
+    ? await courses?.exists({ _id: id, ...ownerFilter(owner) }).exec()
     : null;
   if (!found) throw new NotFoundException("Course not found");
   return new Types.ObjectId(id);
 }
 
-/** CRUD for the caller's own courses; another user's course is a plain 404. */
+/** Course CRUD; a course outside the caller's scope is a plain 404. */
 @Injectable()
 export class CoursesService {
   constructor(
@@ -26,26 +36,55 @@ export class CoursesService {
     @InjectModel(FlashcardDeck.name) private readonly deck: Model<FlashcardDeck>,
   ) {}
 
-  list(caller: AuthUser) {
-    return this.course.find({ user: new Types.ObjectId(caller.sub) }).sort({ _id: -1 }).exec();
+  /** A learner sees their own courses and the shared ones; admin (`null`) only shared. */
+  list(owner: CourseOwner) {
+    const filter = owner ? { $or: [ownerFilter(owner), ownerFilter(null)] } : ownerFilter(null);
+    return this.course.find(filter).sort({ _id: -1 }).exec();
   }
 
-  create(caller: AuthUser, input: { title: string; summary?: string }) {
-    return this.course.create({ title: input.title, summary: input.summary, user: new Types.ObjectId(caller.sub) });
+  create(owner: CourseOwner, input: CourseInput) {
+    return this.course.create({
+      title: input.title,
+      summary: input.summary,
+      level: input.level,
+      ...ownerFilter(owner),
+    });
   }
 
-  async update(caller: AuthUser, id: string, input: { title?: string; summary?: string }) {
-    const _id = await ownedCourseId(this.course, caller.sub, id);
+  async update(owner: CourseOwner, id: string, input: CourseInput) {
+    const _id = await ownedCourseId(this.course, owner, id);
     const update: Partial<FlashcardCourse> = {};
     if (input.title !== undefined) update.title = input.title;
     if (input.summary !== undefined) update.summary = input.summary;
+    if (input.level !== undefined) update.level = input.level;
     return this.course.findByIdAndUpdate(_id, update, { new: true, runValidators: true }).exec();
   }
 
-  /** Delete the course only: its decks stay and become ungrouped. */
-  async remove(caller: AuthUser, id: string): Promise<void> {
-    const _id = await ownedCourseId(this.course, caller.sub, id);
-    await this.deck.updateMany({ course: _id }, { $unset: { course: "" } }).exec();
+  /** Delete the course only: its decks stay. */
+  async remove(owner: CourseOwner, id: string): Promise<void> {
+    const _id = await ownedCourseId(this.course, owner, id);
     await this.course.deleteOne({ _id }).exec();
+  }
+
+  /**
+   * Put existing decks in a course: published shared decks, plus (personal
+   * course) the owner's own. A shared course never takes a personal deck, but
+   * may hold a draft shared deck the admin is still preparing.
+   */
+  async addDecks(owner: CourseOwner, id: string, deckIds: string[]): Promise<void> {
+    const _id = await ownedCourseId(this.course, owner, id);
+    const ids = [...new Set(deckIds)].filter((d) => Types.ObjectId.isValid(d));
+    const allowed = owner
+      ? { $or: [{ shared: true, status: "PUBLISHED" }, { shared: false, ...ownerFilter(owner) }] }
+      : { shared: true };
+    const found = await this.deck.find({ _id: { $in: ids }, ...allowed }, { _id: 1 }).exec();
+    if (found.length === 0 || found.length !== ids.length) throw new NotFoundException("Deck not found");
+    await this.course.updateOne({ _id }, { $addToSet: { decks: { $each: found.map((d) => d._id) } } }).exec();
+  }
+
+  async removeDeck(owner: CourseOwner, id: string, deckId: string): Promise<void> {
+    const _id = await ownedCourseId(this.course, owner, id);
+    if (!Types.ObjectId.isValid(deckId)) throw new NotFoundException("Deck not found");
+    await this.course.updateOne({ _id }, { $pull: { decks: new Types.ObjectId(deckId) } }).exec();
   }
 }

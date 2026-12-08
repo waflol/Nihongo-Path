@@ -36,6 +36,7 @@ import { PART_TAGS } from "../import/parts-of-speech.js";
 import { ImageSuggestService } from "./image-suggest.service.js";
 import {
   CreateCardDto,
+  CourseDecksDto,
   CreateCourseDto,
   CreateDeckDto,
   ImageSuggestQueryDto,
@@ -241,29 +242,89 @@ export class FlashcardsController {
   }
 
   @Get("courses")
-  @ApiOperation({ summary: "List my courses (giáo trình)" })
+  @ApiOperation({ summary: "List my courses and the shared ones" })
   listCourses(@CurrentUser() caller: AuthUser) {
-    return this.courses.list(caller);
+    return this.courses.list(caller.sub);
   }
 
   @Post("courses")
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Create a course" })
+  @ApiOperation({ summary: "Create a course (my courses and the shared ones)" })
   createCourse(@CurrentUser() caller: AuthUser, @Body() body: CreateCourseDto) {
-    return this.courses.create(caller, body);
+    return this.courses.create(caller.sub, body);
   }
 
   @Patch("courses/:id")
-  @ApiOperation({ summary: "Rename my course" })
+  @ApiOperation({ summary: "Edit a course (my courses and the shared ones)" })
   updateCourse(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: UpdateCourseDto) {
-    return this.courses.update(caller, id, body);
+    return this.courses.update(caller.sub, id, body);
   }
 
   @Delete("courses/:id")
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: "Delete my course (its decks are kept)" })
+  @ApiOperation({ summary: "Delete a course, keeping its decks (my courses and the shared ones)" })
   deleteCourse(@CurrentUser() caller: AuthUser, @Param("id") id: string) {
-    return this.courses.remove(caller, id);
+    return this.courses.remove(caller.sub, id);
+  }
+
+  @Post("courses/:id/decks")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Add existing decks to a course (my courses and the shared ones)" })
+  addCourseDecks(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: CourseDecksDto) {
+    return this.courses.addDecks(caller.sub, id, body.deckIds);
+  }
+
+  @Delete("courses/:id/decks/:deckId")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Take a deck out of a course (my courses and the shared ones)" })
+  removeCourseDeck(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Param("deckId") deckId: string) {
+    return this.courses.removeDeck(caller.sub, id, deckId);
+  }
+
+  @Get("admin/courses")
+  @ContentAdmin()
+  @ApiOperation({ summary: "List shared courses, admin" })
+  adminListCourses() {
+    return this.courses.list(null);
+  }
+
+  @Post("admin/courses")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: "Create a course (shared courses, admin)" })
+  adminCreateCourse(@Body() body: CreateCourseDto) {
+    return this.courses.create(null, body);
+  }
+
+  @Patch("admin/courses/:id")
+  @ContentAdmin()
+  @ApiOperation({ summary: "Edit a course (shared courses, admin)" })
+  adminUpdateCourse(@Param("id") id: string, @Body() body: UpdateCourseDto) {
+    return this.courses.update(null, id, body);
+  }
+
+  @Delete("admin/courses/:id")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete a course, keeping its decks (shared courses, admin)" })
+  adminDeleteCourse(@Param("id") id: string) {
+    return this.courses.remove(null, id);
+  }
+
+  @Post("admin/courses/:id/decks")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Add existing decks to a course (shared courses, admin)" })
+  adminAddCourseDecks(@Param("id") id: string, @Body() body: CourseDecksDto) {
+    return this.courses.addDecks(null, id, body.deckIds);
+  }
+
+  @Delete("admin/courses/:id/decks/:deckId")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Take a deck out of a course (shared courses, admin)" })
+  adminRemoveCourseDeck(@Param("id") id: string, @Param("deckId") deckId: string) {
+    return this.courses.removeDeck(null, id, deckId);
   }
 
   @Get("decks")

@@ -104,7 +104,7 @@ export interface DeckWriteInput {
   lang?: string;
   /** `DRAFT` | `PUBLISHED` — validated by the DTO's `@IsIn` + the schema. */
   status?: DeckStatus;
-  /** Personal decks only; "" takes the deck out of its course. */
+  /** On create only: a course of the caller to list the new deck in. */
   courseId?: string;
 }
 
@@ -167,8 +167,6 @@ export interface DeckView {
   shared: boolean;
   user: string | null;
   cardCount: number;
-  /** Course (giáo trình) holding this personal deck. */
-  course: string | null;
   /** Set while example sentences are being generated after an import. */
   examples: { total: number; done: number; paused: boolean } | null;
   /** The deck stays a draft until the examples are ready, then publishes. */
@@ -388,8 +386,7 @@ export class FlashcardsService implements OnModuleInit {
       throw new ForbiddenException("Only admins create shared decks");
     }
     const course = input.courseId && !shared ? await ownedCourseId(this.course, caller.sub, input.courseId) : undefined;
-    return this.deck.create({
-      course,
+    const doc = await this.deck.create({
       title: input.title,
       summary: input.summary,
       level: input.level,
@@ -400,6 +397,8 @@ export class FlashcardsService implements OnModuleInit {
       // Shared decks have no owner; personal decks belong to the caller.
       user: shared ? null : new Types.ObjectId(caller.sub),
     });
+    if (course) await this.course?.updateOne({ _id: course }, { $addToSet: { decks: doc._id } }).exec();
+    return doc;
   }
 
   /** Update the caller's own personal deck (never a shared one here). */
@@ -422,10 +421,6 @@ export class FlashcardsService implements OnModuleInit {
     if (input.category !== undefined) update.category = input.category;
     if (input.lang !== undefined) update.lang = input.lang;
     if (input.status !== undefined) update.status = input.status;
-    // A course only holds its owner's personal decks; "" ungroups.
-    if (input.courseId !== undefined && !doc.shared) {
-      update.course = input.courseId ? await ownedCourseId(this.course, String(doc.user), input.courseId) : null;
-    }
     const res = await this.deck
       .findByIdAndUpdate(doc._id, update, { new: true, runValidators: true })
       .exec();
@@ -450,6 +445,7 @@ export class FlashcardsService implements OnModuleInit {
         .exec();
     }
     await this.card.deleteMany({ deck: doc._id }).exec();
+    await this.course?.updateMany({ decks: doc._id }, { $pull: { decks: doc._id } }).exec();
     await this.deck.deleteOne({ _id: doc._id }).exec();
   }
 
@@ -934,7 +930,6 @@ export class FlashcardsService implements OnModuleInit {
       shared: doc.shared,
       user: doc.user ? String(doc.user) : null,
       cardCount,
-      course: doc.course ? String(doc.course) : null,
       examples:
         (doc.exampleTotal ?? 0) > 0
           ? { total: doc.exampleTotal ?? 0, done: doc.exampleDone ?? 0, paused: doc.examplePaused ?? false }

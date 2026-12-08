@@ -4,12 +4,12 @@
 
 ---
 
-## Giáo trình cá nhân chứa nhiều bộ thẻ (08/12/2026)
+## Giáo trình chứa nhiều bộ thẻ (08/12/2026)
 
-- Người học tạo "giáo trình" ở trang Từ vựng: collection `flashcardcourses` (`flashcards/schemas/course.schema.ts`), bộ thẻ trỏ tới qua `deck.course` (mỗi bộ thuộc tối đa 1 giáo trình, chỉ bộ cá nhân). Khác với `Textbook` của admin.
-- API: `GET/POST /flashcards/courses`, `PATCH/DELETE /flashcards/courses/:id` (xoá giáo trình giữ nguyên bộ thẻ); `POST/PATCH decks` nhận `courseId` ("" = gỡ). Xoá tài khoản xoá luôn giáo trình.
-- UI: `decks-console.tsx` + `course-section.tsx`. Chưa có giáo trình dùng chung do admin tạo.
-- Đã kiểm: `vitest run src/flashcards src/users` 84/84; typecheck chỉ còn lỗi ở các spec srs/shadowing (không do thay đổi này). **Chưa bấm thử trên trình duyệt.**
+- Collection `flashcardcourses` (`flashcards/schemas/course.schema.ts`): `title, summary, level, user (null = giáo trình chung), decks[]`. Giáo trình giữ danh sách bộ, nên một bộ nằm được trong nhiều giáo trình. Khác với `Textbook` của admin.
+- API: `/flashcards/courses` (của tôi + chung; sửa/xoá chỉ của tôi), `/flashcards/admin/courses` (chung, `@ContentAdmin`); thêm/gỡ bộ: `POST .../:id/decks {deckIds}`, `DELETE .../:id/decks/:deckId`. Người học thêm được bộ của mình và bộ chung đã công khai; giáo trình chung chỉ nhận bộ chung. `POST decks` nhận `courseId`.
+- UI: `components/learn/course-section.tsx` (khung, popup tạo/sửa, popup chọn bộ), `decks-console.tsx`, `components/admin/shared-courses.tsx` (trang `/admin/decks`). Giáo trình chung không có trạng thái nháp: hiện khi có ít nhất 1 bộ công khai.
+- Đã kiểm: `vitest run src/flashcards src/users` 85/85; typecheck chỉ còn lỗi cũ (spec srs/shadowing, `.next/types`). **Chưa bấm thử trên trình duyệt.**
 
 ---
 

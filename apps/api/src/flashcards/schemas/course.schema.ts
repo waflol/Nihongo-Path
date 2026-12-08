@@ -2,9 +2,10 @@ import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { HydratedDocument, Types } from "mongoose";
 
 /**
- * A learner's own "giáo trình": a named group of their personal decks.
- * The link lives on the deck (`FlashcardDeck.course`), so a deck is in at most
- * one course. Not the admin `Textbook` content model.
+ * A "giáo trình": a named, levelled list of decks. Personal (`user` set) or
+ * shared (`user: null`, admin-authored, read by everyone). The course lists its
+ * decks, so one shared deck can sit in many courses. Not the admin `Textbook`
+ * content model.
  */
 @Schema({ _id: true, timestamps: true })
 export class FlashcardCourse {
@@ -14,8 +15,14 @@ export class FlashcardCourse {
   @Prop({ type: String, trim: true })
   summary?: string;
 
-  @Prop({ type: Types.ObjectId, ref: "User", required: true })
-  user: Types.ObjectId;
+  @Prop({ type: String, trim: true, default: "" })
+  level?: string;
+
+  @Prop({ type: Types.ObjectId, ref: "User", default: null })
+  user?: Types.ObjectId | null;
+
+  @Prop({ type: [{ type: Types.ObjectId, ref: "FlashcardDeck" }], default: [] })
+  decks: Types.ObjectId[];
 
   createdAt: Date;
   updatedAt: Date;

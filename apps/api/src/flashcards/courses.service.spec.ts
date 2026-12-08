@@ -3,26 +3,37 @@ import { Types } from "mongoose";
 import { CoursesService } from "./courses.service.js";
 
 const exec = <T>(v: T) => ({ exec: async () => v });
-const caller = { sub: new Types.ObjectId().toString(), role: "USER" as const, lang: "vi" };
+const me = new Types.ObjectId().toString();
+const id = () => new Types.ObjectId().toString();
 
-function setup(owned: boolean) {
-  const course = { exists: vi.fn(() => exec(owned ? {} : null)), deleteOne: vi.fn(() => exec({})) };
-  const deck = { updateMany: vi.fn(() => exec({})) };
+function setup(owned: boolean, visibleDecks = 1) {
+  const course = {
+    exists: vi.fn(() => exec(owned ? {} : null)),
+    deleteOne: vi.fn(() => exec({})),
+    updateOne: vi.fn(() => exec({})),
+  };
+  const deck = { find: vi.fn(() => exec(Array.from({ length: visibleDecks }, () => ({ _id: id() })))) };
   return { svc: new CoursesService(course as never, deck as never), course, deck };
 }
 
-describe("CoursesService.remove", () => {
+describe("CoursesService", () => {
   it("is a 404 on another user's course and touches nothing", async () => {
-    const { svc, course, deck } = setup(false);
-    await expect(svc.remove(caller, new Types.ObjectId().toString())).rejects.toThrow(/not found/);
-    expect(deck.updateMany).not.toHaveBeenCalled();
+    const { svc, course } = setup(false);
+    await expect(svc.remove(me, id())).rejects.toThrow(/Course not found/);
+    await expect(svc.addDecks(me, id(), [id()])).rejects.toThrow(/Course not found/);
     expect(course.deleteOne).not.toHaveBeenCalled();
+    expect(course.updateOne).not.toHaveBeenCalled();
   });
 
-  it("ungroups the decks instead of deleting them", async () => {
-    const { svc, course, deck } = setup(true);
-    await svc.remove(caller, new Types.ObjectId().toString());
-    expect(deck.updateMany).toHaveBeenCalledWith(expect.anything(), { $unset: { course: "" } });
-    expect(course.deleteOne).toHaveBeenCalledOnce();
+  it("refuses a deck the owner may not see", async () => {
+    const { svc, course } = setup(true, 0);
+    await expect(svc.addDecks(me, id(), [id()])).rejects.toThrow(/Deck not found/);
+    expect(course.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("only lets a shared course take shared decks", async () => {
+    const { svc, deck } = setup(true);
+    await svc.addDecks(null, id(), [id()]);
+    expect(deck.find).toHaveBeenCalledWith(expect.objectContaining({ shared: true }), { _id: 1 });
   });
 });

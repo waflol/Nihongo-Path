@@ -64,6 +64,12 @@ export class CreateCourseDto {
   @IsString()
   @MaxLength(500)
   summary?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  level?: string;
 }
 
 export class UpdateCourseDto {
@@ -79,10 +85,24 @@ export class UpdateCourseDto {
   @IsString()
   @MaxLength(500)
   summary?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  level?: string;
+}
+
+export class CourseDecksDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  deckIds: string[];
 }
 
 export class CreateDeckDto {
-  /** Personal decks only: the course to put the deck in; "" takes it out. */
+  /** Personal decks only: a course of mine to list the new deck in. */
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -132,13 +152,6 @@ export class CreateDeckDto {
 }
 
 export class UpdateDeckDto {
-  /** Personal decks only: the course to put the deck in; "" takes it out. */
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(40)
-  courseId?: string;
-
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

@@ -2,7 +2,16 @@
 
 import { deckPillar } from "./pillar-nav";
 import { DeckCatalog } from "./deck-catalog";
-import { CourseSection, type Course } from "./course-section";
+import {
+  CourseFormDialog,
+  CourseLevelFilter,
+  CourseSection,
+  DeckPickerDialog,
+  courseDraft,
+  emptyCourse,
+  type Course,
+  type CourseDraft,
+} from "./course-section";
 import { isCatalogDeck } from "@/lib/deck-catalog";
 
 import { fetchShared } from "@/lib/inflight-fetch";
@@ -38,7 +47,6 @@ interface Deck {
   level?: string;
   category?: string;
   systemKey?: string;
-  course?: string | null;
   status: string;
   cardCount: number;
   examples?: DeckExamples | null;
@@ -71,9 +79,9 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
   const [catFilter, setCatFilter] = useState("");
   const [courses, setCourses] = useState<Course[]>([]);
   const [newCourseId, setNewCourseId] = useState("");
-  /** The course popup: `id` null creates, otherwise edits. */
-  const [courseForm, setCourseForm] = useState<{ id: string | null; title: string; summary: string } | null>(null);
-  const [savingCourse, setSavingCourse] = useState(false);
+  const [courseForm, setCourseForm] = useState<CourseDraft | null>(null);
+  const [pickerFor, setPickerFor] = useState<Course | null>(null);
+  const [courseLevel, setCourseLevel] = useState("");
   const [confirmDeleteCourse, setConfirmDeleteCourse] = useState<Course | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [resettingId, setResettingId] = useState<string | null>(null);
@@ -123,7 +131,8 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
       // "hiển thị số thẻ mới/đến hạn"). A failure here must not blank the
       // deck list — progress cells simply show "—".
       // Textbook / industry decks load their own counts when opened.
-      const ids = list.filter((d) => !isCatalogDeck(d)).map((d) => d._id);
+      const inCourses = new Set(courseList.flatMap((c) => c.decks));
+      const ids = list.filter((d) => !isCatalogDeck(d) || inCourses.has(d._id)).map((d) => d._id);
       if (ids.length > 0) {
         const progRes = await fetch(
           `/api/srs/decks-progress?deckIds=${encodeURIComponent(ids.join(","))}`,
@@ -204,22 +213,8 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
     return true;
   }
 
-  const moveDeck = (deckId: string, courseId: string) =>
-    write(`/api/flashcards/decks/${deckId}`, "PATCH", { courseId });
-
-  async function saveCourse(event: FormEvent) {
-    event.preventDefault();
-    if (!courseForm) return;
-    setSavingCourse(true);
-    const { id, title, summary } = courseForm;
-    const ok = await write(
-      id ? `/api/flashcards/courses/${id}` : "/api/flashcards/courses",
-      id ? "PATCH" : "POST",
-      { title: title.trim(), summary: summary.trim() },
-    );
-    setSavingCourse(false);
-    if (ok) setCourseForm(null);
-  }
+  const saveCourse = ({ id, ...body }: CourseDraft) =>
+    write(id ? `/api/flashcards/courses/${id}` : "/api/flashcards/courses", id ? "PATCH" : "POST", body);
 
   async function remove(deckId: string) {
     setDeletingId(deckId);
@@ -259,12 +254,16 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
 
   const ownList = decks.filter((d) => !isCatalogDeck(d));
 
-  // Decks whose course is unknown (not loaded, deleted elsewhere) stay in the loose list.
-  const courseIds = new Set(courses.map((c) => c._id));
-  const looseList = ownList.filter((d) => !d.course || !courseIds.has(d.course));
+  const myCourses = courses.filter((c) => c.user);
+  const byId = new Map(decks.map((d) => [d._id, d]));
+  // Own courses first; a shared one shows once it has a deck this learner can open.
+  const shownCourses = [...myCourses, ...courses.filter((c) => !c.user && c.decks.some((id) => byId.has(id)))];
+  const grouped = new Set(myCourses.flatMap((c) => c.decks));
+  const looseList = ownList.filter((d) => !grouped.has(d._id));
   const inCatFilter = (d: Deck) => !catFilter || d.category === catFilter;
 
-  function renderDeck(deck: Deck) {
+  /** `from`: the learner's course this row is listed in. */
+  function renderDeck(deck: Deck, from?: Course) {
     const mine = !deck.shared;
     const counts = progress[deck._id];
     return (
@@ -346,10 +345,10 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
               >
                 <Icon name="reset" className={"size-4" + (resettingId === deck._id ? " animate-spin" : "")} />
               </button>
-            {mine && deck.course && courseIds.has(deck.course) && (
+            {from && (
                     <button
                       type="button"
-                      onClick={() => void moveDeck(deck._id, "")}
+                      onClick={() => void write(`/api/flashcards/courses/${from._id}/decks/${deck._id}`, "DELETE")}
                       title="Gỡ khỏi giáo trình (bộ thẻ vẫn giữ nguyên)"
                       aria-label="Gỡ khỏi giáo trình"
                       className="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--layer-hover)] hover:text-[var(--foreground)]"
@@ -450,7 +449,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
           {Heading === "h2" && <NewPerDay pillar="vocab" className="!m-0 !w-auto !max-w-none !p-0" />}
           <button
             type="button"
-            onClick={() => setCourseForm({ id: null, title: "", summary: "" })}
+            onClick={() => setCourseForm(emptyCourse)}
             aria-haspopup="dialog"
             className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
           >
@@ -477,67 +476,15 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
       )}
 
       {courseForm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setCourseForm(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setCourseForm(null);
-          }}
-        >
-          <form
-            onSubmit={saveCourse}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="course-form-title"
-            className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--background)] p-6 shadow-xl"
-          >
-            <div className="flex items-center justify-between">
-              <h2 id="course-form-title" className="text-base font-semibold text-[var(--foreground)]">
-                {courseForm.id ? "Sửa giáo trình" : "Tạo giáo trình mới"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setCourseForm(null)}
-                aria-label="Đóng"
-                className="rounded-lg px-2 text-xl leading-none text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-              >
-                ×
-              </button>
-            </div>
-            <div className="mt-4 flex flex-col gap-3">
-              <label className="text-sm">
-                <span className="text-[var(--muted-foreground)]">Tên giáo trình</span>
-                <input
-                  required
-                  autoFocus
-                  maxLength={200}
-                  value={courseForm.title}
-                  onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
-                  className={`mt-1 ${inputClass}`}
-                  placeholder="Minna no Nihongo I"
-                />
-              </label>
-              <label className="text-sm">
-                <span className="text-[var(--muted-foreground)]">Mô tả (không bắt buộc)</span>
-                <input
-                  maxLength={500}
-                  value={courseForm.summary}
-                  onChange={(e) => setCourseForm({ ...courseForm, summary: e.target.value })}
-                  className={`mt-1 ${inputClass}`}
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={savingCourse || courseForm.title.trim() === ""}
-                className="self-end rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {savingCourse ? "Đang lưu…" : courseForm.id ? "Lưu" : "Tạo giáo trình"}
-              </button>
-            </div>
-          </form>
-        </div>
+        <CourseFormDialog initial={courseForm} onSave={saveCourse} onClose={() => setCourseForm(null)} />
+      )}
+      {pickerFor && (
+        <DeckPickerDialog
+          courseTitle={pickerFor.title}
+          decks={decks.filter((d) => !pickerFor.decks.includes(d._id))}
+          onAdd={(deckIds) => write(`/api/flashcards/courses/${pickerFor._id}/decks`, "POST", { deckIds })}
+          onClose={() => setPickerFor(null)}
+        />
       )}
 
       {/* Create a personal deck */}
@@ -602,12 +549,12 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
               ))}
             </datalist>
           </label>
-          {courses.length > 0 && (
+          {myCourses.length > 0 && (
             <label className="w-full text-sm">
               <span className="text-[var(--muted-foreground)]">Giáo trình</span>
               <select value={newCourseId} onChange={(e) => setNewCourseId(e.target.value)} className={`mt-1 ${inputClass}`}>
                 <option value="">Không thuộc giáo trình</option>
-                {courses.map((c) => (
+                {myCourses.map((c) => (
                   <option key={c._id} value={c._id}>
                     {c.title}
                   </option>
@@ -629,29 +576,32 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
 
       <CategoryFilter decks={ownList} value={catFilter} onChange={setCatFilter} />
 
-      {courses.length > 0 && (
+      {shownCourses.length > 0 && (
         <section className="mt-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)]">Giáo trình của tôi</h3>
+          <h3 className="text-lg font-semibold text-[var(--foreground)]">Giáo trình</h3>
+          <CourseLevelFilter courses={shownCourses} value={courseLevel} onChange={setCourseLevel} />
           <div className="mt-3 space-y-3">
-            {courses.map((course) => {
-              const inCourse = ownList.filter((d) => d.course === course._id);
-              const shown = inCourse.filter(inCatFilter);
-              return (
-                <CourseSection
-                  key={course._id}
-                  course={course}
-                  deckCount={inCourse.length}
-                  cardCount={inCourse.reduce((n, d) => n + d.cardCount, 0)}
-                  freeDecks={looseList.filter((d) => !d.shared)}
-                  onNewDeck={() => openDeckForm(course._id)}
-                  onAddDeck={(deckId) => void moveDeck(deckId, course._id)}
-                  onEdit={() => setCourseForm({ id: course._id, title: course.title, summary: course.summary ?? "" })}
-                  onDelete={() => setConfirmDeleteCourse(course)}
-                >
-                  {shown.map(renderDeck)}
-                </CourseSection>
-              );
-            })}
+            {shownCourses
+              .filter((c) => !courseLevel || c.level === courseLevel)
+              .map((course) => {
+                const inCourse = course.decks.flatMap((id) => byId.get(id) ?? []);
+                const mine = !!course.user;
+                return (
+                  <CourseSection
+                    key={course._id}
+                    course={course}
+                    shared={!mine}
+                    deckCount={inCourse.length}
+                    cardCount={inCourse.reduce((n, d) => n + d.cardCount, 0)}
+                    onNewDeck={mine ? () => openDeckForm(course._id) : undefined}
+                    onAddDecks={mine ? () => setPickerFor(course) : undefined}
+                    onEdit={mine ? () => setCourseForm(courseDraft(course)) : undefined}
+                    onDelete={mine ? () => setConfirmDeleteCourse(course) : undefined}
+                  >
+                    {inCourse.map((d) => renderDeck(d, mine ? course : undefined))}
+                  </CourseSection>
+                );
+              })}
           </div>
         </section>
       )}
@@ -663,7 +613,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
             Đang tải…
           </p>
         )}
-        {!loading && ownList.length === 0 && courses.length === 0 && (
+        {!loading && ownList.length === 0 && shownCourses.length === 0 && (
           <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
             Chưa có bộ thẻ nào. Tạo bộ đầu tiên phía trên hoặc nhập hàng
             loạt{" "}
@@ -676,7 +626,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
             .
           </p>
         )}
-        {looseList.filter(inCatFilter).map(renderDeck)}
+        {looseList.filter(inCatFilter).map((d) => renderDeck(d))}
       </div>
 
       <DeckCatalog decks={decks.filter(isCatalogDeck)} />
