@@ -169,7 +169,7 @@ Tài khoản `SUPER_ADMIN` tạo được tài khoản ADMIN khác và đặt l�
 
 ## 7. Nạp dữ liệu
 
-Cả hai lệnh cần `MONGODB_URL`. Không có `--write` thì chỉ chạy thử, không ghi.
+Các lệnh dưới đây cần `MONGODB_URL`. Không có `--write` thì chỉ chạy thử, không ghi.
 
 **Kanji Jōyō** (2136 chữ, kèm thứ tự nét):
 
@@ -178,6 +178,15 @@ pnpm --filter @nihongo/api kanji:import -- --write
 ```
 
 Sau đó admin quản lý ở `/admin/kanji`: xuất / nhập Excel (body tối đa 40 MB), đồng bộ Hán Việt / on / kun từ mazii.net (chạy nền, cố ý chậm ~0,4 giây mỗi chữ). Nguồn và giấy phép: [plans/plan-kanji.md](./plans/plan-kanji.md).
+
+**Từ vựng Super Goi** (giáo trình Minna / Mimikara N3–N1 và 10 chuyên ngành → 105 bộ thẻ chung, mặc định nháp; cần `dist/` đã build):
+
+```bash
+pnpm --filter @nihongo/api goi:import                # chạy thử, in số bộ / thẻ
+pnpm --filter @nihongo/api goi:import -- --write     # thêm phần còn thiếu (chạy lại không ghi đè)
+```
+
+`--only book:minna` (hoặc tiền tố `systemKey` khác) giới hạn nhóm; `--publish` công khai cho người học, chỉ dùng khi đã được tác giả nguồn đồng ý. Nguồn và bản quyền: [adr/ADR-vocab-source.md](./adr/ADR-vocab-source.md).
 
 **Chỉ mục Tatoeba** (câu ví dụ cục bộ, không phải gọi API ngoài):
 

@@ -100,6 +100,7 @@ Các collection ở mục này có `status` (DRAFT / PUBLISHED) và `lang`. Admi
 - `user`: chủ deck; **null với deck chia sẻ**. `shared`: true = admin viết, mọi user đã đăng nhập đọc.
 - `status`: DRAFT / PUBLISHED. Deck tạo từ wizard nhập luôn ở DRAFT; admin tự công khai.
 - `exampleTotal`, `exampleDone`, `examplePaused`: tiến độ job tạo ví dụ nền (`exampleTotal = 0` nghĩa là không có job).
+- `systemKey`: khoá ổn định của bộ chung do hệ thống nạp (`kanji:N5`, `book:<sách>:<bài>`, `industry:<id>`…). Bộ `book:` / `industry:` (từ vựng Super Goi, 105 bộ, nhập ở DRAFT bằng `goi:import`) là "danh mục": giao diện gom thành mục thu gọn và API xếp chúng sau các bộ khác. Xem [ADR-vocab-source](./adr/ADR-vocab-source.md).
 - Document cũ có thể còn trường `publishWhenReady` (đã gỡ khỏi code, không còn được đọc).
 - Index: `{user: 1, shared: 1, status: 1}`, `{shared: 1, status: 1}`.
 
