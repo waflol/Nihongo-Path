@@ -63,6 +63,7 @@ export function Flashcard({
   onFlip,
   startSide = "front",
   showReading = true,
+  showFrontReading = false,
   showHanViet = true,
   showExamples = true,
   onReport,
@@ -73,6 +74,8 @@ export function Flashcard({
   onFlip: () => void;
   startSide?: "front" | "back";
   showReading?: boolean;
+  /** Vocabulary: furigana on the term face (hidden by default; the answer face shows it unless showReading is off). */
+  showFrontReading?: boolean;
   showHanViet?: boolean;
   showExamples?: boolean;
   onReport?: () => void;
@@ -151,7 +154,7 @@ export function Flashcard({
   const termContent = (
     <div className="flex min-h-full flex-col items-center justify-center">
       <div className="text-center">
-        {reading && (
+        {reading && (isKanji || isGrammar || startSide === "back" || showFrontReading) && (
           <p
             lang="ja"
             aria-hidden={!showReading}
@@ -195,6 +198,12 @@ export function Flashcard({
         <div className="mb-2">
           <PosChips pos={card.partOfSpeech} parts={card.partsOfSpeech} />
         </div>
+      )}
+      {/* The answer face reveals the reading; when this face is the question (startSide "back") it would give the answer away. */}
+      {reading && showReading && !isKanji && !isGrammar && startSide === "front" && (
+        <p lang="ja" className="mb-1 text-lg text-[var(--primary)] sm:text-xl">
+          {reading}
+        </p>
       )}
       <p className="break-words text-2xl font-semibold text-[var(--foreground)] sm:text-3xl">{card.back}</p>
       {card.note && (

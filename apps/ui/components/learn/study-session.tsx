@@ -233,6 +233,8 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
       return true;
     }
   });
+  // Vocabulary: furigana on the term (question) face stays hidden; the あ button only drives the answer face.
+  const showFrontReading = false;
   function toggleReading() {
     setShowReading((v) => {
       try {
@@ -1055,6 +1057,7 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
               hanVietText={current.hanViet}
               examples={current.examples}
               showReading={showReading}
+              showFrontReading={showFrontReading}
               showExamples={showExamples}
               autoSpeak={autoSpeak}
               showHanViet={showHanViet}
@@ -1267,6 +1270,7 @@ function LearnCard({
   autoSpeak,
   showHanViet,
   startSide,
+  showFrontReading,
   flipped,
   onFlip,
   onReport,
@@ -1288,6 +1292,8 @@ function LearnCard({
   autoSpeak: boolean;
   showHanViet: boolean;
   /** Which side faces the learner first: the term (front) or the meaning (back). */
+  /** Vocabulary: furigana on the term face (default off). */
+  showFrontReading: boolean;
   startSide: "front" | "back";
   flipped: boolean;
   onFlip: () => void;
@@ -1325,7 +1331,7 @@ function LearnCard({
   const termContent = (
     <div className="flex min-h-full flex-col items-center justify-center">
       <div className="text-center">
-        {reading && (
+        {reading && (isKanji || isGrammar || startSide === "back" || showFrontReading) && (
           // Always laid out (just hidden when off) so toggling hiragana never moves the card's content.
           <p lang="ja" aria-hidden={!showReading} className={"mb-2 text-base text-white/80 sm:text-lg" + (showReading ? "" : " invisible")}>
             {reading}
@@ -1412,6 +1418,12 @@ function LearnCard({
         <div className="mb-2">
           <PosChips pos={partOfSpeech} parts={partsOfSpeech} />
         </div>
+      )}
+      {/* Vocabulary: the reading shows on the answer face (here, or on the term face in reverse mode) and the あ button hides it; never on the question face. */}
+      {reading && showReading && !isKanji && !isGrammar && startSide === "front" && (
+        <p lang="ja" className="mb-1 text-lg text-[var(--primary)] sm:text-xl">
+          {reading}
+        </p>
       )}
       <p className="break-words text-2xl font-semibold text-[var(--foreground)] sm:text-3xl">
         {back}
