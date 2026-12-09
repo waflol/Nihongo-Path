@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CourseLevelFilter, CourseSection, type Course } from "@/components/learn/course-section";
+import { CourseLevelFilter, CourseSection, hasLevel, type Course } from "@/components/learn/course-section";
 import { Icon } from "@/components/learn/icons";
 
 interface Deck {
@@ -46,7 +46,7 @@ export function GrammarCourses() {
       <CourseLevelFilter courses={shown} value={level} onChange={setLevel} />
       <div className="mt-3 space-y-3">
         {shown
-          .filter((c) => !level || c.level === level)
+          .filter((c) => hasLevel(c, level))
           .map((course) => {
             const inCourse = course.decks.flatMap((id) => byId.get(id) ?? []);
             return (

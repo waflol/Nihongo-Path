@@ -4,6 +4,15 @@
 
 ---
 
+## Giáo trình gộp vào "Theo giáo trình" (09/12/2026)
+
+- Giáo trình tự tạo nằm chung danh sách "Theo giáo trình" (admin `/admin/decks` và người học), nút icon Sửa / Công khai / Xoá ngay trên dòng tiêu đề.
+- `FlashcardCourse.status` (DRAFT|PUBLISHED): giáo trình chung mới là bản nháp; bản cũ không có trường này vẫn công khai. Giáo trình cá nhân không có nút công khai.
+- Chuyên ngành cũng nằm trong "Theo giáo trình" (không còn mục riêng).
+- Minna, Mimikara, Chuyên ngành đã thành giáo trình chung (`apps/api/scripts/seed-vocab-courses.mjs --write`). Sau khi nhập thêm bộ mới thì chạy lại (sẽ dựng lại giáo trình đã bị xoá). Môi trường khác phải chạy script, nếu không người học không thấy các bộ này.
+- Chọn mẫu ngữ pháp cho bộ ngữ pháp: lọc theo cấp độ / chủ đề / bối cảnh, có danh sách "Thứ tự thêm" để đổi chỗ; API xếp thẻ đúng thứ tự `grammarIds` gửi lên.
+- Chưa bấm thử trên trình duyệt.
+
 ## Bộ thẻ từ vựng / ngữ pháp tách quản lý (08/12/2026)
 
 - Từ vựng: `/admin/decks` (bộ + giáo trình `pillar: vocab`). Ngữ pháp: Nội dung học → tab "Bộ thẻ ngữ pháp" (tạo bộ, "+ Mẫu ngữ pháp" qua `POST /flashcards/admin/decks/:id/grammar`, giáo trình `pillar: grammar`). Bộ hệ thống (`systemKey`) không nhận mẫu thêm tay. Người học thấy giáo trình ngữ pháp ở `/learn/grammar`.

@@ -22,6 +22,10 @@ export class FlashcardCourse {
   @Prop({ type: String, enum: ["vocab", "grammar"], default: "vocab" })
   pillar: "vocab" | "grammar";
 
+  /** Shared courses only: a draft is hidden from learners. Courses saved before this field count as published. */
+  @Prop({ type: String, enum: ["DRAFT", "PUBLISHED"], default: "PUBLISHED" })
+  status: "DRAFT" | "PUBLISHED";
+
   @Prop({ type: Types.ObjectId, ref: "User", default: null })
   user?: Types.ObjectId | null;
 

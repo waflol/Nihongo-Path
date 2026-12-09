@@ -96,6 +96,11 @@ export class UpdateCourseDto {
   @IsString()
   @MaxLength(20)
   level?: string;
+
+  @ApiPropertyOptional({ enum: ["DRAFT", "PUBLISHED"], description: "Shared courses only" })
+  @IsOptional()
+  @IsIn(["DRAFT", "PUBLISHED"])
+  status?: "DRAFT" | "PUBLISHED";
 }
 
 export class CourseDecksDto {

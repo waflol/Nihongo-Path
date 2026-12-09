@@ -1,13 +1,14 @@
 "use client";
 
 import { deckPillar } from "./pillar-nav";
-import { DeckCatalog } from "./deck-catalog";
+import { SharedCourseSection } from "./deck-catalog";
 import {
   CourseFormDialog,
   CourseLevelFilter,
   CourseSection,
   DeckPickerDialog,
   courseDraft,
+  hasLevel,
   emptyCourse,
   type Course,
   type CourseDraft,
@@ -125,13 +126,14 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
       const courseRes = await fetch("/api/flashcards/courses", { cache: "no-store" }).catch(() => null);
       const courseList = courseRes?.ok ? ((await courseRes.json().catch(() => [])) as Course[]) : [];
       if (cancelled) return;
-      setCourses(courseList);
+      setCourses(courseList.filter((c) => (c.pillar ?? "vocab") === "vocab"));
 
       // Progress is a second call scoped to the caller's OWN decks (P3-UI-03
       // "hiển thị số thẻ mới/đến hạn"). A failure here must not blank the
       // deck list — progress cells simply show "—".
       // Textbook / industry decks load their own counts when opened.
-      const inCourses = new Set(courseList.flatMap((c) => c.decks));
+      // Shared courses fetch their counts when opened.
+      const inCourses = new Set(courseList.filter((c) => c.user).flatMap((c) => c.decks));
       const ids = list.filter((d) => !isCatalogDeck(d) || inCourses.has(d._id)).map((d) => d._id);
       if (ids.length > 0) {
         const progRes = await fetch(
@@ -576,36 +578,6 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
 
       <CategoryFilter decks={ownList} value={catFilter} onChange={setCatFilter} />
 
-      {shownCourses.length > 0 && (
-        <section className="mt-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)]">Giáo trình</h3>
-          <CourseLevelFilter courses={shownCourses} value={courseLevel} onChange={setCourseLevel} />
-          <div className="mt-3 space-y-3">
-            {shownCourses
-              .filter((c) => !courseLevel || c.level === courseLevel)
-              .map((course) => {
-                const inCourse = course.decks.flatMap((id) => byId.get(id) ?? []);
-                const mine = !!course.user;
-                return (
-                  <CourseSection
-                    key={course._id}
-                    course={course}
-                    shared={!mine}
-                    deckCount={inCourse.length}
-                    cardCount={inCourse.reduce((n, d) => n + d.cardCount, 0)}
-                    onNewDeck={mine ? () => openDeckForm(course._id) : undefined}
-                    onAddDecks={mine ? () => setPickerFor(course) : undefined}
-                    onEdit={mine ? () => setCourseForm(courseDraft(course)) : undefined}
-                    onDelete={mine ? () => setConfirmDeleteCourse(course) : undefined}
-                  >
-                    {inCourse.map((d) => renderDeck(d, mine ? course : undefined))}
-                  </CourseSection>
-                );
-              })}
-          </div>
-        </section>
-      )}
-
       {/* Deck list */}
       <div className="mt-6 flex flex-col gap-2">
         {loading && (
@@ -629,7 +601,34 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
         {looseList.filter(inCatFilter).map((d) => renderDeck(d))}
       </div>
 
-      <DeckCatalog decks={decks.filter(isCatalogDeck)} />
+      {shownCourses.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">Theo giáo trình</h2>
+          <CourseLevelFilter courses={shownCourses} value={courseLevel} onChange={setCourseLevel} />
+          <div className="mt-3 space-y-3">
+            {shownCourses
+              .filter((c) => hasLevel(c, courseLevel))
+              .map((course) => {
+                const inCourse = course.decks.flatMap((id) => byId.get(id) ?? []);
+                if (!course.user) return <SharedCourseSection key={course._id} course={course} decks={inCourse} />;
+                return (
+                  <CourseSection
+                    key={course._id}
+                    course={course}
+                    deckCount={inCourse.length}
+                    cardCount={inCourse.reduce((n, d) => n + d.cardCount, 0)}
+                    onNewDeck={() => openDeckForm(course._id)}
+                    onAddDecks={() => setPickerFor(course)}
+                    onEdit={() => setCourseForm(courseDraft(course))}
+                    onDelete={() => setConfirmDeleteCourse(course)}
+                  >
+                    {inCourse.map((d) => renderDeck(d, course))}
+                  </CourseSection>
+                );
+              })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -61,25 +61,65 @@ export function LevelSelect({
       {options.map((lv) => {
         const active = value === lv;
         return (
-          <button
+          <LevelButton key={lv} level={lv} active={active} role="radio" onClick={() => onChange(active ? "" : lv)} />
+        );
+      })}
+    </div>
+  );
+}
+
+function LevelButton({
+  level,
+  active,
+  role,
+  onClick,
+}: {
+  level: string;
+  active: boolean;
+  role: "radio" | "checkbox";
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={active}
+      onClick={onClick}
+      style={levelStyle(level)}
+      className={
+        "inline-flex h-9 min-w-12 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-bold " +
+        "transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lv)] " +
+        (active
+          ? "border-[var(--lv)] bg-[var(--lv)] text-white shadow-sm"
+          : "border-[color-mix(in_srgb,var(--lv)_40%,var(--border))] bg-[color-mix(in_srgb,var(--lv)_8%,transparent)] " +
+            "text-[color-mix(in_srgb,var(--lv)_80%,var(--foreground))] hover:bg-[color-mix(in_srgb,var(--lv)_18%,transparent)]")
+      }
+    >
+      {!active && <span aria-hidden className="size-1.5 rounded-full bg-[var(--lv)]" />}
+      {level}
+    </button>
+  );
+}
+
+/** Levels of a course, stored as one string: "N5,N4". */
+export const parseLevels = (value: string | undefined | null): string[] =>
+  (value ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+
+/** Several JLPT levels at once; `value` / `onChange` use the "N5,N4" form, easy → hard. */
+export function LevelMultiSelect({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const picked = parseLevels(value);
+  return (
+    <div role="group" aria-label="Cấp độ" className="mt-1 flex flex-wrap gap-2">
+      {JLPT_LEVELS.map((lv) => {
+        const active = picked.includes(lv);
+        return (
+          <LevelButton
             key={lv}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(active ? "" : lv)}
-            style={levelStyle(lv)}
-            className={
-              "inline-flex h-9 min-w-12 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-bold " +
-              "transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lv)] " +
-              (active
-                ? "border-[var(--lv)] bg-[var(--lv)] text-white shadow-sm"
-                : "border-[color-mix(in_srgb,var(--lv)_40%,var(--border))] bg-[color-mix(in_srgb,var(--lv)_8%,transparent)] " +
-                  "text-[color-mix(in_srgb,var(--lv)_80%,var(--foreground))] hover:bg-[color-mix(in_srgb,var(--lv)_18%,transparent)]")
-            }
-          >
-            {!active && <span aria-hidden className="size-1.5 rounded-full bg-[var(--lv)]" />}
-            {lv}
-          </button>
+            level={lv}
+            active={active}
+            role="checkbox"
+            onClick={() => onChange(JLPT_LEVELS.filter((x) => (x === lv ? !active : picked.includes(x))).join(","))}
+          />
         );
       })}
     </div>

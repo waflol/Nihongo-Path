@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/learn/icons";
-import { JLPT_LEVELS, LevelBadge, LevelSelect } from "@/components/learn/level-select";
+import { JLPT_LEVELS, LevelBadge, LevelMultiSelect, LevelSelect, parseLevels } from "@/components/learn/level-select";
 
 /** A "giáo trình": personal, or shared (admin-authored, `user` null). */
 export interface Course {
@@ -12,6 +12,7 @@ export interface Course {
   level?: string;
   user?: string | null;
   pillar?: "vocab" | "grammar";
+  status?: "DRAFT" | "PUBLISHED";
   decks: string[];
 }
 
@@ -22,6 +23,9 @@ export interface CourseDraft {
   summary: string;
   level: string;
 }
+
+/** Does the course cover `level` (any when empty)? */
+export const hasLevel = (c: { level?: string }, level: string) => !level || parseLevels(c.level).includes(level);
 
 export const emptyCourse: CourseDraft = { id: null, title: "", summary: "", level: "" };
 
@@ -49,7 +53,7 @@ export function CourseLevelFilter({
   value: string;
   onChange: (level: string) => void;
 }) {
-  const levels = JLPT_LEVELS.filter((lv) => courses.some((c) => c.level === lv));
+  const levels = JLPT_LEVELS.filter((lv) => courses.some((c) => parseLevels(c.level).includes(lv)));
   if (levels.length === 0) return null;
   return (
     <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Lọc giáo trình theo cấp độ">
@@ -78,6 +82,8 @@ export function CourseSection({
   onAddDecks,
   onEdit,
   onDelete,
+  onTogglePublish,
+  onOpen,
   children,
 }: {
   course: Course;
@@ -89,25 +95,67 @@ export function CourseSection({
   onAddDecks?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  /** Admin only: publish / unpublish. */
+  onTogglePublish?: () => void;
+  onOpen?: () => void;
   children: ReactNode;
 }) {
+  const published = course.status !== "DRAFT";
+  // Inside <summary>: cancel the default so a button press does not fold the course.
+  const iconButton = (label: string, icon: "pencil" | "trash" | "eye" | "eye-off", run: () => void, extra = "") => (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault();
+        run();
+      }}
+      title={label}
+      aria-label={`${label}: ${course.title}`}
+      className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] ${extra}`}
+    >
+      <Icon name={icon} />
+    </button>
+  );
   return (
-    <details open={!shared} className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)]">
+    <details
+      className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)]"
+      onToggle={(e) => {
+        if (e.currentTarget.open) onOpen?.();
+      }}
+    >
       <summary className="cursor-pointer rounded-2xl px-5 py-4 text-base font-semibold text-[var(--foreground)] hover:bg-[var(--layer-hover)]">
         <span className="mr-2">{course.title}</span>
-        {course.level && <LevelBadge level={course.level} className="mr-2" />}
+        {parseLevels(course.level).map((lv) => (
+          <LevelBadge key={lv} level={lv} className="mr-1" />
+        ))}
+        <span className="mr-1" />
         {shared && (
           <span className="mr-2 rounded-full bg-[var(--layer)] px-2 py-0.5 text-xs font-medium text-[var(--muted-foreground)]">
             Chung
           </span>
         )}
+        {onTogglePublish && (
+          <span
+            className={`mr-2 rounded-full px-2 py-0.5 text-xs font-medium ${published ? "bg-[#f0fdf4] text-[#15803d]" : "bg-[#fef9c3] text-[#a16207]"}`}
+          >
+            {published ? "Công khai" : "Bản nháp"}
+          </span>
+        )}
         <span className="text-xs font-normal text-[var(--muted-foreground)]">
           {deckCount} bộ · {cardCount} thẻ
         </span>
+        {(onEdit || onTogglePublish || onDelete) && (
+          <span className="float-right -my-1.5 flex gap-1.5">
+            {onEdit && iconButton("Sửa giáo trình", "pencil", onEdit)}
+            {onTogglePublish &&
+              iconButton(published ? "Bỏ công khai" : "Công khai", published ? "eye-off" : "eye", onTogglePublish)}
+            {onDelete && iconButton("Xoá giáo trình", "trash", onDelete, "!border-[var(--destructive)] !text-[var(--destructive)]")}
+          </span>
+        )}
       </summary>
       <div className="flex flex-col gap-2 border-t border-[var(--border)] p-3">
         {course.summary && <p className="text-xs text-[var(--muted-foreground)]">{course.summary}</p>}
-        {(onNewDeck || onAddDecks || onEdit || onDelete) && (
+        {(onNewDeck || onAddDecks) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {onNewDeck && (
               <button type="button" onClick={onNewDeck} className={buttonClass}>
@@ -117,17 +165,6 @@ export function CourseSection({
             {onAddDecks && (
               <button type="button" onClick={onAddDecks} aria-haspopup="dialog" className={buttonClass}>
                 + Thêm bộ có sẵn
-              </button>
-            )}
-            <span className="grow" />
-            {onEdit && (
-              <button type="button" onClick={onEdit} title="Sửa giáo trình" aria-label="Sửa giáo trình" className={buttonClass}>
-                <Icon name="pencil" />
-              </button>
-            )}
-            {onDelete && (
-              <button type="button" onClick={onDelete} title="Xoá giáo trình" aria-label="Xoá giáo trình" className={buttonClass}>
-                <Icon name="trash" />
               </button>
             )}
           </div>
@@ -215,8 +252,8 @@ export function CourseFormDialog({
           />
         </label>
         <div className="text-sm">
-          <span className="text-[var(--muted-foreground)]">Cấp độ</span>
-          <LevelSelect value={draft.level} onChange={(level) => setDraft({ ...draft, level })} />
+          <span className="text-[var(--muted-foreground)]">Cấp độ (chọn nhiều được)</span>
+          <LevelMultiSelect value={draft.level} onChange={(level) => setDraft({ ...draft, level })} />
         </div>
         <label className="text-sm">
           <span className="text-[var(--muted-foreground)]">Mô tả (không bắt buộc)</span>
@@ -235,30 +272,71 @@ export function CourseFormDialog({
   );
 }
 
-/** Pick existing items (search by name, filter by level): decks for a course, grammar points for a deck. */
+interface PickItem {
+  _id: string;
+  title: string;
+  level?: string;
+  cardCount?: number;
+  /** Ids of the themes / contexts the item belongs to (grammar points). */
+  themes?: string[];
+  contexts?: string[];
+}
+interface PickOption {
+  id: string;
+  vi: string;
+}
+
+const selectClass = `${inputClass} !w-auto min-w-0 grow`;
+
+/**
+ * Pick existing items (search by name, filter by level, theme and context):
+ * decks for a course, grammar points for a deck. The picks keep the order they
+ * were made in and can be moved before adding.
+ */
 export function DeckPickerDialog({
   courseTitle,
   decks,
   noun = "bộ thẻ",
+  themeOptions,
+  contextOptions,
   onAdd,
   onClose,
 }: {
   courseTitle: string;
   /** What can still be added. */
-  decks: { _id: string; title: string; level?: string; cardCount?: number }[];
+  decks: PickItem[];
   noun?: string;
+  themeOptions?: PickOption[];
+  contextOptions?: PickOption[];
+  /** Ids in the chosen order. */
   onAdd: (deckIds: string[]) => Promise<boolean>;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("");
+  const [theme, setTheme] = useState("");
+  const [context, setContext] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const needle = query.trim().toLowerCase();
   const shown = decks.filter(
-    (d) => (!level || d.level === level) && (!needle || d.title.toLowerCase().includes(needle)),
+    (d) =>
+      (!level || d.level === level) &&
+      (!theme || d.themes?.includes(theme)) &&
+      (!context || d.contexts?.includes(context)) &&
+      (!needle || d.title.toLowerCase().includes(needle)),
   );
+  const byId = new Map(decks.map((d) => [d._id, d]));
+  const allShownPicked = shown.length > 0 && shown.every((d) => picked.includes(d._id));
+
+  function move(index: number, by: -1 | 1) {
+    const next = [...picked];
+    const to = index + by;
+    if (to < 0 || to >= next.length) return;
+    [next[index], next[to]] = [next[to], next[index]];
+    setPicked(next);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -281,7 +359,48 @@ export function DeckPickerDialog({
           className={inputClass}
         />
         <LevelSelect value={level} onChange={setLevel} />
-        <ul className="max-h-72 overflow-y-auto rounded-xl border border-[var(--border)]">
+        {!!(themeOptions?.length || contextOptions?.length) && (
+          <div className="flex flex-wrap gap-2">
+            {themeOptions && themeOptions.length > 0 && (
+              <select value={theme} onChange={(e) => setTheme(e.target.value)} aria-label="Lọc theo chủ đề" className={selectClass}>
+                <option value="">Mọi chủ đề</option>
+                {themeOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.vi}
+                  </option>
+                ))}
+              </select>
+            )}
+            {contextOptions && contextOptions.length > 0 && (
+              <select value={context} onChange={(e) => setContext(e.target.value)} aria-label="Lọc theo bối cảnh" className={selectClass}>
+                <option value="">Mọi bối cảnh</option>
+                {contextOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.vi}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+        <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span>{shown.length} {noun} phù hợp</span>
+          <button
+            type="button"
+            disabled={shown.length === 0}
+            onClick={() =>
+              setPicked(
+                allShownPicked
+                  ? picked.filter((id) => !shown.some((d) => d._id === id))
+                  : [...picked, ...shown.filter((d) => !picked.includes(d._id)).map((d) => d._id)],
+              )
+            }
+            className="font-medium text-[var(--primary)] hover:underline disabled:opacity-50"
+          >
+            {allShownPicked ? "Bỏ chọn các mục đang lọc" : "Chọn tất cả đang lọc"}
+          </button>
+        </div>
+        <ul className="max-h-60 overflow-y-auto rounded-xl border border-[var(--border)]">
           {shown.length === 0 && (
             <li className="p-4 text-center text-sm text-[var(--muted-foreground)]">Không có {noun} phù hợp.</li>
           )}
@@ -306,6 +425,46 @@ export function DeckPickerDialog({
             </li>
           ))}
         </ul>
+        {picked.length > 0 && (
+          <div>
+            <p className="text-xs font-medium text-[var(--muted-foreground)]">
+              Thứ tự thêm ({picked.length}) — dùng mũi tên để đổi chỗ
+            </p>
+            <ol className="mt-1 max-h-44 overflow-y-auto rounded-xl border border-[var(--border)]">
+              {picked.map((id, i) => (
+                <li key={id} className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-[var(--foreground)]">
+                  <span className="w-6 shrink-0 text-xs text-[var(--muted-foreground)]">{i + 1}</span>
+                  <span className="min-w-0 grow truncate" title={byId.get(id)?.title}>
+                    {byId.get(id)?.title}
+                  </span>
+                  {[
+                    ["↑", "Lên", -1],
+                    ["↓", "Xuống", 1],
+                  ].map(([glyph, label, by]) => (
+                    <button
+                      key={label as string}
+                      type="button"
+                      onClick={() => move(i, by as -1 | 1)}
+                      disabled={(by === -1 && i === 0) || (by === 1 && i === picked.length - 1)}
+                      aria-label={`${label}: ${byId.get(id)?.title}`}
+                      className="size-7 rounded-md border border-[var(--border)] text-xs hover:bg-[var(--layer-hover)] disabled:opacity-40"
+                    >
+                      {glyph}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setPicked(picked.filter((x) => x !== id))}
+                    aria-label={`Bỏ chọn ${byId.get(id)?.title}`}
+                    className="size-7 rounded-md border border-[var(--border)] text-xs hover:bg-[var(--layer-hover)]"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
         {/* The API takes at most 200 decks in one request. */}
         <button type="submit" disabled={saving || picked.length === 0 || picked.length > 200} className={submitClass}>
           {saving ? "Đang thêm…" : `Thêm ${picked.length} ${noun}`}

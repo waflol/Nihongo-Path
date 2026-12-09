@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/learn/icons";
+import { SharedCourses } from "@/components/admin/shared-courses";
 import { DeckPickerDialog } from "@/components/learn/course-section";
 import { groupByCategory, isCatalogDeck } from "@/lib/deck-catalog";
+import { useGrammarCategories } from "@/lib/use-grammar-categories";
 import { LevelBadge, LevelSelect } from "@/components/learn/level-select";
 import { CategoryChip, CategoryFilter, deckCategories } from "@/components/learn/category-filter";
 import { DeckProcessing, reloadDecks, useDeckProgressPolling, type DeckExamples } from "@/components/learn/deck-processing";
@@ -44,9 +46,12 @@ interface SharedDeck {
 const inputClass =
   "block w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary-focus)] focus:outline-none focus:ring-1 focus:ring-[var(--primary-focus)]";
 
+/** Textbooks and industry packs are listed together as "giáo trình". */
+const isTextbook = (d: { systemKey?: string }) => /^(book|industry):/.test(d.systemKey ?? "");
+
 /** Filter chip of a deck: every textbook collapses into one "Theo giáo trình" chip. */
 const filterCategory = (d: { category?: string; systemKey?: string }) =>
-  d.systemKey?.startsWith("book:") ? "Theo giáo trình" : d.category;
+  isTextbook(d) ? "Theo giáo trình" : d.category;
 
 const PILLAR_TEXT = {
   vocab: { title: "Bộ Thẻ Từ Vựng", noun: "từ vựng" },
@@ -67,6 +72,7 @@ export function SharedDecksConsole({
   embedded?: boolean;
 }) {
   const router = useRouter();
+  const { themes, contexts } = useGrammarCategories();
   const { confirm, dialog } = useConfirm();
   const [decks, setAllDecks] = useState<SharedDeck[]>([]);
   const setDecks = (next: SharedDeck[]) =>
@@ -80,7 +86,7 @@ export function SharedDecksConsole({
   // Create-deck form.
   const [creating, setCreating] = useState(false);
   // Grammar: the deck being filled, and the published points offered to it.
-  const [filling, setFilling] = useState<{ deck: SharedDeck; points: { _id: string; title: string; level?: string }[] } | null>(null);
+  const [filling, setFilling] = useState<{ deck: SharedDeck; points: { _id: string; title: string; level?: string; themes?: string[]; contexts?: string[] }[] } | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [newLevel, setNewLevel] = useState("");
   const [newCategory, setNewCategory] = useState("");
@@ -180,12 +186,12 @@ export function SharedDecksConsole({
       setError("Không tải được danh sách ngữ pháp");
       return;
     }
-    const all = (await res.json()) as { _id: string; label: string; meaning?: string; level?: string; status: string }[];
+    const all = (await res.json()) as { _id: string; label: string; meaning?: string; level?: string; status: string; themeIds?: string[]; contextIds?: string[] }[];
     setFilling({
       deck,
       points: all
         .filter((p) => p.status === "PUBLISHED")
-        .map((p) => ({ _id: p._id, title: p.meaning ? `${p.label} — ${p.meaning}` : p.label, level: p.level })),
+        .map((p) => ({ _id: p._id, title: p.meaning ? `${p.label} — ${p.meaning}` : p.label, level: p.level, themes: p.themeIds, contexts: p.contextIds })),
     });
   }
 
@@ -274,6 +280,42 @@ export function SharedDecksConsole({
   }
 
 
+  /** Edit / publish / delete on a deck row inside a course. */
+  function deckActions(deckId: string) {
+    const deck = decks.find((d) => d._id === deckId);
+    if (!deck) return null;
+    const published = deck.status === "PUBLISHED";
+    const buttonClass =
+      "inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60";
+    return (
+      <>
+        <button type="button" onClick={() => startEdit(deck)} title="Sửa thông tin" aria-label={`Sửa ${deck.title}`} className={buttonClass}>
+          <Icon name="pencil" />
+        </button>
+        <button
+          type="button"
+          disabled={busyDeckId === deckId}
+          onClick={() => void updateDeck(deckId, { status: published ? "DRAFT" : "PUBLISHED" })}
+          title={published ? "Bỏ công khai" : "Công khai"}
+          aria-label={`${published ? "Bỏ công khai" : "Công khai"} ${deck.title}`}
+          className={buttonClass}
+        >
+          <Icon name={published ? "eye-off" : "eye"} />
+        </button>
+        <button
+          type="button"
+          disabled={busyDeckId === deckId}
+          onClick={() => void remove(deckId)}
+          title="Xoá"
+          aria-label={`Xoá ${deck.title}`}
+          className={`${buttonClass} !border-[var(--destructive)] !text-[var(--destructive)]`}
+        >
+          <Icon name="trash" />
+        </button>
+      </>
+    );
+  }
+
   return (
     <div className={embedded ? "mt-6 w-full" : "mx-auto w-full max-w-6xl px-4 py-8 sm:px-6"}>
       {dialog}
@@ -281,6 +323,8 @@ export function SharedDecksConsole({
         <DeckPickerDialog
           courseTitle={filling.deck.title}
           noun="mẫu ngữ pháp"
+          themeOptions={themes}
+          contextOptions={contexts}
           decks={filling.points}
           onAdd={addGrammar}
           onClose={() => setFilling(null)}
@@ -565,82 +609,88 @@ export function SharedDecksConsole({
         [
           ["Theo giáo trình", "book:"],
           ["Theo chủ đề", "theme:"],
-          ["Theo chuyên ngành", "industry:"],
         ] as const
       ).map(([title, prefix]) => {
-        if (pillar !== "vocab" && (view === "level" || (prefix === "book:" ? view !== "book" : prefix === "theme:" ? view !== "theme" : true))) return null;
+        if (pillar !== "vocab" && (view === "level" || view !== (prefix === "book:" ? "book" : "theme"))) return null;
         const list = decks.filter(
-          (d) => d.systemKey?.startsWith(prefix) && (!catFilter || filterCategory(d) === catFilter),
+          (d) => (prefix === "book:" ? isTextbook(d) : d.systemKey?.startsWith(prefix)) && (!catFilter || filterCategory(d) === catFilter),
         );
+        // Vocabulary textbooks are courses (editable), not fixed groups.
+        if (pillar === "vocab" && prefix === "book:") {
+          return !catFilter || catFilter === title ? (
+            <SharedCourses key={prefix} title={title} refreshKey={version} deckActions={deckActions} />
+          ) : null;
+        }
         if (list.length === 0) return null;
+        const groups = (
+          groupByCategory(list).map(([name, group]) => (
+          <details key={name} className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)]">
+            <summary className="cursor-pointer rounded-2xl px-5 py-4 text-base font-semibold text-[var(--foreground)] hover:bg-[var(--layer-hover)]">
+              {name}
+              <span className="ml-2 text-xs font-normal text-[var(--muted-foreground)]">
+                {group.length} bộ · {group.reduce((n, d) => n + d.cardCount, 0)} thẻ
+              </span>
+            </summary>
+            <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+              {group.map((deck) => {
+                const busy = busyDeckId === deck._id;
+                const published = deck.status === "PUBLISHED";
+                return (
+                  <li key={deck._id} className="flex items-center gap-2 px-5 py-2.5">
+                    <Link href={`/admin/decks/${deck._id}`} className="min-w-0 grow hover:text-[var(--primary)]">
+                      <span className="flex items-center gap-1.5 text-sm font-medium text-[var(--foreground)]">
+                        <span className="truncate" title={deck.title}>
+                          {deck.title.replace(`${name} · `, "")}
+                        </span>
+                        {deck.level && <LevelBadge level={deck.level} />}
+                        {!published && (
+                          <span className="rounded-full bg-[#fef9c3] px-2 py-0.5 text-xs font-medium text-[#a16207]">
+                            Bản nháp
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-[var(--muted-foreground)]">{deck.cardCount} thẻ</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => startEdit(deck)}
+                      title="Sửa thông tin"
+                      aria-label={`Sửa ${deck.title}`}
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
+                    >
+                      <Icon name="pencil" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void updateDeck(deck._id, { status: published ? "DRAFT" : "PUBLISHED" })}
+                      title={published ? "Bỏ công khai" : "Công khai"}
+                      aria-label={published ? "Bỏ công khai" : "Công khai"}
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
+                    >
+                      <Icon name={published ? "eye-off" : "eye"} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void remove(deck._id)}
+                      title="Xoá"
+                      aria-label="Xoá"
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--destructive)] text-[var(--destructive)] hover:bg-[#fef2f2] disabled:opacity-60"
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+          ))
+        );
         return (
           <section key={prefix} className="mt-8">
             <h2 className="text-lg font-semibold text-[var(--foreground)]">{title}</h2>
-            <div className="mt-3 space-y-3">
-              {groupByCategory(list).map(([name, group]) => (
-                <details key={name} className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)]">
-                  <summary className="cursor-pointer rounded-2xl px-5 py-4 text-base font-semibold text-[var(--foreground)] hover:bg-[var(--layer-hover)]">
-                    {name}
-                    <span className="ml-2 text-xs font-normal text-[var(--muted-foreground)]">
-                      {group.length} bộ · {group.reduce((n, d) => n + d.cardCount, 0)} thẻ
-                    </span>
-                  </summary>
-                  <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
-                    {group.map((deck) => {
-                      const busy = busyDeckId === deck._id;
-                      const published = deck.status === "PUBLISHED";
-                      return (
-                        <li key={deck._id} className="flex items-center gap-2 px-5 py-2.5">
-                          <Link href={`/admin/decks/${deck._id}`} className="min-w-0 grow hover:text-[var(--primary)]">
-                            <span className="flex items-center gap-1.5 text-sm font-medium text-[var(--foreground)]">
-                              <span className="truncate" title={deck.title}>
-                                {deck.title.replace(`${name} · `, "")}
-                              </span>
-                              {deck.level && <LevelBadge level={deck.level} />}
-                              {!published && (
-                                <span className="rounded-full bg-[#fef9c3] px-2 py-0.5 text-xs font-medium text-[#a16207]">
-                                  Bản nháp
-                                </span>
-                              )}
-                            </span>
-                            <span className="mt-0.5 block text-xs text-[var(--muted-foreground)]">{deck.cardCount} thẻ</span>
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => startEdit(deck)}
-                            title="Sửa thông tin"
-                            aria-label={`Sửa ${deck.title}`}
-                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
-                          >
-                            <Icon name="pencil" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void updateDeck(deck._id, { status: published ? "DRAFT" : "PUBLISHED" })}
-                            title={published ? "Bỏ công khai" : "Công khai"}
-                            aria-label={published ? "Bỏ công khai" : "Công khai"}
-                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-60"
-                          >
-                            <Icon name={published ? "eye-off" : "eye"} />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void remove(deck._id)}
-                            title="Xoá"
-                            aria-label="Xoá"
-                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--destructive)] text-[var(--destructive)] hover:bg-[#fef2f2] disabled:opacity-60"
-                          >
-                            <Icon name="trash" />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </details>
-              ))}
-            </div>
+            <div className="mt-3 space-y-3">{groups}</div>
           </section>
         );
       })}

@@ -13,6 +13,8 @@ export interface CourseInput {
   level?: string;
   /** Set once, on create. */
   pillar?: "vocab" | "grammar";
+  /** Shared courses only. */
+  status?: "DRAFT" | "PUBLISHED";
 }
 
 const ownerFilter = (owner: CourseOwner) => ({ user: owner ? new Types.ObjectId(owner) : null });
@@ -40,7 +42,9 @@ export class CoursesService {
 
   /** A learner sees their own courses and the shared ones; admin (`null`) only shared. */
   list(owner: CourseOwner) {
-    const filter = owner ? { $or: [ownerFilter(owner), ownerFilter(null)] } : ownerFilter(null);
+    const filter = owner
+      ? { $or: [ownerFilter(owner), { ...ownerFilter(null), status: { $ne: "DRAFT" } }] }
+      : ownerFilter(null);
     return this.course.find(filter).sort({ _id: -1 }).exec();
   }
 
@@ -50,6 +54,7 @@ export class CoursesService {
       summary: input.summary,
       level: input.level,
       pillar: !owner && input.pillar === "grammar" ? "grammar" : "vocab",
+      status: owner ? "PUBLISHED" : "DRAFT",
       ...ownerFilter(owner),
     });
   }
@@ -60,6 +65,7 @@ export class CoursesService {
     if (input.title !== undefined) update.title = input.title;
     if (input.summary !== undefined) update.summary = input.summary;
     if (input.level !== undefined) update.level = input.level;
+    if (!owner && input.status !== undefined) update.status = input.status;
     return this.course.findByIdAndUpdate(_id, update, { new: true, runValidators: true }).exec();
   }
 

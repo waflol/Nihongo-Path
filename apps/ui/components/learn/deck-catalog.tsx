@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { groupByCategory } from "@/lib/deck-catalog";
+import { CourseSection, type Course } from "@/components/learn/course-section";
 import { Icon } from "@/components/learn/icons";
 import { LevelBadge } from "@/components/learn/level-select";
 
@@ -10,43 +10,16 @@ interface CatalogDeck {
   _id: string;
   title: string;
   level?: string;
-  category?: string;
-  systemKey?: string;
   cardCount: number;
 }
 
 type Progress = Record<string, { new: number; due: number }>;
 
 /**
- * Textbook lessons and industry packs, one collapsed group per book. A group's
- * new / due counts are fetched when it is first opened.
+ * A shared course for a learner: compact deck tiles (a textbook has dozens of
+ * lessons), whose new / due counts are fetched when it is first opened.
  */
-export function DeckCatalog({ decks }: { decks: CatalogDeck[] }) {
-  const books = decks.filter((d) => d.systemKey?.startsWith("book:"));
-  const industries = decks.filter((d) => d.systemKey?.startsWith("industry:"));
-  return (
-    <>
-      <CatalogSection title="Theo giáo trình" decks={books} />
-      <CatalogSection title="Theo chuyên ngành" decks={industries} />
-    </>
-  );
-}
-
-function CatalogSection({ title, decks }: { title: string; decks: CatalogDeck[] }) {
-  if (decks.length === 0) return null;
-  return (
-    <section className="mt-8">
-      <h2 className="text-lg font-semibold text-[var(--foreground)]">{title}</h2>
-      <div className="mt-3 space-y-3">
-        {groupByCategory(decks).map(([category, list]) => (
-          <CatalogGroup key={category} name={category} decks={list} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function CatalogGroup({ name, decks }: { name: string; decks: CatalogDeck[] }) {
+export function SharedCourseSection({ course, decks }: { course: Course; decks: CatalogDeck[] }) {
   const [progress, setProgress] = useState<Progress>({});
   const requested = useRef(false);
 
@@ -59,25 +32,18 @@ function CatalogGroup({ name, decks }: { name: string; decks: CatalogDeck[] }) {
     else requested.current = false; // retried the next time the group is opened
   }
 
-  const cards = decks.reduce((n, d) => n + d.cardCount, 0);
   return (
-    <details
-      className="rounded-2xl border border-[var(--border)] bg-[var(--background-1)]"
-      onToggle={(e) => {
-        if (e.currentTarget.open) void loadProgress();
-      }}
+    <CourseSection
+      course={course}
+      deckCount={decks.length}
+      cardCount={decks.reduce((n, d) => n + d.cardCount, 0)}
+      onOpen={() => void loadProgress()}
     >
-      <summary className="cursor-pointer rounded-2xl px-5 py-4 text-base font-semibold text-[var(--foreground)] hover:bg-[var(--layer-hover)]">
-        {name}
-        <span className="ml-2 text-xs font-normal text-[var(--muted-foreground)]">
-          {decks.length} bộ · {cards} thẻ
-        </span>
-      </summary>
-      <ul className="grid gap-2 border-t border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
         {decks.map((deck) => {
           const counts = progress[deck._id];
-          // The group heading already names the book.
-          const label = deck.title.replace(`${name} · `, "");
+          // The course heading already names the book.
+          const label = deck.title.replace(`${course.title} · `, "");
           return (
             <li key={deck._id} className="flex items-center gap-2 rounded-xl border border-[var(--border)] p-3">
               <Link href={`/learn/decks/${deck._id}`} className="min-w-0 grow hover:text-[var(--primary)]">
@@ -101,6 +67,6 @@ function CatalogGroup({ name, decks }: { name: string; decks: CatalogDeck[] }) {
           );
         })}
       </ul>
-    </details>
+    </CourseSection>
   );
 }

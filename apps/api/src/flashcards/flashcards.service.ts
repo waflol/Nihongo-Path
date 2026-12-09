@@ -1134,12 +1134,15 @@ export class FlashcardsService implements OnModuleInit {
     }
     const ids = grammarIds.filter((g) => Types.ObjectId.isValid(g)).map((g) => new Types.ObjectId(g));
     const [points, existing, last] = await Promise.all([
-      this.grammar.find({ _id: { $in: ids }, status: "PUBLISHED" }).sort({ level: -1, sortOrder: 1, _id: 1 }).exec(),
+      this.grammar.find({ _id: { $in: ids }, status: "PUBLISHED" }).exec(),
       this.card.find({ deck: target._id }, { grammar: 1 }).exec(),
       this.card.findOne({ deck: target._id }).sort({ order: -1 }).exec(),
     ]);
     const have = new Set(existing.map((c) => String(c.grammar)));
     let order = last?.order ?? 0;
+    // Cards follow the order the admin arranged, not the catalog order.
+    const rank = new Map(ids.map((id, i) => [String(id), i]));
+    points.sort((a, b) => (rank.get(String(a._id)) ?? 0) - (rank.get(String(b._id)) ?? 0));
     const cards = points
       .filter((p) => !have.has(String(p._id)))
       .map((p) => ({

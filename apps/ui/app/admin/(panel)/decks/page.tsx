@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { SharedCourses } from "@/components/admin/shared-courses";
 import { SharedDecksConsole } from "@/components/admin/shared-decks-console";
 
 export const metadata: Metadata = {
@@ -10,10 +9,5 @@ export const metadata: Metadata = {
 
 /** Admin shared-deck management (P3-UI-04). The role gate lives in the panel layout. */
 export default function AdminDecksPage() {
-  return (
-    <>
-      <SharedCourses />
-      <SharedDecksConsole />
-    </>
-  );
+  return <SharedDecksConsole />;
 }

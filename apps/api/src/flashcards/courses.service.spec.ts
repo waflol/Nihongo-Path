@@ -43,4 +43,15 @@ describe("CoursesService", () => {
     await svc.addDecks(null, id(), [id()]);
     expect(deck.find).toHaveBeenCalledWith(expect.objectContaining({ shared: true }), { _id: 1 });
   });
+
+  it("hides shared draft courses from learners but not from the admin", () => {
+    const course = { find: vi.fn(() => ({ sort: () => exec([]) })) };
+    const svc = new CoursesService(course as never, {} as never);
+    void svc.list(me);
+    expect(course.find).toHaveBeenLastCalledWith({
+      $or: [{ user: new Types.ObjectId(me) }, { user: null, status: { $ne: "DRAFT" } }],
+    });
+    void svc.list(null);
+    expect(course.find).toHaveBeenLastCalledWith({ user: null });
+  });
 });
