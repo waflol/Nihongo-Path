@@ -474,6 +474,8 @@ export class ContentService {
       )
       .exec();
     if (!doc) throw new NotFoundException("Grammar point not found");
+    // Cards made from this point (in every deck) follow the edit.
+    if (update.editedAt) await this.systemDecks?.syncGrammarCards(doc);
     return doc;
   }
 

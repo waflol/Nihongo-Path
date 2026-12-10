@@ -197,7 +197,7 @@ export function AdminContentConsole({ initialKind = "textbooks" }: { initialKind
   async function submit(event: FormEvent) {
     event.preventDefault();
     const isUpdate = editingId !== null;
-    if (isUpdate && !(await confirm({ title: "Lưu thay đổi?", message: "Nội dung sẽ được cập nhật.", confirmLabel: "Lưu", tone: "primary" }))) return;
+    if (isUpdate && kind !== "textbooks" && !(await confirm({ title: "Lưu thay đổi?", message: "Nội dung sẽ được cập nhật.", confirmLabel: "Lưu", tone: "primary" }))) return;
     setSaving(true);
     setError(null);
 
@@ -784,7 +784,6 @@ function pickEditable(
 ): Record<string, string> {
   const out: Record<string, string> = {};
   for (const f of spec.fields) {
-    if (f === "status") continue;
     const v = item[f];
     // The form edits the unit's textbook reference as `textbookId`.
     if (typeof v === "string") out[f === "textbook" ? "textbookId" : f] = v;

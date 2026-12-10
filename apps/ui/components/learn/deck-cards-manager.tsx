@@ -8,7 +8,7 @@ import { useConfirm } from "@/components/learn/use-confirm";
 import Link from "next/link";
 import { logHref } from "@/components/learn/log-tabs";
 import { isJlptLevel } from "@/components/learn/level-select";
-import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type DragEvent, type FormEvent } from "react";
 import { CardTile, HanVietToggle } from "@/components/learn/card-tile";
 import { CardEditForm } from "@/components/learn/card-edit-form";
 import { ExampleFields, cleanExampleInputs, type ExampleInput } from "@/components/learn/example-fields";
@@ -201,6 +201,9 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
   // read-only. Textbook / industry decks are imported once and never overwritten, so admins edit them.
   const isSystem = Boolean(deck?.systemKey) && !isCatalogDeck(deck ?? {});
   const canWrite = !isSystem && (mode === "admin" || (deck !== null && !deck.shared));
+  // A custom shared grammar deck is a list of catalogue points: no new / imported / edited cards,
+  // only the order (and removing a point) can change.
+  const grammarList = canWrite && pillar === "grammar" && Boolean(deck?.shared);
   const showHanViet = pillar === "kanji" || (pillar === "vocab" && hanVietPref);
   const [rechecking, setRechecking] = useState<ReviewField | "readingBack" | null>(null);
   const [recheckMsg, setRecheckMsg] = useState<string | null>(null);
@@ -718,6 +721,68 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
     reload();
   }
 
+  const reorderable = grammarList && !q && !tag && !missing && !pos && !review;
+  async function moveCard(cardId: string, position: number) {
+    if (position < 1 || position > total) return;
+    const res = await fetch(`/api/flashcards/admin/decks/${deckId}/order`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cardId, position }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setError("Không đổi được thứ tự");
+      return;
+    }
+    if (position > page * PAGE_SIZE) setPage(page + 1);
+    else if (position <= (page - 1) * PAGE_SIZE) setPage(page - 1);
+    reload();
+  }
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropAt, setDropAt] = useState<number | null>(null);
+  /** Drag a card onto another one to put it at that card's place. */
+  function dragProps(cardId: string, at: number) {
+    if (!reorderable) return undefined;
+    return {
+      draggable: true,
+      onDragStart: (e: DragEvent) => {
+        setDragId(cardId);
+        e.dataTransfer.effectAllowed = "move";
+      },
+      onDragOver: (e: DragEvent) => {
+        if (!dragId) return;
+        e.preventDefault();
+        if (dropAt !== at) setDropAt(at);
+      },
+      onDragEnd: () => {
+        setDragId(null);
+        setDropAt(null);
+      },
+      onDrop: (e: DragEvent) => {
+        e.preventDefault();
+        const id = dragId;
+        setDragId(null);
+        setDropAt(null);
+        if (id && id !== cardId) void moveCard(id, at);
+      },
+      style: {
+        cursor: "grab",
+        opacity: dragId === cardId ? 0.4 : undefined,
+        outline: dropAt === at && dragId !== cardId ? "2px dashed var(--primary)" : undefined,
+      },
+    };
+  }
+  function moveButtons(cardId: string, at: number) {
+    if (!reorderable) return null;
+    const cls =
+      "inline-flex size-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)] disabled:opacity-40";
+    return (
+      <>
+        <button type="button" disabled={at <= 1} onClick={() => void moveCard(cardId, at - 1)} title="Lên trên" aria-label="Lên trên" className={cls}>↑</button>
+        <button type="button" disabled={at >= total} onClick={() => void moveCard(cardId, at + 1)} title="Xuống dưới" aria-label="Xuống dưới" className={cls}>↓</button>
+      </>
+    );
+  }
+
   async function removeCard(cardId: string) {
     if (!(await confirm({ title: "Xoá thẻ?", message: "Tiến độ học trên thẻ cũng bị xoá. Không thể hoàn tác.", confirmLabel: "Xoá" }))) return;
     const res = await fetch(`/api/flashcards/cards/${cardId}`, { method: "DELETE" }).catch(() => null);
@@ -798,7 +863,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
               ✎ Đổi tên / phân loại
             </button>
           )}
-          {canWrite && (
+          {canWrite && !grammarList && (
             <Link href={importHref} className={btn} title="Nhập từ CSV / XLSX">
               <Icon name="upload" /> Nhập file
             </Link>
@@ -806,7 +871,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
           <a href={exportHref} download className={btn} title="Xuất toàn bộ thẻ ra CSV">
             <Icon name="download" /> Xuất CSV
           </a>
-          {canWrite && (
+          {canWrite && !grammarList && (
             <button type="button" className={primaryBtn} onClick={() => setShowAdd((v) => !v)} aria-expanded={showAdd}>
               {showAdd ? "Đóng" : "＋ Thêm thẻ"}
             </button>
@@ -878,7 +943,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
       )}
 
       {/* Add card */}
-      {canWrite && showAdd && (
+      {canWrite && !grammarList && showAdd && (
         <form onSubmit={addCard} className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--background-1)] p-4">
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Thêm thẻ vào bộ này</h2>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1223,7 +1288,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
                     </tr>
                   ) : (
                     <Fragment key={card._id}>
-                    <tr className={"border-t border-[var(--border)] align-top hover:bg-[var(--layer-hover)]" + (note ? " bg-[#f59e0b]/5" : "")}>
+                    <tr {...dragProps(card._id, (page - 1) * PAGE_SIZE + i + 1)} className={"border-t border-[var(--border)] align-top hover:bg-[var(--layer-hover)]" + (note ? " bg-[#f59e0b]/5" : "")}>
                       {canWrite && (
                         <td className="px-3 py-2">
                           <input
@@ -1269,6 +1334,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
                       {canWrite && (
                         <td className="px-3 py-2">
                           <div className="flex items-center justify-end gap-1.5">
+                            {grammarList ? moveButtons(card._id, (page - 1) * PAGE_SIZE + i + 1) : (
                             <button
                               type="button"
                               onClick={() => setEditingId(card._id)}
@@ -1278,6 +1344,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
                             >
                               <Icon name="pencil" />
                             </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => void removeCard(card._id)}
@@ -1325,6 +1392,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
                 key={card._id}
                 card={card}
                 index={(page - 1) * PAGE_SIZE + i}
+                dragProps={dragProps(card._id, (page - 1) * PAGE_SIZE + i + 1)}
                 showHanViet={showHanViet}
                 selected={allMatching || selected.has(card._id)}
                 onSelect={
@@ -1345,6 +1413,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
                 actions={
                   canWrite ? (
                     <>
+                      {grammarList ? moveButtons(card._id, (page - 1) * PAGE_SIZE + i + 1) : (
                       <button
                         type="button"
                         onClick={() => setEditingId(card._id)}
@@ -1354,6 +1423,7 @@ export function DeckCardsManager({ mode, deckId }: { mode: "admin" | "learn"; de
                       >
                         <Icon name="pencil" />
                       </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => void removeCard(card._id)}

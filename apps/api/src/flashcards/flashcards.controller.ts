@@ -37,6 +37,7 @@ import { ImageSuggestService } from "./image-suggest.service.js";
 import {
   CreateCardDto,
   AddGrammarCardsDto,
+  MoveCardDto,
   CourseDecksDto,
   CreateCourseDto,
   CreateDeckDto,
@@ -682,6 +683,14 @@ export class FlashcardsController {
   @ApiOperation({ summary: "Add grammar points to a shared grammar deck (admin)" })
   adminAddGrammar(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: AddGrammarCardsDto) {
     return this.flashcards.addGrammarToDeck(caller, id, body.grammarIds);
+  }
+
+  @Patch("admin/decks/:id/order")
+  @ContentAdmin()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Reorder the cards of a shared grammar deck (admin)" })
+  adminReorderCards(@CurrentUser() caller: AuthUser, @Param("id") id: string, @Body() body: MoveCardDto) {
+    return this.flashcards.moveGrammarCard(caller, id, body.cardId, body.position);
   }
 
   @Delete("admin/decks/:id")

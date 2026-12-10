@@ -207,6 +207,27 @@ export class SystemDecksService implements OnModuleInit {
    * themes managed in the admin: renaming a theme renames its deck, and a deck
    * whose theme was deleted (or has no published point left) is removed.
    */
+  /**
+   * After a grammar point is edited, refresh every card made from it, in every deck (system, shared,
+   * personal): front = label, back = summary / meaning, first example.
+   */
+  async syncGrammarCards(gp: { _id: Types.ObjectId; label: string; summary?: string; meaning?: string; examples?: { sentence: string; translation?: string }[] }): Promise<number> {
+    const first = gp.examples?.[0];
+    const res = await this.cardModel
+      .updateMany(
+        { grammar: gp._id },
+        {
+          $set: {
+            front: gp.label,
+            back: gp.summary || gp.meaning || gp.label,
+            examples: first ? [{ sentence: first.sentence, translation: first.translation ?? "" }] : [],
+          },
+        },
+      )
+      .exec();
+    return res.modifiedCount;
+  }
+
   async syncGrammarThemeDecks(): Promise<number> {
     const [themes, points] = await Promise.all([
       this.categoryModel.find({ kind: "theme" }).sort({ order: 1, _id: 1 }).lean(),

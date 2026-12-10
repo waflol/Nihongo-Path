@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { isJlptLevel, LevelBadge } from "@/components/learn/level-select";
 import { hanViet } from "@/lib/han-viet";
 import { hasJaMarkup } from "@/lib/grammar-markup";
@@ -51,6 +51,7 @@ export function CardTile({
   selected,
   onSelect,
   onTagClick,
+  dragProps,
 }: {
   card: TileCard;
   index: number;
@@ -62,12 +63,14 @@ export function CardTile({
   selected?: boolean;
   onSelect?: (checked: boolean) => void;
   onTagClick?: (tag: string) => void;
+  /** Drag-and-drop handlers (and `draggable`) for reorderable lists. */
+  dragProps?: HTMLAttributes<HTMLLIElement> & { draggable?: boolean };
 }) {
   const hv = showHanViet ? card.hanViet || hanViet(card.front) : "";
   const accent = ACCENT[card.partOfSpeech ?? ""] ?? "bg-[var(--border-line-3)]";
 
   return (
-    <li className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] shadow-sm transition-shadow hover:shadow-md">
+    <li {...dragProps} className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] shadow-sm transition-shadow hover:shadow-md">
       <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${accent}`} />
       <div className="flex gap-4 p-4 pl-5">
         {/* number + picture */}

@@ -3,6 +3,8 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
+  Min,
   IsOptional,
   IsString,
   MaxLength,
@@ -117,6 +119,17 @@ export class AddGrammarCardsDto {
   @ArrayMaxSize(200)
   @IsString({ each: true })
   grammarIds: string[];
+}
+
+export class MoveCardDto {
+  @ApiProperty()
+  @IsString()
+  cardId: string;
+
+  @ApiProperty({ description: "New 1-based position in the deck" })
+  @IsInt()
+  @Min(1)
+  position: number;
 }
 
 export class CreateDeckDto {

@@ -24,7 +24,7 @@ import { ConfirmDialog } from "@/components/learn/confirm-dialog";
 import { Icon } from "@/components/learn/icons";
 import { LevelBadge, LevelSelect, levelStyle } from "@/components/learn/level-select";
 import { NewPerDay } from "@/components/learn/new-per-day";
-import { CategoryChip, CategoryFilter, deckCategories } from "@/components/learn/category-filter";
+import { CategoryChip, deckCategories } from "@/components/learn/category-filter";
 import { DeckProcessing, RetryExamplesButton, reloadDecks, useDeckProgressPolling, type DeckExamples } from "@/components/learn/deck-processing";
 
 /**
@@ -62,7 +62,16 @@ interface DeckProgress {
 const inputClass =
   "block w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary-focus)] focus:outline-none focus:ring-1 focus:ring-[var(--primary-focus)]";
 
-export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a page banner that already has the title. */ heading?: "h1" | "h2" }) {
+export function DecksConsole({
+  heading: Heading = "h1",
+  pillar = "vocab",
+}: {
+  /** `h2` under a page banner that already has the title. */
+  heading?: "h1" | "h2";
+  /** Which decks / courses to list. Grammar decks are filled from the catalogue, so no create here. */
+  pillar?: "vocab" | "grammar" | "kanji";
+}) {
+  const canCreate = pillar === "vocab";
   const router = useRouter();
   const [decks, setDecks] = useState<Deck[]>([]);
   const [progress, setProgress] = useState<DeckProgress>({});
@@ -77,7 +86,9 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
   const [newTitle, setNewTitle] = useState("");
   const [newLevel, setNewLevel] = useState("");
   const [newCategory, setNewCategory] = useState("");
-  const [catFilter, setCatFilter] = useState("");
+  // Grammar page: decks by JLPT level, or by course.
+  const [grammarView, setGrammarView] = useState<"level" | "course">("level");
+  const [deckLevel, setDeckLevel] = useState("");
   const [courses, setCourses] = useState<Course[]>([]);
   const [newCourseId, setNewCourseId] = useState("");
   const [courseForm, setCourseForm] = useState<CourseDraft | null>(null);
@@ -119,14 +130,14 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
       })[];
       if (cancelled) return;
       const list = (Array.isArray(rawList) ? rawList : []).filter(
-        (d) => deckPillar(d) === "vocab",
+        (d) => deckPillar(d) === pillar,
       );
       setDecks(list);
 
       const courseRes = await fetch("/api/flashcards/courses", { cache: "no-store" }).catch(() => null);
       const courseList = courseRes?.ok ? ((await courseRes.json().catch(() => [])) as Course[]) : [];
       if (cancelled) return;
-      setCourses(courseList.filter((c) => (c.pillar ?? "vocab") === "vocab"));
+      setCourses(courseList.filter((c) => (c.pillar ?? "vocab") === pillar));
 
       // Progress is a second call scoped to the caller's OWN decks (P3-UI-03
       // "hiển thị số thẻ mới/đến hạn"). A failure here must not blank the
@@ -152,7 +163,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
     return () => {
       cancelled = true;
     };
-  }, [version]);
+  }, [version, pillar]);
 
   /** Refetch the list + progress (after create/delete). */
   function refetch() {
@@ -261,8 +272,12 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
   // Own courses first; a shared one shows once it has a deck this learner can open.
   const shownCourses = [...myCourses, ...courses.filter((c) => !c.user && c.decks.some((id) => byId.has(id)))];
   const grouped = new Set(myCourses.flatMap((c) => c.decks));
-  const looseList = ownList.filter((d) => !grouped.has(d._id));
-  const inCatFilter = (d: Deck) => !catFilter || d.category === catFilter;
+  // A draft shared deck reaches the learner only through a published course: never listed on its own.
+  const looseList = ownList.filter((d) => !grouped.has(d._id) && !(d.shared && d.status === "DRAFT"));
+  const inCatFilter = (d: Deck) =>
+    hasLevel(d, deckLevel);
+  const showDecks = grammarView === "level";
+  const showCourses = grammarView === "course";
 
   /** `from`: the learner's course this row is listed in. */
   function renderDeck(deck: Deck, from?: Course) {
@@ -330,7 +345,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
               />
             )}
             <Link
-                href={`/learn/study?deck=${deck._id}`}
+                href={`/learn/${pillar === "vocab" ? "" : `${pillar}/`}study?deck=${deck._id}`}
                 title="Học"
                 aria-label="Học"
                 className="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"
@@ -448,7 +463,8 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
           Bộ flashcard
         </Heading>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {Heading === "h2" && <NewPerDay pillar="vocab" className="!m-0 !w-auto !max-w-none !p-0" />}
+          {Heading === "h2" && <NewPerDay pillar={pillar} className="!m-0 !w-auto !max-w-none !p-0" />}
+          {canCreate && (<>
           <button
             type="button"
             onClick={() => setCourseForm(emptyCourse)}
@@ -465,6 +481,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
           >
             + Tạo bộ thẻ
           </button>
+          </>)}
         </div>
       </div>
 
@@ -576,7 +593,37 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
       </div>
       )}
 
-      <CategoryFilter decks={ownList} value={catFilter} onChange={setCatFilter} />
+      {(
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div role="tablist" aria-label="Cách xem" className="inline-flex rounded-xl bg-[var(--layer)] p-1 text-sm font-semibold">
+            {([
+              ["level", "Theo mức độ"],
+              ["course", "Theo giáo trình"],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={grammarView === id}
+                onClick={() => setGrammarView(id)}
+                className={
+                  "rounded-lg px-4 py-1.5 " +
+                  (grammarView === id
+                    ? "bg-[var(--background)] text-[var(--foreground)] shadow-sm"
+                    : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]")
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {grammarView === "level" ? (
+            <CourseLevelFilter courses={ownList as unknown as Course[]} value={deckLevel} onChange={setDeckLevel} />
+          ) : (
+            <CourseLevelFilter courses={shownCourses} value={courseLevel} onChange={setCourseLevel} />
+          )}
+        </div>
+      )}
 
       {/* Deck list */}
       <div className="mt-6 flex flex-col gap-2">
@@ -587,24 +634,36 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
         )}
         {!loading && ownList.length === 0 && shownCourses.length === 0 && (
           <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
-            Chưa có bộ thẻ nào. Tạo bộ đầu tiên phía trên hoặc nhập hàng
-            loạt{" "}
-            <Link
-              href="/admin/import"
-              className="font-medium text-[var(--primary)] hover:underline"
-            >
-              tại khu quản trị
-            </Link>
-            .
+            {pillar !== "vocab" ? (
+              pillar === "grammar"
+                ? "Chưa có bộ thẻ ngữ pháp nào. Lưu mẫu ngữ pháp từ Danh mục để tạo bộ của bạn."
+                : "Chưa có bộ thẻ kanji nào."
+            ) : (
+              <>
+                Chưa có bộ thẻ nào. Tạo bộ đầu tiên phía trên hoặc nhập hàng loạt{" "}
+                <Link href="/admin/import" className="font-medium text-[var(--primary)] hover:underline">
+                  tại khu quản trị
+                </Link>
+                .
+              </>
+            )}
           </p>
         )}
-        {looseList.filter(inCatFilter).map((d) => renderDeck(d))}
+        {showDecks && looseList.filter(inCatFilter).map((d) => renderDeck(d))}
+        {!loading && (ownList.length > 0 || shownCourses.length > 0) &&
+          (grammarView === "course"
+            ? shownCourses.length === 0
+            : looseList.filter(inCatFilter).length === 0) && (
+            <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
+              {grammarView === "course"
+                ? pillar === "grammar" ? "Chưa có giáo trình ngữ pháp nào." : pillar === "kanji" ? "Chưa có giáo trình kanji nào." : "Chưa có giáo trình nào."
+                : "Không có bộ thẻ ở cấp độ này."}
+            </p>
+          )}
       </div>
 
-      {shownCourses.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold text-[var(--foreground)]">Theo giáo trình</h2>
-          <CourseLevelFilter courses={shownCourses} value={courseLevel} onChange={setCourseLevel} />
+      {showCourses && shownCourses.length > 0 && (
+        <section className="mt-2">
           <div className="mt-3 space-y-3">
             {shownCourses
               .filter((c) => hasLevel(c, courseLevel))
@@ -618,6 +677,7 @@ export function DecksConsole({ heading: Heading = "h1" }: { /** `h2` under a pag
                     deckCount={inCourse.length}
                     cardCount={inCourse.reduce((n, d) => n + d.cardCount, 0)}
                     onNewDeck={() => openDeckForm(course._id)}
+                    studyHref={`/learn/${pillar === "vocab" ? "" : `${pillar}/`}study?course=${course._id}`}
                     onAddDecks={() => setPickerFor(course)}
                     onEdit={() => setCourseForm(courseDraft(course))}
                     onDelete={() => setConfirmDeleteCourse(course)}

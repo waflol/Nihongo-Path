@@ -1,4 +1,5 @@
 import { correctHanViet, correctHanVietPartial, hanVietFits, harmonizeHanViet, norm as hvNorm, setKanjiHanViet, suggestHanViet } from "../import/han-viet-suggest.js";
+import { inPublishedCourse, publishedCourseDeckIds } from "./course-visibility.js";
 import { createHash } from "node:crypto";
 import { readingFitsKanji } from "../import/kanji-reading.js";
 import { ensureKanjiTables } from "../import/kanji-table.js";
@@ -330,10 +331,13 @@ export class FlashcardsService implements OnModuleInit {
         .find({ user: new Types.ObjectId(caller.sub), shared: false })
         .sort({ _id: -1 })
         .exec(),
-      this.deck
-        .find({ shared: true, status: "PUBLISHED" })
-        .sort({ _id: -1 })
-        .exec(),
+      // Draft decks of a published course come too: the UI shows them only inside that course.
+      publishedCourseDeckIds(this.deck).then((inCourse) =>
+        this.deck
+          .find({ shared: true, $or: [{ status: "PUBLISHED" }, { _id: { $in: inCourse } }] })
+          .sort({ _id: -1 })
+          .exec(),
+      ),
     ]);
     const decks = [...personal, ...catalogDecksLast(shared)];
 
@@ -354,7 +358,7 @@ export class FlashcardsService implements OnModuleInit {
   async getDeck(caller: AuthUser, id: string): Promise<FlashcardDeckDocument> {
     const doc = await this.findOneDeck(id);
     if (doc.shared) {
-      if (doc.status !== "PUBLISHED" && !this.isAdmin(caller)) {
+      if (doc.status !== "PUBLISHED" && !this.isAdmin(caller) && !(await inPublishedCourse(this.deck, doc._id))) {
         throw new NotFoundException("Deck not available");
       }
       return doc;
@@ -1150,7 +1154,7 @@ export class FlashcardsService implements OnModuleInit {
         kind: "GRAMMAR" as const,
         grammar: p._id,
         front: p.label,
-        back: p.meaning || p.label,
+        back: (p.toObject() as { summary?: string }).summary || p.meaning || p.label,
         order: ++order,
         tags: p.level ? [p.level] : [],
         examples: (p.examples ?? []).slice(0, 1).map((e) => ({ sentence: e.sentence, translation: e.translation ?? "" })),
@@ -1159,6 +1163,23 @@ export class FlashcardsService implements OnModuleInit {
       }));
     if (cards.length) await this.card.insertMany(cards);
     return { added: cards.length };
+  }
+
+  /** Move one card of a shared grammar deck to a 1-based position; renumbers the whole deck 1..n. */
+  async moveGrammarCard(caller: AuthUser, deckId: string, cardId: string, position: number): Promise<{ ok: true }> {
+    const target = await this.getDeck(caller, deckId);
+    if (!target.shared || target.pillar !== "grammar" || target.systemKey) {
+      throw new BadRequestException("Chỉ đổi thứ tự bộ ngữ pháp chung tự tạo");
+    }
+    const cards = await this.card.find({ deck: target._id }, { _id: 1 }).sort({ order: 1, _id: 1 }).exec();
+    const from = cards.findIndex((c) => String(c._id) === cardId);
+    if (from < 0) throw new NotFoundException("Card not found");
+    const [moved] = cards.splice(from, 1);
+    cards.splice(Math.min(position, cards.length + 1) - 1, 0, moved);
+    await this.card.bulkWrite(
+      cards.map((c, i) => ({ updateOne: { filter: { _id: c._id }, update: { $set: { order: i + 1 } } } })),
+    );
+    return { ok: true };
   }
 
   /** Same idempotent save for a grammar point (P3-CARD-04, spec §4.3). */

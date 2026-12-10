@@ -4,6 +4,16 @@
 
 ---
 
+## Bộ thẻ theo trụ cột, học theo giáo trình (10/12/2026)
+
+- Tab "Bộ thẻ" ở `/learn/grammar/decks` và `/learn/kanji/decks` (`DecksConsole pillar=…`); cả 3 trang bộ thẻ có 2 tab Theo mức độ / Theo giáo trình (bỏ lọc Phân loại). Kanji: người dùng muốn đổi thành "Theo mức độ / Theo gia đình" — **chưa làm**.
+- Bộ chung DRAFT nằm trong giáo trình chung PUBLISHED: người học mở/học được, chỉ hiện trong giáo trình (`flashcards/course-visibility.ts`; listDecks, getDeck, srs getDeck, ôn tất cả).
+- Học cả giáo trình: `GET /srs/queue/course:<id>`, UI `?course=<id>`, nút "▶ Học" trên `CourseSection` (`studyHref`). Ô chọn bộ trên trang học luôn bị khoá.
+- Bộ ngữ pháp chung tự tạo: không thêm/nhập/sửa thẻ; đổi thứ tự bằng ↑↓ hoặc kéo thả (`PATCH /flashcards/admin/decks/:id/order {cardId, position}`).
+- Sửa mẫu ngữ pháp → cập nhật mọi thẻ `grammar: id` (`SystemDecksService.syncGrammarCards`), kể cả thẻ người học tự lưu.
+- Tìm mẫu ngữ pháp bỏ qua furigana `限[かぎ]`. Admin sửa giáo trình (Nội dung học) không còn popup, form nạp đúng `status` (trước đây lưu là về DRAFT).
+- Đã kiểm: vitest srs+flashcards 85/85, typecheck sạch; đã bấm thử học theo giáo trình trên trình duyệt, phần còn lại chưa.
+
 ## Giáo trình gộp vào "Theo giáo trình" (09/12/2026)
 
 - Giáo trình tự tạo nằm chung danh sách "Theo giáo trình" (admin `/admin/decks` và người học), nút icon Sửa / Công khai / Xoá ngay trên dòng tiêu đề.

@@ -41,12 +41,14 @@ const TABS: Record<PillarId, TabDef[]> = {
   ],
   grammar: [
     { label: "Danh mục", href: "/learn/grammar", exact: true },
+    { label: "Bộ thẻ", href: "/learn/grammar/decks" },
     { label: "Học mới", href: "/learn/grammar/study" },
     { label: "Ôn tập", href: "/learn/grammar/review" },
     { label: "Bài tập", href: "/learn/grammar/practice" },
   ],
   kanji: [
     { label: "Danh mục", href: "/learn/kanji", exact: true },
+    { label: "Bộ thẻ", href: "/learn/kanji/decks" },
     { label: "Gia đình", href: "/learn/kanji/families" },
     { label: "Học mới", href: "/learn/kanji/study" },
     { label: "Ôn tập", href: "/learn/kanji/review" },

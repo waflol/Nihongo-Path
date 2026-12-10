@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { courseStudyDeckIds, inPublishedCourse, publishedCourseDeckIds } from "../flashcards/course-visibility.js";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model, Types } from "mongoose";
 import {
@@ -256,7 +257,7 @@ export class SrsService {
     if (!doc) throw new NotFoundException("Deck not found");
 
     if (doc.shared) {
-      if (doc.status !== "PUBLISHED") {
+      if (doc.status !== "PUBLISHED" && !(await inPublishedCourse(this.deck, doc._id))) {
         // Draft shared decks are admin-work-in-progress — invisible to learners.
         throw new NotFoundException("Deck not available");
       }
@@ -293,6 +294,18 @@ export class SrsService {
    * `hard`/`mastered` refine a due card from its SM-2 state. All grouping is
    * the caller's own progress; the deck is checked accessible first.
    */
+  /** Cards of a course's decks: deck by deck in course order, each deck in its own card order. */
+  private async courseCards(deckIds: Types.ObjectId[], cardFilter: Record<string, unknown>): Promise<FlashcardDocument[]> {
+    const rows = (await this.card
+      .find({ deck: { $in: deckIds }, ...cardFilter })
+      .select("_id deck")
+      .sort({ order: 1, _id: 1 })
+      .lean()
+      .exec()) as unknown as (FlashcardDocument & { deck: Types.ObjectId })[];
+    const rank = new Map(deckIds.map((id, i) => [String(id), i]));
+    return rows.sort((a, b) => (rank.get(String(a.deck)) ?? 0) - (rank.get(String(b.deck)) ?? 0));
+  }
+
   async getQueue(
     caller: AuthUser,
     deckId: string,
@@ -310,13 +323,19 @@ export class SrsService {
     const reviewAll = deckId === "all";
     // `families` = the system kanji cards of one family (or all), in family order.
     const byFamily = deckId === "families";
+    // `course:<id>` = every deck of one course, in course order (learn + review like one deck).
+    const courseId = deckId.startsWith("course:") ? deckId.slice(7) : null;
+    const courseDecks = courseId
+      ? await courseStudyDeckIds(this.deck, courseId, new Types.ObjectId(caller.sub))
+      : null;
+    if (courseId && !courseDecks) throw new NotFoundException("Course not found");
     const familyChars = byFamily ? familyStudyOrder(family ?? "all") : [];
     if (byFamily && familyChars.length === 0) throw new NotFoundException("Family not found");
     // learn = a deck's new words only; review (SRS) = due words only, for "all" or one deck.
     const learn = mode === "learn" && !reviewAll;
     // Independent lookups run together (each is a separate DB round trip).
     const [deckDoc, timezone] = await Promise.all([
-      reviewAll || byFamily ? undefined : this.resolveAccessibleDeck(caller, deckId),
+      reviewAll || byFamily || courseDecks ? undefined : this.resolveAccessibleDeck(caller, deckId),
       this.resolveTimezone(caller, tz),
     ]);
     const effectivePillar: Pillar =
@@ -343,10 +362,12 @@ export class SrsService {
       // Plain (lean) objects: hydrating thousands of mongoose documents is the slow part.
       const [progressRows, decks] = await Promise.all([
         this.progress.find({ user: userId }).select("card state dueDay lastReviewedAtMs").lean().exec(),
-        this.deck
-          .find({ $or: [{ user: userId }, { shared: true, status: "PUBLISHED" }] }, { _id: 1 })
-          .lean()
-          .exec(),
+        publishedCourseDeckIds(this.deck).then((inCourse) =>
+          this.deck
+            .find({ $or: [{ user: userId }, { shared: true, status: "PUBLISHED" }, { shared: true, _id: { $in: inCourse } }] }, { _id: 1 })
+            .lean()
+            .exec(),
+        ),
       ]);
       progressDocs = progressRows as unknown as UserCardProgressDocument[];
       cards = (await this.card
@@ -375,16 +396,18 @@ export class SrsService {
     } else {
       cards = byFamily
         ? await this.familyCards(familyChars)
-        : ((await this.card
-            .find({
-              deck: new Types.ObjectId(deckId),
-              ...cardFilter,
-              ...(learn && startOrder != null ? { order: { $gte: startOrder } } : {}),
-            })
-            .select("_id")
-            .sort({ order: 1, _id: 1 })
-            .lean()
-            .exec()) as unknown as FlashcardDocument[]);
+        : courseDecks
+          ? await this.courseCards(courseDecks, cardFilter)
+          : ((await this.card
+              .find({
+                deck: new Types.ObjectId(deckId),
+                ...cardFilter,
+                ...(learn && startOrder != null ? { order: { $gte: startOrder } } : {}),
+              })
+              .select("_id")
+              .sort({ order: 1, _id: 1 })
+              .lean()
+              .exec()) as unknown as FlashcardDocument[]);
       // The caller's progress for exactly these cards — one lookup.
       progressDocs = (await this.progress
         .find({ user: userId, card: { $in: cards.map((c) => c._id) } })
@@ -761,10 +784,13 @@ export class SrsService {
     const deckObjId = deckId ? new Types.ObjectId(deckId) : null;
     const deckFilterP: Promise<Record<string, unknown>> = deckObjId
       ? Promise.resolve({ deck: deckObjId })
-      : this.deck
-          .find({ $or: [{ user: userId }, { shared: true, status: "PUBLISHED" }] }, { _id: 1 })
-          .lean()
-          .exec()
+      : publishedCourseDeckIds(this.deck)
+          .then((inCourse) =>
+            this.deck
+              .find({ $or: [{ user: userId }, { shared: true, status: "PUBLISHED" }, { shared: true, _id: { $in: inCourse } }] }, { _id: 1 })
+              .lean()
+              .exec(),
+          )
           .then((ds) => ({ deck: { $in: ds.map((d) => d._id) } }));
     const deckFilter = await deckFilterP;
     const kindFilter: Record<string, unknown> = pillar ? { kind: { $in: pillarToCardKinds(pillar) } } : {};

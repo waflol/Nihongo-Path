@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/learn/icons";
 import { JLPT_LEVELS, LevelBadge, LevelMultiSelect, LevelSelect, parseLevels } from "@/components/learn/level-select";
@@ -84,6 +85,7 @@ export function CourseSection({
   onDelete,
   onTogglePublish,
   onOpen,
+  studyHref,
   children,
 }: {
   course: Course;
@@ -98,6 +100,8 @@ export function CourseSection({
   /** Admin only: publish / unpublish. */
   onTogglePublish?: () => void;
   onOpen?: () => void;
+  /** "Học" button: study every deck of the course as one queue. */
+  studyHref?: string;
   children: ReactNode;
 }) {
   const published = course.status !== "DRAFT";
@@ -144,8 +148,19 @@ export function CourseSection({
         <span className="text-xs font-normal text-[var(--muted-foreground)]">
           {deckCount} bộ · {cardCount} thẻ
         </span>
-        {(onEdit || onTogglePublish || onDelete) && (
+        {(onEdit || onTogglePublish || onDelete || studyHref) && (
           <span className="float-right -my-1.5 flex gap-1.5">
+            {studyHref && deckCount > 0 && (
+              <Link
+                href={studyHref}
+                onClick={(e) => e.stopPropagation()}
+                title="Học cả giáo trình"
+                aria-label={`Học cả giáo trình ${course.title}`}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
+              >
+                <Icon name="play" /> Học
+              </Link>
+            )}
             {onEdit && iconButton("Sửa giáo trình", "pencil", onEdit)}
             {onTogglePublish &&
               iconButton(published ? "Bỏ công khai" : "Công khai", published ? "eye-off" : "eye", onTogglePublish)}
@@ -286,6 +301,17 @@ interface PickOption {
   vi: string;
 }
 
+/**
+ * Titles may carry furigana as `限[かぎ]`: search both the kanji form
+ * (`限`) and the reading form (`かぎ`) so typing either one matches.
+ */
+function searchForms(title: string): string[] {
+  const lower = title.toLowerCase();
+  const kanji = lower.replace(/\[[^\]]*\]/g, "");
+  const reading = lower.replace(/[\p{Script=Han}々]+\[([^\]]*)\]/gu, "$1");
+  return [lower, kanji, reading];
+}
+
 const selectClass = `${inputClass} !w-auto min-w-0 grow`;
 
 /**
@@ -325,7 +351,7 @@ export function DeckPickerDialog({
       (!level || d.level === level) &&
       (!theme || d.themes?.includes(theme)) &&
       (!context || d.contexts?.includes(context)) &&
-      (!needle || d.title.toLowerCase().includes(needle)),
+      (!needle || searchForms(d.title).some((t) => t.includes(needle))),
   );
   const byId = new Map(decks.map((d) => [d._id, d]));
   const allShownPicked = shown.length > 0 && shown.every((d) => picked.includes(d._id));

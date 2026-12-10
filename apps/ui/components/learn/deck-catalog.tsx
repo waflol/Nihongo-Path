@@ -38,6 +38,7 @@ export function SharedCourseSection({ course, decks }: { course: Course; decks: 
       deckCount={decks.length}
       cardCount={decks.reduce((n, d) => n + d.cardCount, 0)}
       onOpen={() => void loadProgress()}
+      studyHref={`/learn/${course.pillar === "grammar" ? "grammar/" : ""}study?course=${course._id}`}
     >
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1900px]:grid-cols-5">
         {decks.map((deck) => {
@@ -56,7 +57,7 @@ export function SharedCourseSection({ course, decks }: { course: Course; decks: 
                 </span>
               </Link>
               <Link
-                href={`/learn/study?deck=${deck._id}`}
+                href={`/learn/${course.pillar === "grammar" ? "grammar/" : ""}study?deck=${deck._id}`}
                 title="Học"
                 aria-label={`Học ${deck.title}`}
                 className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--layer-hover)]"

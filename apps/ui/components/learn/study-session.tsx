@@ -123,8 +123,12 @@ const familyDeck = (family: string): DeckRef => ({
   family,
 });
 
-/** The cross-deck and family queues are not decks: there is nothing to reset. */
-const isRealDeck = (d: DeckRef | null) => !!d && d._id !== ALL_DECKS._id && d._id !== "families";
+/** Every deck of one course (`?course=`), studied as one queue in course order. */
+const courseDeck = (id: string, title = ""): DeckRef => ({ _id: `course:${id}`, title, shared: false });
+
+/** The cross-deck, family and course queues are not decks: there is nothing to reset. */
+const isRealDeck = (d: DeckRef | null) =>
+  !!d && d._id !== ALL_DECKS._id && d._id !== "families" && !d._id.startsWith("course:");
 
 interface BatchResult {
   cardId: string;
@@ -193,6 +197,7 @@ export function StudySession({ mode, kind, grammarFilter }: { mode: "learn" | "r
 function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "review"; kind?: "GRAMMAR" | "KANJI"; grammarFilter?: { level?: string; themeId?: string; contextId?: string; textbookId?: string; unitId?: string } }) {
   const searchParams = useSearchParams();
   const deckParam = searchParams.get("deck");
+  const courseParam = searchParams.get("course");
   const familyParam = kind === "KANJI" ? searchParams.get("family") : null;
   // `learn` (/learn/study): new words in deck order, up to the daily amount.
   // `review` (/learn/<pillar>/review): only the cards due by the SRS schedule.
@@ -401,7 +406,9 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
     async function load() {
       // The queue's deck is already known for the review hub (all decks) and for a
       // `?deck=` link, so fetch it alongside the deck list instead of after it.
-      const guess: DeckRef | null = familyParam
+      const guess: DeckRef | null = courseParam
+        ? courseDeck(courseParam)
+        : familyParam
         ? familyDeck(familyParam)
         : deckParam || mode === "review"
           ? deckParam
@@ -436,7 +443,16 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
       setDecks(list);
 
       // Learning needs one deck (default: the first); reviewing may span all of them.
-      const target = familyParam
+      let courseTitle = "";
+      if (courseParam) {
+        const cRes = await fetch("/api/flashcards/courses", { cache: "no-store" }).catch(() => null);
+        const all = cRes?.ok ? ((await cRes.json().catch(() => [])) as { _id: string; title: string }[]) : [];
+        courseTitle = all.find((c) => c._id === courseParam)?.title ?? "Giáo trình";
+        if (cancelled) return;
+      }
+      const target = courseParam
+        ? courseDeck(courseParam, courseTitle)
+        : familyParam
         ? familyDeck(familyParam)
         : mode === "learn"
           ? (list.find((d) => d._id === deckParam) ?? list[0])
@@ -464,7 +480,7 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
     return () => {
       cancelled = true;
     };
-  }, [deckParam, familyParam, mode, pillar, loadQueue]);
+  }, [deckParam, courseParam, familyParam, mode, pillar, loadQueue]);
 
   /** Flush the buffered reviews in one batched request. */
   const flushingRef = useRef(false);
@@ -769,27 +785,33 @@ function StudySessionInner({ mode, kind, grammarFilter }: { mode: "learn" | "rev
           >
             {syncState === "syncing" ? "Đang đồng bộ…" : `Chờ đồng bộ ${pendingCount} phản hồi`}
           </span>
-          {decks.length > 0 && (
+          {(decks.length > 0 || deck?._id.startsWith("course:")) && (
             <label className="flex min-w-0 max-w-full items-center text-sm text-[var(--muted-foreground)] max-sm:flex-1">
               <span className="max-sm:sr-only">Bộ thẻ:</span>{" "}
               <select
                 value={deck?._id ?? ""}
+                // Locked: the deck is picked before opening the study page.
+                disabled
+                title="Chọn bộ thẻ khác ở danh sách bộ thẻ"
                 onChange={(e) => {
                   const next =
                     e.target.value === ALL_DECKS._id
                       ? ALL_DECKS
                       : e.target.value === "families"
                         ? familyDeck(familyParam ?? "all")
-                        : decks.find((d) => d._id === e.target.value);
+                        : deck && e.target.value === deck._id
+                          ? deck
+                          : decks.find((d) => d._id === e.target.value);
                   if (next) void switchDeck(next);
                 }}
-                className="ml-1 min-w-0 max-w-full flex-1 truncate rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-sm text-[var(--foreground)]"
+                className="ml-1 min-w-0 max-w-full flex-1 truncate rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-sm text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-100 disabled:appearance-none"
               >
                 {mode === "review" && <option value={ALL_DECKS._id}>{ALL_DECKS.title}</option>}
+                {deck?._id.startsWith("course:") && <option value={deck._id}>Giáo trình · {deck.title}</option>}
                 {kind === "KANJI" && <option value="families">{familyDeck(familyParam ?? "all").title}</option>}
                 <DeckOptions decks={decks} label={(d) => `${d.title}${d.shared ? " (chung)" : ""}`} />
               </select>
-              {mode === "learn" && kind !== "KANJI" && (
+              {mode === "learn" && kind !== "KANJI" && !deck?._id.startsWith("course:") && (
                 <label className="ml-2 flex items-center gap-1 whitespace-nowrap text-xs text-[var(--muted-foreground)]" title="Chỉ học các thẻ từ STT này trở đi">
                   <span className="max-sm:sr-only">Từ STT:</span>
                   <input

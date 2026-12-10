@@ -56,6 +56,7 @@ export function GrammarCourses() {
                 shared
                 deckCount={inCourse.length}
                 cardCount={inCourse.reduce((n, d) => n + d.cardCount, 0)}
+                studyHref={`/learn/grammar/study?course=${course._id}`}
               >
                 <ul className="flex flex-col gap-2">
                   {inCourse.map((d) => (
